@@ -10,6 +10,11 @@
 - [x] P0.4 Đề cương + ROADMAP + log templates (2026-11-27)
 - [ ] P0.5 Duyệt đề tài với GVHD (người dùng)
 - [ ] P0.6 Cấu hình endpoint SLM (Colab/Ollama/provider) + khóa API LLM (người dùng cung cấp qua `.env`)
+- [x] P0.7 Công cụ dev chuẩn (`pyproject.toml`, `Makefile`, CI, smoke test) (2026-11-27)
+- [x] P0.8 Playbook điều phối + 6 mẫu tài liệu (`.agents/PLAYBOOK.md`, `.agents/templates/`) (2026-11-27)
+- [x] P0.9 Thẻ task chi tiết cho P0–P5 (`docs/phases/P0.md`–`P5.md`) (2026-11-27)
+- [x] P0.10 Tài liệu hỗ trợ (`glossary.md`, `budget.md`, `risks.md`) (2026-11-27)
+- [x] P0.11 Script tự kiểm tra toàn vẹn repo (`scripts/verify_repo.py`, `make verify`) (2026-11-27)
 
 ## P1 — Khảo sát & Benchmark (Tuần 1–4) · pmr-researcher, pmr-experimenter
 - [ ] P1.1 Rà soát SOTA toàn diện → `docs/related_work.md`, `paper/refs.bib`, cập nhật bảng so sánh
@@ -40,6 +45,7 @@
 - [ ] P3.5 Test & đóng gói (pip installable), README
 
 ## P4 — Thực nghiệm (Tuần 15–19) · pmr-experimenter
+- [ ] P4.0 Kế hoạch chạy & ước tính chi phí (người dùng duyệt trước khi chạy)
 - [ ] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
 - [ ] P4.2 RQ1 real-bug detection
 - [ ] P4.3 RQ2 chi phí + Pareto
@@ -61,3 +67,4 @@
 
 ## Nhật ký
 - 2026-11-27 · P0.1–P0.4 · Khởi tạo repo, 6 skill, 5 agent, roadmap.
+- 2026-11-27 · P0.7–P0.11 · Hoàn thiện playbook, registry, 6 mẫu tài liệu, thẻ task P0–P5, glossary/budget/risks, công cụ dev & `make verify`.

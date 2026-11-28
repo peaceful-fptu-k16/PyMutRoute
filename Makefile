@@ -1,0 +1,37 @@
+.PHONY: help venv install lint format type test check verify sync-skills
+
+PY ?= .venv/bin/python
+
+help:
+	@echo "make install     - tạo .venv và cài package + dev deps"
+	@echo "make lint        - ruff check"
+	@echo "make format      - ruff format"
+	@echo "make type        - mypy (strict) trên src/"
+	@echo "make test        - pytest (bỏ qua test live)"
+	@echo "make check       - lint + type + test"
+	@echo "make verify      - kiểm tra toàn vẹn repo (skill, agent, docs) + check"
+
+venv:
+	test -d .venv || python3 -m venv .venv
+
+install: venv
+	$(PY) -m pip install -q --upgrade pip
+	$(PY) -m pip install -q -e ".[dev]"
+
+lint:
+	$(PY) -m ruff check .
+
+format:
+	$(PY) -m ruff format .
+
+type:
+	$(PY) -m mypy
+
+test:
+	$(PY) -m pytest
+
+check: lint type test
+
+verify:
+	$(PY) scripts/verify_repo.py
+	$(MAKE) check

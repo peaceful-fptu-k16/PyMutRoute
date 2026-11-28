@@ -1,0 +1,47 @@
+# Agent Registry — PyMutRoute
+# Dùng để DỰNG LẠI bộ agent ở mỗi phiên làm việc mới (define_subagent không tồn tại qua phiên).
+# Orchestrator: với mỗi agent bên dưới, gọi define_subagent(name, description,
+#   system_prompt = nội dung file `prompt`, enable_write_tools = write).
+version: 1
+agents:
+  - name: pmr-researcher
+    prompt: .agents/agents/pmr-researcher.md
+    write: true
+    skills: [pymutroute-context, pymutroute-phase-workflow, pymutroute-sota-check]
+    phases: [P1, "liên tục"]
+    description: >-
+      PyMutRoute literature & novelty guardian: surveys related work, maintains
+      docs/related_work.md and paper/refs.bib, detects collisions with C1/C2/C3,
+      locates benchmark/baseline sources.
+  - name: pmr-engineer
+    prompt: .agents/agents/pmr-engineer.md
+    write: true
+    skills: [pymutroute-context, pymutroute-phase-workflow, pymutroute-coding-standards]
+    phases: [P2, P3]
+    description: >-
+      PyMutRoute software engineer: implements the pymutroute package (slicer, models,
+      router, runner, mutation filter, agent loop, CLI, GitHub Action, dashboard) with tests.
+  - name: pmr-experimenter
+    prompt: .agents/agents/pmr-experimenter.md
+    write: true
+    skills: [pymutroute-context, pymutroute-phase-workflow, pymutroute-experiment-protocol]
+    phases: [P1, P4]
+    description: >-
+      PyMutRoute experimenter: installs/pins benchmarks and baselines, runs pilot and full
+      experiments with cost control, logs results, applies statistics for RQ1–RQ4.
+  - name: pmr-reviewer
+    prompt: .agents/agents/pmr-reviewer.md
+    write: false
+    skills: [all]
+    phases: ["nghiệm thu mọi phase"]
+    description: >-
+      PyMutRoute read-only critic: reviews code, novelty, experiments and writing as a
+      demanding ASE/ICSE/APSEC PC member; outputs prioritized blocking/important/nice-to-have issues.
+  - name: pmr-writer
+    prompt: .agents/agents/pmr-writer.md
+    write: true
+    skills: [pymutroute-context, pymutroute-phase-workflow, pymutroute-writing]
+    phases: [P1.8, P3.4, P5]
+    description: >-
+      PyMutRoute academic writer: drafts the English IEEE paper, Vietnamese thesis chapters
+      and supervisor progress reports using only logged results and verified citations.
