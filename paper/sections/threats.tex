@@ -1,0 +1,37 @@
+\section{Threats to Validity}
+\label{sec:threats}
+
+\subsection{Internal Validity}
+\label{sec:threats_internal}
+
+\paragraph{LLM Non-Determinism}
+Even at low decoding temperatures, GPU floating-point scheduling and remote API serving can introduce run-to-run variance. We mitigate this threat by fixing \texttt{seed = 42}, setting \texttt{temperature = 0.2} for test generation and \texttt{temperature = 0.0} for Stage~2 equivalence classification, repeating stochastic experiments $N = 3$ times, reporting means with standard deviations, and archiving all raw prompt/response hashes and call logs in \texttt{llm\_calls.jsonl}.
+
+\paragraph{Equivalent Mutant Ground-Truth Labeling}
+Evaluating C2's precision and recall requires manual inspection of 150--200 surviving mutants, which is inherently subject to human judgment error because program equivalence is undecidable in general. To minimize subjectivity, labeling follows explicit written guidelines (verifying whether any valid input or observable side effect can distinguish the mutant from the original), doubtful cases are conservatively marked non-equivalent, and inter-rater agreement is recorded when a second annotator reviews ambiguous subsets.
+
+\paragraph{Flaky Tests and Static Slicing Soundness}
+Non-deterministic target code (e.g., relying on system clocks, random generators, or network I/O) can cause flaky pass/fail signals in \texttt{pytest} or \texttt{mutmut}. We isolate test execution inside \texttt{--network=none} containers with strict process-group timeouts (\texttt{SIGKILL}). Furthermore, C1's static AST slicer cannot resolve purely dynamic Python dispatch (\texttt{getattr}, \texttt{eval}, runtime monkey-patching, or unannotated duck typing). When resolution is ambiguous, C1 fails safely by omitting uncertain callees, relying on the execution-feedback repair loop and C3 escalation to recover missing context. Similarly, C2 Stage~1's conservative assumptions (e.g., treating \texttt{logger.debug} literal edits as equivalent) could theoretically misclassify tests using \texttt{pytest}'s \texttt{caplog} to assert exact debug wording; Stage~1 can be toggled off per project via YAML.
+
+\subsection{External Validity}
+\label{sec:threats_external}
+
+\paragraph{Language and Ecosystem Scope}
+\tool{} is designed specifically for Python (using Python's \texttt{ast}, \texttt{pytest}, \texttt{coverage.py}, and \texttt{mutmut}). While the overarching C1--C2--C3 synergy generalizes conceptually to other dynamically typed languages (e.g., JavaScript/TypeScript), the specific AST rules in C2 Stage~1 and relative/re-export resolution rules in C1 are Python-specific and require language-tailored adaptation elsewhere.
+
+\paragraph{Benchmark Homogeneity Bias}
+As documented in Section~\ref{sec:benchmarks}, 9 of the 20 Python projects in MultiFileTest originate from \texttt{rlcard}, 4 are \texttt{stock*} variants, and \texttt{thefuzz} shares lineage with \texttt{fuzzywuzzy}. Treating all 20 projects as fully independent samples could inflate statistical significance. We explicitly counter this threat by (i)~reporting project-family aggregated statistics alongside all-20-project averages, (ii)~evaluating on the more diverse CoverUp benchmark subset, and (iii)~evaluating real-bug detection on 26 verified BugsInPy bugs spanning 6 distinct open-source repositories.
+
+\subsection{Construct Validity}
+\label{sec:threats_construct}
+
+\paragraph{Mutation Score vs.\ Real-World Fault Detection}
+Although mutation score is a stronger oracle adequacy proxy than structural coverage, synthetic \texttt{mutmut} operators do not capture all real-world fault classes (e.g., missing requirements or concurrency bugs), and prior work cautions against relying solely on proxy metrics~\cite{zhao2026correlation}. We directly mitigate this by including the 26-bug BugsInPy regression-testing evaluation in RQ1. Additionally, LLM-generated tests can exhibit test smells such as \emph{Assertion Roulette} or \emph{Magic Number Test}~\cite{ouedraogo2026testsmells}; our current evaluation focuses on executability, coverage, mutation score, and real-bug detection, leaving automated smell refactoring to future work.
+
+\paragraph{Token-Based Cost Model}
+Our cost comparison prices Tier~1 local SLM inference at \$0.00 marginal API cost and bills Tier~2 calls using published per-token API rates. In practice, self-hosting a 7B SLM incurs local GPU electricity/amortization costs and non-zero latency. To ensure transparent comparison, we report wall-clock latency, total tokens per tier, and SLM call counts alongside USD API cost in RQ2, enabling practitioners to substitute their own hardware pricing.
+
+\subsection{Data Contamination}
+\label{sec:threats_contamination}
+
+Both Tier~1 (\texttt{Qwen2.5-Coder-7B-Instruct}, released 2024) and Tier~2 frontier LLMs may have encountered public GitHub repositories present in BugsInPy (2020), CoverUp/CodaMosa, or underlying upstream projects of MultiFileTest (released 2025) during pretraining. While complete decontamination of closed-weight APIs is impossible, we mitigate this risk in three ways: (1)~all baselines and \tool{} share the exact same underlying LLM/SLM checkpoints, so relative gains from C1, C2, and C3 are measured under identical pretraining exposure; (2)~existing developer test files are excluded from the C1 sliced context; and (3)~we transparently report benchmark release dates and commit hashes in our replication package.

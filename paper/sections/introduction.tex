@@ -1,0 +1,70 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Unit testing is the first and most cost-effective line of defense against software regressions in modern continuous integration (CI/CD) pipelines. Writing and maintaining thorough unit test suites by hand, however, is labor-intensive, leaving edge cases and cross-module interactions under-tested. Over the past few years, Large Language Models (LLMs) have reshaped automated unit test generation, surpassing traditional Search-Based Software Testing (SBST) tools such as Pynguin~\cite{lukasczyk2022pynguin} in both readability and structural coverage~\cite{lemieux2023codamosa,schafer2024testpilot,pizzorno2025coverup}.
+
+Despite rapid progress, applying LLM-based test generation to real-world \emph{multi-file Python repositories} remains hindered by three tightly coupled challenges:
+\begin{enumerate}
+    \item \textbf{Cross-file context vs.\ token inflation.} Most prior studies target standalone functions or single Java classes~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. In multi-file Python packages, dynamic typing, relative imports, and \texttt{\_\_init\_\_.py} re-exports cause LLMs to emit frequent \texttt{ImportError} and cascade failures when cross-file definitions are missing~\cite{wang2026multifiletest}. Conversely, dumping entire files or repositories into the prompt inflates token costs and degrades the effective reasoning of smaller models.
+    \item \textbf{The coverage illusion and equivalent mutants.} State-of-the-art Python generators such as CoverUp~\cite{pizzorno2025coverup} and SymPrompt~\cite{ryan2024symprompt} optimize line and branch coverage. Yet high structural coverage does not guarantee strong assertions: a 100\%-coverage suite can still exhibit a 4\% mutation score~\cite{wang2026mutgen}, and coverage frequently saturates near ceiling on Python classes while mutation score separates suite quality~\cite{alahmad2026classevalpython}. Incorporating mutation testing directly into the generation loop strengthens oracles~\cite{dakhel2024mutap,straubinger2025mutation}, but introduces \emph{equivalent mutants}---syntactic variants semantically identical to the original program---that cannot be killed by any valid test. Unlike compiled C/C++ where Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce} compares optimized object code, interpreted Python lacks aggressive bytecode-level equivalence elimination.
+    \item \textbf{Prohibitive frontier LLM cost.} Iterative generate--execute--repair and mutant-killing loops consume many LLM turns per target symbol~\cite{straubinger2025mutation,chang2026advertest}. Routing every simple utility function and every repair attempt to a frontier LLM API (e.g., GPT-4o) makes continuous CI/CD adoption economically impractical, even though modern 7B open-weight code Small Language Models (SLMs) such as \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} can run locally at near-zero marginal API cost.
+\end{enumerate}
+
+\subsection{Motivating Example}
+\label{sec:motivating_example}
+
+Listing~\ref{lst:motivating} illustrates all three challenges on a compact multi-file Python pricing package. Function \texttt{final\_price} in \texttt{billing/invoice.py} depends on \texttt{apply\_discount} re-exported through \texttt{billing/\_\_init\_\_.py} from \texttt{billing/rules.py}, and emits a debug log message.
+
+\begin{lstlisting}[style=pycode,label=lst:motivating,caption={Multi-file Python motivating example illustrating cross-file re-exports, high coverage with weak assertions, and an equivalent debug-string mutant.}]
+# billing/rules.py
+def apply_discount(amount: float, rate: float) -> float:
+    if rate < 0.0 or rate > 0.5:
+        raise ValueError("invalid discount rate")
+    return round(amount * (1.0 - rate), 2)
+
+# billing/__init__.py
+from .rules import apply_discount  # re-export
+
+# billing/invoice.py
+import logging
+from . import apply_discount       # relative import
+
+logger = logging.getLogger(__name__)
+
+def final_price(amount: float, rate: float) -> float:
+    """Compute final invoice amount after discount."""
+    logger.debug("Applying rate %.2f", rate)
+    if amount <= 0:
+        return 0.0
+    return apply_discount(amount, rate)
+\end{lstlisting}
+
+Three failure modes arise under existing approaches:
+\begin{itemize}
+    \item \emph{Without cross-file slicing (C1):} A generator inspecting only \texttt{invoice.py} misses the precondition \texttt{rate > 0.5} in \texttt{rules.py} (hidden behind the relative re-export in \texttt{\_\_init\_\_.py}), generating invalid inputs or mis-mocking \texttt{apply\_discount}. Dumping all three files wastes tokens and distracts a 7B SLM on larger repositories.
+    \item \emph{Coverage-only generation and unfiltered mutants (C2):} Calling \texttt{final\_price(100.0, 0.1)} and \texttt{final\_price(0.0, 0.1)} with a weak assertion (\texttt{assert res >= 0}) achieves \textbf{100\% line and branch coverage} on \texttt{final\_price}, yet fails to kill a boundary mutant changing \texttt{amount <= 0} to \texttt{amount < 0} (or \texttt{rate > 0.5} to \texttt{rate >= 0.5}). Running \texttt{mutmut} also mutates the docstring or the \texttt{logger.debug("Applying rate \%.2f", ...)} string; without an equivalent mutant filter, the agent wastes repair turns trying to kill an unobservable string mutation.
+    \item \emph{Frontier-only execution (C3):} Most straightforward branches of \texttt{final\_price} can be covered and tested by a local 7B SLM in one turn at \$0 API cost. Invoking a frontier LLM unconditionally on every turn wastes budget; conversely, without C2 filtering the equivalent debug-string mutant, a cascaded router would falsely escalate to the frontier LLM after $m$ failed killing rounds.
+\end{itemize}
+
+\subsection{Contributions and Synergy}
+\label{sec:contributions}
+
+We present \tool{}, an open-source, cost-aware unit test generation system for multi-file Python repositories. \tool{} integrates three mutually reinforcing scientific contributions:
+\begin{itemize}
+    \item \textbf{C1 --- Token-Budgeted Cross-File AST \& Call-Graph Context Slicing:} A lightweight static analyzer (\texttt{RepoSymbolIndex} and \texttt{CallGraphSlicer}) that resolves Python \texttt{import}, \texttt{from...import}, relative imports, and multi-hop \texttt{\_\_init\_\_.py} re-exports, packs the target function, relevant imports, and 1--2 hop callees within a deterministic token budget, and computes a structural \texttt{cross\_file\_complexity} score prior to truncation.
+    \item \textbf{C2 --- Python-Specific Two-Stage Equivalent Mutant Filter:} Explicitly decoupled from \texttt{mutmut}'s infrastructure-level \texttt{mutate\_only\_covered\_lines} option, C2 filters surviving mutants in a precision-first manner: \emph{Stage~1} applies five zero-cost, type-preserving static AST rules tailored to Python (\texttt{docstring\_or\_comment\_only}, \texttt{type\_annotation\_only}, \texttt{dead\_code\_branch}, \texttt{logging\_or\_debug\_string}, and Python-safe \texttt{algebraic\_identity}), short-circuiting before \emph{Stage~2} queries a local SLM at temperature $0.0$ with a conservative confidence threshold.
+    \item \textbf{C3 --- Training-Free Execution-Guided Cascaded SLM$\rightarrow$LLM Routing:} Unlike routing frameworks that rely on noisy self-verification~\cite{aggarwal2024automix} or trained trajectory value models~\cite{son2026swerouter}, C3 exploits deterministic \texttt{pytest} and \texttt{mutmut} signals: it defaults to a local 7B SLM (Tier~1) and escalates to a frontier LLM (Tier~2) only when consecutive execution failures reach $k$, stubborn surviving mutants persist for $m$ rounds, or \texttt{cross\_file\_complexity} reaches $T$, safeguarded by a hard USD \emph{Budget Guard}.
+\end{itemize}
+
+Crucially, C1, C2, and C3 form a \emph{tightly synergistic architecture} rather than a loose combination of heuristics: (i)~\textbf{C1 enables C3 and C2}, because compact, import-resolved context is essential for a 7B SLM to self-resolve Tier~1 tasks and classify mutants accurately without context dilution; and (ii)~\textbf{C2 protects C3}, because unfiltered equivalent mutants would inevitably survive $m$ rounds and trigger false escalations to the frontier LLM, collapsing the cost savings of cascaded routing.
+
+\subsection{Research Questions}
+\label{sec:rqs}
+
+We structure our empirical evaluation around four research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Effectiveness):} Compared to Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines, how effectively does \tool{} improve execution pass rate, line/branch coverage, mutation score, and real-bug detection rate?
+    \item \textbf{RQ2 (Cost Efficiency \& Pareto Frontier):} How much API token consumption, USD cost per 100 LOC, and wall-clock latency does cascaded SLM$\rightarrow$LLM routing save relative to Pure-LLM while preserving test suite quality?
+    \item \textbf{RQ3 (Ablation \& Sensitivity):} What is the individual contribution of C1, C2 (Stage~1 and Stage~2, including precision/recall on manually labeled mutants), and C3, and how sensitive is \tool{} to the escalation thresholds $(k, m, T)$?
+    \item \textbf{RQ4 (Failure Analysis):} Which categories of Python code constructs and mutants remain unsolved even after escalation to a frontier LLM?
+\end{itemize}

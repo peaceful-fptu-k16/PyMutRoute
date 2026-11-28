@@ -1,0 +1,46 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Benchmarks}
+\label{sec:benchmarks}
+
+To evaluate both multi-file structural/mutation effectiveness and real-world fault detection while avoiding single-benchmark bias, we employ three complementary Python benchmarks:
+\begin{enumerate}
+    \item \textbf{MultiFileTest (ProjectTest) Python Subset~\cite{wang2026multifiletest}:} All 20 multi-file Python repositories (pinned at commit \texttt{a893144b017c}, averaging 6.10 files and 654.60 LOC per project), directly stressing cross-file imports, package layouts, and dependency mocking. Because 9 of the 20 projects derive from \texttt{rlcard} game modules, 4 are \texttt{stock*} variants, and \texttt{thefuzz} is a fork of \texttt{fuzzywuzzy}, we control for \emph{homogeneity bias} by reporting results both across all 20 projects and aggregated by independent project family.
+    \item \textbf{CoverUp Benchmark Subset~\cite{pizzorno2025coverup}:} A Python~3.11/3.12-compatible subset of real-world modules from \texttt{coverup-eval} (pinned at \texttt{f3173196b901}, originating from CodaMosa/Pynguin suites), enabling fair head-to-head comparison against CoverUp and Pynguin on a more heterogeneous codebase distribution.
+    \item \textbf{Real-World Bugs (BugsInPy~\cite{widyasari2020bugsinpy}):} From 46 candidate bugs screened in BugsInPy (commit \texttt{11c5f1eea954}), we verified \textbf{26 reproducible bugs} across 6 pure-Python projects (\texttt{PySnooper}: 1, \texttt{tqdm}: 6, \texttt{youtube-dl}: 6, \texttt{thefuck}: 4, \texttt{httpie}: 3, \texttt{black}: 6), including multi-file bug fixes such as \texttt{tqdm\#2} (\texttt{std.py}/\texttt{utils.py}) and \texttt{httpie\#2} (\texttt{client.py}/\texttt{core.py}). Every bug passed a pre-experiment validation check confirming that the developer test suite \emph{passes on the fixed commit} and \emph{fails on the buggy commit}. Following empirical findings by Zhao et al.~\cite{zhao2026correlation}, we adopt a \textbf{regression-testing protocol}: each tool generates tests against the \emph{fixed} version of the changed files, and the generated suite is executed on the \emph{buggy} version; a bug is counted as detected iff the suite passes on fixed and fails on buggy.
+\end{enumerate}
+
+\subsection{Baselines and Ablation Configurations}
+\label{sec:baselines}
+
+We compare \tool{} against four primary baselines plus systematic ablation variants enabled via YAML toggles without modifying the agent loop:
+\begin{itemize}
+    \item \textbf{Pynguin (\texttt{0.48.0})~\cite{lukasczyk2022pynguin}:} State-of-the-art SBST generator for Python (DynaMOSA), executed inside a sandboxed container with \texttt{PYNGUIN\_DANGER\_AWARE=1} (\$0 API cost).
+    \item \textbf{CoverUp (\texttt{v0.6.3})~\cite{pizzorno2025coverup}:} State-of-the-art coverage-guided LLM generator for Python packages using iterative \texttt{pytest-cov} feedback.
+    \item \textbf{Pure-SLM Agent (\texttt{routing.mode = slm\_only}):} Full \tool{} pipeline restricted exclusively to Tier~1 SLM, measuring the gain from cascaded escalation.
+    \item \textbf{Pure-LLM Agent (\texttt{routing.mode = llm\_only}):} Full \tool{} pipeline running exclusively on Tier~2 frontier LLM, establishing the upper-bound quality and cost reference. We additionally include \textbf{Pure-LLM \emph{w/o C1, C2}} as a naive mutation-guided LLM baseline (whole-file context, no equivalent mutant filtering) for fair comparison with prior mutation-guided LLM frameworks~\cite{dakhel2024mutap,straubinger2025mutation,wang2026mutgen}.
+\end{itemize}
+For RQ3, we ablate each contribution independently: \emph{w/o C1} (\texttt{WholeFileSlicer}), \emph{w/o C2-Stage1}, \emph{w/o C2-Stage2}, \emph{w/o C2} (\texttt{NoOpEquivalenceFilter}), and \emph{w/o C3} (\texttt{slm\_only} / \texttt{llm\_only}), and sweep the escalation thresholds over $k \in \{1, 2, 3\}$, $m \in \{1, 2\}$, and $T \in \{3, 5, 8\}$.
+
+\subsection{Evaluation Metrics and Statistical Protocol}
+\label{sec:metrics}
+
+We report three groups of metrics, all extracted automatically from append-only run artifacts (\texttt{llm\_calls.jsonl}, \texttt{metrics.json}, \texttt{per\_symbol.csv}):
+\begin{itemize}
+    \item \textbf{Effectiveness (RQ1):} Compilation/execution \emph{Pass Rate} (\%), \emph{Line Coverage} (\%), \emph{Branch Coverage} (\%), \emph{Mutation Score} ($\text{MS} = |M_{\text{killed}}| / (|M_{\text{total}}| - |M_{\text{equiv}}|)$), and \emph{Real Bug Detection Rate} (\%) on the 26 BugsInPy bugs.
+    \item \textbf{Cost Efficiency (RQ2):} Total prompt and completion tokens, API cost in \emph{USD per 100 LOC}, wall-clock execution latency (seconds), \emph{SLM self-resolution rate} (\% of symbols completed without Tier~2 escalation), trigger distribution, and the \emph{Pareto frontier} (USD vs.\ Mutation Score).
+    \item \textbf{Filter Quality (RQ3):} Precision, Recall, and F1-score of C2 (Stage~1 alone and Stage~1+2 combined) evaluated against a manually labeled ground truth of 150--200 surviving mutants sampled from benchmark runs.
+\end{itemize}
+
+To account for LLM stochasticity, every stochastic configuration is executed $N = 3$ independent runs per project (with fixed \texttt{seed = 42}, generation \texttt{temperature = 0.2}, and C2 Stage~2 classification \texttt{temperature = 0.0}), reporting mean and standard deviation. Pairwise statistical comparisons use the two-sided \textbf{Wilcoxon signed-rank test} ($\alpha = 0.05$, with Holm--Bonferroni correction for multiple comparisons) alongside the non-parametric \textbf{Vargha--Delaney $\hat{A}_{12}$} effect size (small $\ge 0.56$, medium $\ge 0.64$, large $\ge 0.71$).
+
+\subsection{Implementation and Execution Infrastructure}
+\label{sec:infrastructure}
+
+\tool{} (\texttt{v0.1.0}) is implemented in Python~3.12 (3,200 statements across 34 source files, passing \texttt{mypy --strict}, \texttt{ruff}, and 162 automated tests at 87\% overall / 90.6\% core statement coverage). Model inference is abstracted behind an OpenAI-compatible HTTP client (\texttt{httpx}):
+\begin{itemize}
+    \item \textbf{Tier~1 SLM:} \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} (4-bit/8-bit quantized via Ollama/vLLM on an 8--12\,GB VRAM GPU endpoint; \$0.00 marginal API cost).
+    \item \textbf{Tier~2 Frontier LLM:} \texttt{GPT-4o} (and optionally \texttt{DeepSeek-V3} for cost-sensitivity cross-check) accessed via HTTPS API under a strict total experimental budget of \$20--\$50, logged per call with SHA-256 prompt hashes.
+    \item \textbf{Execution Environment:} Target projects and baselines execute inside isolated Linux containers (\texttt{pymutroute-bench:py311} with \texttt{pytest-cov 7.1.0}, \texttt{mutmut 3.8.1}, and \texttt{pynguin 0.48.0}; Python~3.8 virtual environments for legacy BugsInPy bugs) with \texttt{--network=none} and per-run timeouts ($30$\,s for \texttt{pytest}).
+\end{itemize}

@@ -1,0 +1,124 @@
+\section{Approach}
+\label{sec:approach}
+
+\tool{} is organized as a modular, interface-first pipeline over multi-file Python repositories. Given a repository $R$ and target package $P$, the system indexes all symbols in $P$, slices minimal cross-file context for each target symbol $s$ (Section~\ref{sec:c1}), executes an iterative two-phase generation loop (Phase~A for compilation/coverage and Phase~B for mutation killing) with two-stage equivalent mutant filtering (Section~\ref{sec:c2}), and governs every model call through a deterministic cascaded SLM$\rightarrow$LLM router with a global budget guard (Section~\ref{sec:c3}). Algorithm~\ref{alg:pymutroute} summarizes the end-to-end per-symbol agent loop.
+
+\begin{algorithm}[t]
+\caption{\tool{} Per-Symbol Execution-Guided Agent Loop}
+\label{alg:pymutroute}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Target symbol $s$, repository $R$, token budget $B_{\text{ctx}}$, max rounds $R_{\max}$, coverage target $\tau_{\text{cov}}$, routing thresholds $(k, m, T)$, USD cap $C_{\max}$, cumulative spend $c$
+\Ensure Best passing test suite $t^\star$ and updated spend $c$
+\State $\mathcal{X} \gets \Call{SliceContext}{R, s, B_{\text{ctx}}}$ \Comment{\textbf{C1}: AST + Call-Graph Slicer}
+\State $\sigma \gets \mathcal{X}.\text{cross\_file\_complexity}$ \Comment{Computed prior to truncation}
+\State $t^\star \gets \varnothing$, $f_{\text{fail}} \gets 0$, $\text{best\_rank} \gets (-1, -1, -1)$
+\Statex \textbf{Phase A: Coverage-Guided Generation \& Repair}
+\For{$r \gets 0$ \textbf{to} $R_{\max} - 1$}
+    \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
+    \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, 0, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
+    \State $t \gets \Call{GenerateOrRepair}{d.\text{tier}, \mathcal{X}, t^\star, \text{last\_err}}$; update $c$
+    \If{$\neg \Call{ValidSyntax}{t}$}
+        \State $f_{\text{fail}} \gets f_{\text{fail}} + 1$; \textbf{continue}
+    \EndIf
+    \State $\text{res} \gets \Call{RunSandbox}{R, t}$ \Comment{\texttt{pytest} + branch \texttt{coverage.py}}
+    \If{$\text{res.passed}$}
+        \State $f_{\text{fail}} \gets 0$
+        \If{$\Call{CovRank}{s, \text{res.cov}} > \text{best\_rank}$}
+            \State $t^\star \gets t$, $\text{best\_rank} \gets \Call{CovRank}{s, \text{res.cov}}$
+        \EndIf
+        \If{$\Call{SymbolLineCov}{s, \text{res.cov}} \ge \tau_{\text{cov}}$} \textbf{break} \EndIf
+    \Else
+        \State $f_{\text{fail}} \gets f_{\text{fail}} + 1$
+    \EndIf
+\EndFor
+\Statex \textbf{Phase B: Mutation Testing, C2 Filtering \& Mutant Killing}
+\If{$t^\star \neq \varnothing$}
+    \State $M_{\text{surv}} \gets \Call{RunMutmut}{R, t^\star, \text{covered\_only}=\text{True}} \cap \text{span}(s)$
+    \State $M_{\text{act}} \gets \varnothing$
+    \ForAll{$\mu \in M_{\text{surv}}$} \Comment{\textbf{C2}: Two-Stage Equivalent Mutant Filter}
+        \State $v \gets \Call{AstFilter}{\mu, \mathcal{X}}$ \Comment{Stage 1: 5 AST rules (\$0)}
+        \If{$\neg v.\text{is\_eq}$}
+            \State $v \gets \Call{SlmFilter}{\mu, \mathcal{X}, \theta_{\text{conf}}}$ \Comment{Stage 2: SLM ($T=0$)}
+        \EndIf
+        \If{$\neg v.\text{is\_eq}$} $M_{\text{act}} \gets M_{\text{act}} \cup \{\mu\}$ \EndIf
+    \EndFor
+    \ForAll{$\mu \in M_{\text{act}}$}
+        \State $r_{\text{mut}} \gets 0$
+        \For{$a \gets 0$ \textbf{to} $\max(2, m + 1) - 1$}
+            \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
+            \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, r_{\text{mut}}, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
+            \State $t' \gets \Call{KillMutant}{d.\text{tier}, \mathcal{X}, t^\star, \mu}$; update $c$
+            \State $\text{res}' \gets \Call{RunSandbox}{R, t'}$
+            \If{$\text{res}'.\text{passed} \land \Call{Killed}{\mu, t'} \land \Call{NoCovReg}{t', t^\star}$}
+                \State $t^\star \gets t'$; \textbf{break}
+            \Else
+                \State $r_{\text{mut}} \gets r_{\text{mut}} + 1$
+            \EndIf
+        \EndFor
+    \EndFor
+\EndIf
+\State \Return $t^\star, c$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{C1: Cross-File AST \& Call-Graph Context Slicing}
+\label{sec:c1}
+
+To provide sufficient cross-file context for Python repositories without overwhelming a 7B SLM's effective context window, \tool{} implements a purely static, zero-dependency slicer built on Python's \texttt{ast} module (\texttt{RepoSymbolIndex} and \texttt{CallGraphSlicer}).
+
+\paragraph{Repository Indexing and Import/Re-Export Resolution}
+The indexer traverses the repository (supporting both flat and \texttt{src/} layouts while excluding virtual environments and build caches) and maps each Python file to its dotted module name and package flag (\texttt{is\_package} for \texttt{\_\_init\_\_.py}). For every \texttt{ast.ImportFrom} node with relative level $\ell > 0$, the target module is resolved by ascending $\ell - 1$ levels from the enclosing package prefix and appending the relative module suffix. Symbol lookups \texttt{resolve\_symbol(mod, attr)} follow a cycle-guarded three-step chain: (1)~direct symbol definitions in \texttt{mod}, (2)~recursive resolution through explicit import bindings (capturing multi-hop \texttt{\_\_init\_\_.py} re-exports), and (3)~wildcard \texttt{from \dots{} import *} bindings, maintaining a visited set to prevent infinite recursion on circular imports. Call sites inside the target symbol (including \texttt{func()}, \texttt{self.method()}, \texttt{ClassName.method()}, module aliases, and simple annotated local variables) plus decorators and base classes are expanded via breadth-first search up to \texttt{max\_hops} (default $2$).
+
+\paragraph{Token-Budgeted Packing}
+Using a deterministic, tokenizer-independent estimator $\widehat{\text{tok}}(x) = \max(1, \lfloor |x| / 4 \rfloor)$, \texttt{CallGraphSlicer} allocates the context budget $B_{\text{ctx}}$ (default $4{,}096$ tokens) in strict priority order: (1)~the target symbol source (truncated at line boundaries only if the target itself exceeds $B_{\text{ctx}}$); (2)~relevant imports (\texttt{from \_\_future\_\_} statements and imports referenced in the target's AST); and (3)~discovered callees ordered by hop distance (hop~1 before hop~2). Callees with $\le 12$ lines are included verbatim; longer callees or those exceeding the remaining budget are compacted to their function signature, type annotations, docstring, and an ellipsis body (\texttt{...}).
+
+\paragraph{Cross-File Complexity Signal}
+Crucially, \emph{before} any budget truncation occurs, C1 computes a structural complexity metric that feeds directly into C3's proactive escalation threshold $T$:
+\begin{equation}
+\label{eq:cross_file_complexity}
+\text{cross\_file\_complexity}(s) = \left|\mathcal{C}_{\text{cross}}(s)\right| + \left|\mathcal{E}_{\text{ext}}(s)\right|
+\end{equation}
+where $\mathcal{C}_{\text{cross}}(s)$ is the set of unique resolved callees within \texttt{max\_hops} residing in files different from $s$'s file, and $\mathcal{E}_{\text{ext}}(s)$ is the set of external or side-effecting dependencies referenced by $s$ (third-party packages plus I/O-bearing standard library modules such as \texttt{os}, \texttt{subprocess}, \texttt{socket}, \texttt{http}, \texttt{sqlite3}, \texttt{datetime}, and \texttt{random}, excluding pure typing/math modules such as \texttt{typing}, \texttt{math}, and \texttt{\_\_future\_\_}).
+
+\subsection{C2: Two-Stage Equivalent Mutant Filter}
+\label{sec:c2}
+
+We explicitly separate \emph{infrastructure-level search-space reduction} from \emph{semantic equivalent mutant filtering}. In Phase~B, \tool{} invokes \texttt{mutmut} with \texttt{mutate\_only\_covered\_lines = true}, an existing \texttt{mutmut} configuration that avoids mutating uncovered lines. While this reduces runtime, it does not eliminate equivalent mutants residing on covered lines. C2 addresses those surviving mutants through a \emph{precision-first} two-stage filter designed to minimize false positives (never discarding killable mutants).
+
+\paragraph{Stage 1: Five Type-Preserving Python AST Rules (\$0 Cost)}
+Because CPython bytecode lacks the aggressive compiler optimizations that enable Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce} in C/C++, Stage~1 (\texttt{AstEquivalenceFilter}) normalizes and compares the original and mutated ASTs under five conservative Python-specific rules (assigning \texttt{confidence = 1.0} upon match):
+\begin{enumerate}
+    \item \texttt{docstring\_or\_comment\_only}: Strips leading string-literal docstrings from modules, classes, and functions and compares normalized ASTs; conservatively disabled if the source references \texttt{\_\_doc\_\_}.
+    \item \texttt{type\_annotation\_only}: Strips parameter annotations, return annotations, and \texttt{AnnAssign} type annotations (preserving defaults and assigned values); disabled if \texttt{get\_type\_hints} or \texttt{\_\_annotations\_\_} is referenced.
+    \item \texttt{dead\_code\_branch}: Prunes statically unreachable AST subtrees---bodies of \texttt{if False:} and \texttt{if [typing.]TYPE\_CHECKING:}, \texttt{else} branches of \texttt{if True:}, and statements following unconditional \texttt{return}/\texttt{raise} within the same block. Mutations to the guard condition itself or to the \texttt{return} statement are never pruned.
+    \item \texttt{logging\_or\_debug\_string}: Normalizes static literal fragments (preserving all interpolated \texttt{\{expr\}} expressions and non-string arguments) inside \texttt{logger.debug(...)} and \texttt{logging.debug(...)} calls, conservatively excluding higher severity levels (\texttt{info}/\texttt{warning}/\texttt{error}).
+    \item \texttt{algebraic\_identity} (Python type-preserving): Matches only identities guaranteed to preserve both runtime value and runtime type in Python: \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} (strictly integer \texttt{0}, excluding \texttt{0.0} and \texttt{bool}); \texttt{a == b} $\leftrightarrow$ \texttt{b == a} and \texttt{a != b} $\leftrightarrow$ \texttt{b != a} for side-effect-free sub-expressions; \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}; and \texttt{not (not e)} $\leftrightarrow$ \texttt{e} only when \texttt{e} is provably boolean (or \texttt{bool(x)} in general). Notably, we \emph{deliberately exclude} \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} (since Python~3 division \texttt{/} coerces \texttt{int} to \texttt{float}, breaking \texttt{isinstance(..., int)}, \texttt{repr()}, and arbitrary-precision integers) and \texttt{x * 1} $\leftrightarrow$ \texttt{x // 1} (which truncates \texttt{float} values).
+\end{enumerate}
+
+\paragraph{Stage 2: Conservative SLM Semantic Classifier}
+Stage~1 short-circuits on match. Only surviving mutants not classified by Stage~1 proceed to Stage~2 (\texttt{SlmEquivalenceFilter}), which prompts the local Tier~1 SLM at \texttt{temperature = 0.0} with the mutant diff, operator, and C1 context, requesting a strict JSON verdict \texttt{\{"equivalent": bool, "confidence": float, "reason": str\}}. To uphold precision-first behavior, Stage~2 classifies a mutant as equivalent \emph{if and only if} \texttt{equivalent == true} and \texttt{confidence >= $\theta_{\text{conf}}$} (default $\theta_{\text{conf}} = 0.7$). Any malformed JSON, schema violation, or client error conservatively defaults to non-equivalent (\texttt{False}).
+
+\subsection{C3: Execution-Guided Cascaded Routing and Budget Guard}
+\label{sec:c3}
+
+\tool{} models routing as a pure, deterministic function $\pi(\text{state}) \rightarrow (\text{tier}, \text{escalated}, \text{trigger})$ operating on an immutable snapshot $\text{state} = (f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$, where $f_{\text{fail}}$ counts consecutive execution/syntax failures, $r_{\text{mut}}$ counts failed mutant-killing rounds on the current actionable mutant, $\sigma$ is \texttt{cross\_file\_complexity} from Eq.~\eqref{eq:cross_file_complexity}, and $c$ is cumulative USD spend.
+
+By default, $\pi$ selects Tier~1 (\texttt{SLM}, trigger \texttt{default\_slm}). Escalation to Tier~2 (\texttt{LLM}) is proposed when any of three deterministic triggers fires, evaluated in strict priority order:
+\begin{equation}
+\label{eq:routing_policy}
+\text{tier}^{\star}(\text{state}) =
+\begin{cases}
+\text{LLM}\;\text{(\texttt{fail\_rounds\_exceeded})}, & \text{if } f_{\text{fail}} \ge k \\
+\text{LLM}\;\text{(\texttt{stubborn\_mutant})},     & \text{else if } r_{\text{mut}} \ge m \\
+\text{LLM}\;\text{(\texttt{cross\_file\_complexity})}, & \text{else if } \sigma \ge T \\
+\text{SLM}\;\text{(\texttt{default\_slm})},        & \text{otherwise}
+\end{cases}
+\end{equation}
+with default thresholds $(k, m, T) = (2, 1, 5)$. Consecutive failures ($k$) take highest priority because non-executable tests block all coverage and mutation feedback; stubborn mutants ($m$) take second priority as dynamic execution evidence after a suite passes; static complexity ($T$) enables proactive single-turn escalation on heavily coupled functions.
+
+\paragraph{Budget Guard}
+To guarantee strict cost predictability in CI/CD and research budgets, \tool{} enforces a two-layer \emph{Budget Guard} with cap $C_{\max}$. Whenever Eq.~\eqref{eq:routing_policy} proposes \texttt{LLM} but $c \ge C_{\max}$, the router downgrades the request to \texttt{SLM} with trigger \texttt{budget\_cap\_downgrade} (preserving \texttt{default\_slm} labels when SLM was already chosen so trigger statistics remain unbiased). In addition, the outer pipeline and agent loops terminate gracefully once the hard USD cap is exhausted, persisting all completed test files and logs.
+
+\paragraph{Sandbox Isolation and Anti-Regression Verification}
+Generated test suites run in an isolated subprocess (\texttt{PytestSandboxRunner}) that strips secret environment variables (\texttt{PMR\_*}, \texttt{*\_API\_KEY}, \texttt{*\_SECRET}, \texttt{*\_TOKEN}, \texttt{*\_PASSWORD}) and terminates hung process groups via \texttt{SIGKILL} upon timeout. In Phase~B, a candidate mutant-killing suite $t'$ replaces $t^\star$ only if it passes \texttt{pytest}, kills the target mutant $\mu$, strictly reduces surviving mutants, and causes zero coverage regression relative to $t^\star$.
