@@ -9,7 +9,7 @@
 - [x] P0.3 Bộ agent dự án (`.agents/agents/`) (2026-11-27)
 - [x] P0.4 Đề cương + ROADMAP + log templates (2026-11-27)
 - [ ] P0.5 Duyệt đề tài với GVHD (người dùng)
-- [ ] P0.6 Cấu hình endpoint SLM (Colab/Ollama/provider) + khóa API LLM (người dùng cung cấp qua `.env`)
+- [x] P0.6 Cấu hình endpoint SLM (Colab GPU T4 Ollama `qwen2.5-coder:7b-instruct`) + khóa API LLM (`deepseek-v4-pro`) qua `.env` (`make check-models` xanh cả 2 tier) (2026-11-27)
 - [x] P0.7 Công cụ dev chuẩn (`pyproject.toml`, `Makefile`, CI, smoke test) (2026-11-27)
 - [x] P0.8 Playbook điều phối + 6 mẫu tài liệu (`.agents/PLAYBOOK.md`, `.agents/templates/`) (2026-11-27)
 - [x] P0.9 Thẻ task chi tiết cho P0–P5 (`docs/phases/P0.md`–`P5.md`) (2026-11-27)

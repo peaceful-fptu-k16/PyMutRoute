@@ -15,5 +15,6 @@
 ## Sổ chi tiêu (cập nhật sau mỗi run có gọi API)
 | Ngày | run_id / việc | Tier 1 (USD) | Tier 2 (USD) | Lũy kế (USD) |
 |---|---|---|---|---|
+| 2026-11-28 | `make check-models` + `20261128-live-smoke-mini_calc` | 0.0000 | 0.0033 | 0.0033 |
 
 > Quy tắc: ước tính > \$2 → hỏi người dùng; ước tính > 30% ngân sách còn lại → dừng & báo (skill experiment-protocol).
