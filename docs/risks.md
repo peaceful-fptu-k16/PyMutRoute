@@ -15,4 +15,6 @@ Mức: Xác suất (T/TB/C) × Ảnh hưởng (T/TB/C). Cập nhật ở mỗi c
 | R9 | Hạn nộp hội nghị thay đổi | T | TB | CFP chính thức | Kiểm tra CFP đầu P4; có venue dự phòng | P5 | Mở |
 | R10 | Quy ước import không đồng nhất trong ProjectTest (shadowing ở `slugify`, bare import ở `fuzzywuzzy`/`svm`) gây lỗi `mutmut`/Pynguin | C | TB | P1.3–P1.5: `slugify` fail `AttributeError`, `fuzzywuzzy` cần `conftest.py` | Chuẩn hóa runner `conftest.py` (`cwd` trước, `append(cwd/<proj>)`); ghi rõ ngoại lệ vào `benchmarks.lock` và Threats to Validity | P1, P2, P4 | Mở |
 | R11 | Pynguin 0.48.0 crash nội bộ (`unhashable type: 'dict'`) và sinh nhiều test `@pytest.mark.xfail` | TB | T | P1.5: `fuzzywuzzy/utils.py` crash; 12/20 test `blackjack` là `xfail` | Đặt `hard_timeout = TIME_LIMIT + 120s`; tách báo cáo `passed` vs `xfailed`; chỉ chạy `mutmut` trên test PASS sạch | P1, P4 | Mở |
+| R12 | Tập bug BugsInPy (2018–2020) yêu cầu Python 3.8 và phiên bản `pytest`/dep cũ (khác môi trường Python 3.11 của PyMutRoute) | C | TB | P1.7: 5/6 dự án (`PySnooper`, `tqdm`, `thefuck`, `httpie`, `black`) cần Python 3.8 + `pytest==3.2.1`/`5.4.3` | Cô lập thực thi test qua `uv` venv riêng từng dự án trong `checkout_and_verify.py`; `runner/` P2 hỗ trợ cấu hình `python_executable` cho P4.2 | P1, P2, P4 | Mở |
+
 
