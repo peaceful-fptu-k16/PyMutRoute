@@ -151,7 +151,8 @@ def test_whole_file_slicer_and_sliced_token_savings(tmp_path: Path) -> None:
     assert sliced_ctx.mode == "sliced"
     assert whole_ctx.mode == "whole_file"
     assert whole_ctx.callees == ()
-    assert whole_ctx.cross_file_complexity == 0
+    assert whole_ctx.cross_file_complexity == sliced_ctx.cross_file_complexity
+    assert whole_ctx.cross_file_complexity > 0
     assert "def unrelated_0(" in whole_ctx.source
     assert "def unrelated_0(" not in sliced_ctx.source
     assert ("bigpkg.helper", "double") in {(c.module, c.qualname) for c in sliced_ctx.callees}

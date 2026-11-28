@@ -15,9 +15,7 @@ from collections.abc import Callable
 
 from pymutroute.types import CodeContext, FilterVerdict, Mutant
 
-_DEBUG_LOGGER_NAMES: frozenset[str] = frozenset(
-    {"logging", "logger", "log", "_logger", "_log"}
-)
+_DEBUG_LOGGER_NAMES: frozenset[str] = frozenset({"logging", "logger", "log", "_logger", "_log"})
 
 
 def _replace_line_in_source(
@@ -358,9 +356,7 @@ def _is_debug_log_call(node: ast.Call, *, include_warnings: bool) -> bool:
         receiver = func.value
         if isinstance(receiver, ast.Name) and receiver.id in _DEBUG_LOGGER_NAMES:
             return True
-        return (
-            isinstance(receiver, ast.Attribute) and receiver.attr in _DEBUG_LOGGER_NAMES
-        )
+        return isinstance(receiver, ast.Attribute) and receiver.attr in _DEBUG_LOGGER_NAMES
 
     return (
         include_warnings

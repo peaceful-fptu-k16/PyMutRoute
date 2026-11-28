@@ -1,11 +1,21 @@
-"""Protocol interfaces for mutation engines and equivalent mutant filters (C2)."""
+"""Protocol interfaces and schemas for mutation engines and equivalent mutant filters (C2)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from pymutroute.types import CodeContext, FilterVerdict, Mutant
+
+
+@dataclass(frozen=True)
+class MutationRunResult:
+    """Summary of a mutation testing run including total/killed counts and surviving mutants."""
+
+    total_mutants: int
+    killed_count: int
+    surviving_mutants: tuple[Mutant, ...] = ()
 
 
 @runtime_checkable
@@ -23,7 +33,7 @@ class EquivalenceFilter(Protocol):
 
 @runtime_checkable
 class MutationEngine(Protocol):
-    """Wrapper around a mutation testing backend (e.g., mutmut) returning surviving mutants."""
+    """Wrapper around a mutation testing backend (e.g., mutmut) returning mutation results."""
 
     def run(
         self,
@@ -33,9 +43,9 @@ class MutationEngine(Protocol):
         *,
         covered_only: bool = True,
         timeout_s: int = 120,
-    ) -> list[Mutant]:
-        """Execute mutation testing on ``source_pkg`` and return surviving mutants."""
+    ) -> MutationRunResult:
+        """Execute mutation testing on ``source_pkg`` and return total, killed, and surviving."""
         ...
 
 
-__all__ = ["EquivalenceFilter", "MutationEngine"]
+__all__ = ["EquivalenceFilter", "MutationEngine", "MutationRunResult"]

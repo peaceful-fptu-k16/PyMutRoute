@@ -33,6 +33,7 @@ _IGNORED_DIRS: frozenset[str] = frozenset(
         ".eggs",
         "build",
         "dist",
+        "mutants",
         "node_modules",
     }
 )
@@ -152,9 +153,7 @@ def _path_to_module(file_path: Path, project_dir: Path) -> str:
     ):
         parts = parts[1:]
 
-    module_parts = (
-        parts[:-1] if parts[-1] == "__init__.py" else (*parts[:-1], Path(parts[-1]).stem)
-    )
+    module_parts = parts[:-1] if parts[-1] == "__init__.py" else (*parts[:-1], Path(parts[-1]).stem)
 
     return ".".join(module_parts) if module_parts else file_path.stem
 
@@ -676,9 +675,7 @@ class CallGraphSlicer:
             if callee_loc is None:
                 continue
             c_mod, c_node = callee_loc
-            snippet = _format_callee_snippet(
-                callee, c_mod, c_node, self.project_dir, compact=False
-            )
+            snippet = _format_callee_snippet(callee, c_mod, c_node, self.project_dir, compact=False)
             snip_tokens = estimate_tokens(snippet)
             if used_tokens + snip_tokens <= budget:
                 selected_callees.append(callee)
@@ -865,20 +862,52 @@ class CallGraphSlicer:
 
 
 class WholeFileSlicer:
-    """Ablation slicer (`slicing.enabled = False`) returning the entire target file."""
+    """Ablation slicer (`slicing.enabled = False`) returning the entire target file.
 
-    def __init__(self, project_dir: Path, *, default_max_tokens: int = 4096) -> None:
+    Still computes true ``cross_file_complexity`` via ``CallGraphSlicer`` so disabling C1
+    only changes prompt context to whole-file without silently disabling C3 Trigger 3 (T).
+    """
+
+    def __init__(
+        self,
+        project_dir: Path,
+        *,
+        max_hops: int = 2,
+        default_max_tokens: int = 4096,
+    ) -> None:
         if default_max_tokens <= 0:
             raise ValueError(f"default_max_tokens must be > 0, got {default_max_tokens}")
         self.project_dir: Path = project_dir.resolve()
+        self.max_hops: int = max_hops
         self.default_max_tokens: int = default_max_tokens
-        self._index: RepoSymbolIndex = RepoSymbolIndex(self.project_dir)
+        self._complexity_slicer: CallGraphSlicer = CallGraphSlicer(
+            self.project_dir,
+            max_hops=max_hops,
+            default_max_tokens=default_max_tokens,
+        )
+        self._index: RepoSymbolIndex = self._complexity_slicer._index
 
     def discover_symbols(self, project_dir: Path) -> list[Symbol]:
         """Discover all non-test Python symbols in project_dir."""
         resolved = project_dir.resolve()
         idx = self._index if resolved == self.project_dir else RepoSymbolIndex(resolved)
         return idx.discover_symbols(include_tests=False)
+
+    def _compute_cross_file_complexity(self, target: Symbol) -> int:
+        """Compute structural cross-file complexity using the same logic as CallGraphSlicer."""
+        located = self._index.get_node(target)
+        if located is None:
+            return 0
+        target_mod, target_node = located
+        discovered_callees = self._complexity_slicer._traverse_callees(target)
+        _, external_deps = self._complexity_slicer._collect_target_imports(target_mod, target_node)
+        target_path_resolved = target.file_path.resolve()
+        cross_file_callees = {
+            (c.module, c.qualname)
+            for c in discovered_callees
+            if c.file_path.resolve() != target_path_resolved
+        }
+        return len(cross_file_callees) + len(external_deps)
 
     def slice(self, target: Symbol, *, max_tokens: int | None = None) -> CodeContext:
         """Return the entire source file containing target, truncated to max_tokens."""
@@ -896,7 +925,7 @@ class WholeFileSlicer:
             callees=(),
             callee_sources=(),
             token_estimate=estimate_tokens(truncated),
-            cross_file_complexity=0,
+            cross_file_complexity=self._compute_cross_file_complexity(target),
             mode=mode,
         )
 
@@ -911,6 +940,7 @@ def build_slicer(project_dir: Path, cfg: SlicingConfig) -> ContextSlicer:
         )
     return WholeFileSlicer(
         project_dir,
+        max_hops=cfg.max_hops,
         default_max_tokens=cfg.max_context_tokens,
     )
 

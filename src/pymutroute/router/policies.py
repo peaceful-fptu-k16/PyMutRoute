@@ -155,8 +155,15 @@ def build_router(
     cfg: RoutingConfig,
     budget_cfg: BudgetConfig | None = None,
 ) -> RoutingPolicy:
-    """Construct a ``RoutingPolicy`` from routing and optional budget configurations."""
-    max_budget_usd = budget_cfg.max_cost_usd if budget_cfg is not None else None
+    """Construct a ``RoutingPolicy`` from routing and optional budget configurations.
+
+    A configured ``budget_cfg.max_cost_usd <= 0.0`` is normalized to ``None`` (unlimited).
+    """
+    max_budget_usd = (
+        budget_cfg.max_cost_usd
+        if budget_cfg is not None and budget_cfg.max_cost_usd > 0.0
+        else None
+    )
 
     if cfg.mode == "cascaded":
         return CascadedPolicy(

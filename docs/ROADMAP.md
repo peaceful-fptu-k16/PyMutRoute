@@ -31,11 +31,11 @@
 - [x] P2.2 `models/`: ModelClient (OpenAI-compatible) + đếm token/chi phí + fake client (2026-11-27)
 - [x] P2.3 `runner/`: sandbox pytest + coverage, timeout, parse kết quả (2026-11-27)
 - [x] P2.4 `slicer/` (C1): AST + call-graph liên tệp, CodeContext tối thiểu (2026-11-27)
-- [ ] P2.5 `agent/`: vòng lặp sinh → chạy → sửa → tăng coverage (single-tier)
+- [x] P2.5 `agent/`: vòng lặp sinh → chạy → sửa → tăng coverage (single-tier) (2026-11-27)
 - [x] P2.6 `mutation/`: mutmut trên dòng đã phủ + Stage 1 luật AST (C2) (2026-11-27)
-- [ ] P2.7 `mutation/`: Stage 2 SLM classifier (C2)
+- [x] P2.7 `mutation/`: Stage 2 SLM classifier (C2) (2026-11-27)
 - [x] P2.8 `router/` (C3): cascaded policy k, m, T + chế độ slm_only/llm_only (2026-11-27)
-- [ ] P2.9 Tích hợp end-to-end trên 1 dự án pilot · review pmr-reviewer
+- [x] P2.9 Tích hợp end-to-end trên 1 dự án pilot · review pmr-reviewer (2026-11-27)
 
 ## P3 — Sản phẩm KTPM (Tuần 11–14) · pmr-engineer
 - [ ] P3.1 CLI `pymutroute` (typer + rich)
@@ -73,3 +73,4 @@
 - 2026-11-27 · P1.7 & Phase 1 Gate · Sàng lọc 46 bug BugsInPy → chốt & kiểm chứng 26/26 bug (100% PASS fixed / FAIL buggy) trên 6 dự án (`experiments/bugs/selected_bugs.csv`); lập báo cáo GVHD Phase 1 (`docs/reports/0001-phase1-progress-report.md`); tag `phase-1-done`.
 - 2026-11-27 · P2.1–P2.3 · Hoàn thiện `types.py`, `config.py` (Pydantic YAML+env), `logging_utils.py` (JSONL), `models/` (OpenAI-compat + Fake + pricing), `runner/` (`PytestSandboxRunner` hỗ trợ `python_executable`, timeout, branch coverage), ADR-0002; `make verify` xanh (26 passed, mypy strict 12 files, ruff sạch).
 - 2026-11-27 · P2.4, P2.6, P2.8 · Hoàn thiện 3 module lõi C1 (`slicer/` + ADR-0003), C2-Stage1 (`mutation/` 5 luật AST bảo toàn kiểu + `MutmutEngine` + ADR-0004), C3 (`router/` CascadedPolicy k/m/T + Budget Guard + ADR-0005); `make verify` xanh (112 passed, mypy strict 22 files, ruff sạch).
+- 2026-11-27 · P2.5, P2.7, P2.9 & Phase 2 Gate · Hoàn thiện `mutation/stage2_slm.py` (C2-Stage2), `agent/` loop, `pipeline.py` (E2E 4 chế độ ablation trên `mini_calc`); qua 2 vòng review `pmr-reviewer` (khắc phục 5 🔴 + 5 🟠, vòng 2 đạt 0 🔴); `make verify` xanh (145 passed, mypy strict 28 files, coverage package **89%** ≥ 70%); lập báo cáo GVHD Phase 2; tag `phase-2-done`.

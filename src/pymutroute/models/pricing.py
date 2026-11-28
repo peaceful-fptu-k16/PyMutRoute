@@ -64,8 +64,7 @@ def estimate_cost_usd(
         raise ValueError("Token counts must be non-negative")
     price = lookup_price(model_id)
     cost = (
-        prompt_tokens * price.input_per_million
-        + completion_tokens * price.output_per_million
+        prompt_tokens * price.input_per_million + completion_tokens * price.output_per_million
     ) / 1_000_000.0
     return round(cost, 10)
 

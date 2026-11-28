@@ -62,9 +62,7 @@ def test_runner_assertion_failure(tmp_path: Path) -> None:
     proj = _copy_mini_calc(tmp_path)
     test_file = proj / "test_fail.py"
     test_file.write_text(
-        "from mini_calc.ops import add\n\n"
-        "def test_wrong_sum():\n"
-        "    assert add(2, 2) == 5\n",
+        "from mini_calc.ops import add\n\ndef test_wrong_sum():\n    assert add(2, 2) == 5\n",
         encoding="utf-8",
     )
 
@@ -80,9 +78,7 @@ def test_runner_import_error(tmp_path: Path) -> None:
     proj = _copy_mini_calc(tmp_path)
     test_file = proj / "test_import_err.py"
     test_file.write_text(
-        "import nonexistent_pkg_xyz_12345\n\n"
-        "def test_never_runs():\n"
-        "    assert True\n",
+        "import nonexistent_pkg_xyz_12345\n\ndef test_never_runs():\n    assert True\n",
         encoding="utf-8",
     )
 
@@ -123,9 +119,7 @@ def test_runner_timeout(tmp_path: Path) -> None:
     proj = _copy_mini_calc(tmp_path)
     test_file = proj / "test_timeout.py"
     test_file.write_text(
-        "import time\n\n"
-        "def test_hangs():\n"
-        "    time.sleep(5.0)\n",
+        "import time\n\ndef test_hangs():\n    time.sleep(5.0)\n",
         encoding="utf-8",
     )
 
@@ -170,3 +164,19 @@ def test_classify_error_and_parse_coverage_edge_cases() -> None:
     assert parsed.covered_lines == (1, 2, 3)
     assert parsed.missed_lines == (4,)
     assert parsed.missed_branches == ((3, 4),)
+
+
+def test_sandbox_runner_strips_sensitive_env_vars(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PMR_LLM_API_KEY", "sk-leak-test")
+    monkeypatch.setenv("MY_SECRET", "s3cr3t")
+    monkeypatch.setenv("AUTH_TOKEN", "tok")
+    monkeypatch.setenv("DB_PASSWORD", "pw")
+
+    runner = PytestSandboxRunner()
+    env = runner._build_env(tmp_path, tmp_path / ".coverage")
+    assert "PMR_LLM_API_KEY" not in env
+    assert "MY_SECRET" not in env
+    assert "AUTH_TOKEN" not in env
+    assert "DB_PASSWORD" not in env

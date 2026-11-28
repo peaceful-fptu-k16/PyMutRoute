@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,20 @@ from pathlib import Path
 from typing import Any
 
 from pymutroute.types import CoverageReport, ErrorKind, FileCoverage, RunResult
+
+_SENSITIVE_ENV_SUFFIXES: tuple[str, ...] = ("_API_KEY", "_SECRET", "_TOKEN", "_PASSWORD")
+
+
+def _sanitize_env(env: dict[str, str]) -> dict[str, str]:
+    """Strip sensitive credential environment variables before spawning a sandboxed subprocess."""
+    cleaned: dict[str, str] = {}
+    for key, val in env.items():
+        upper = key.upper()
+        if upper.startswith("PMR_") or upper.endswith(_SENSITIVE_ENV_SUFFIXES):
+            continue
+        cleaned[key] = val
+    return cleaned
+
 
 _PASSED_RE = re.compile(r"(\d+)\s+passed\b")
 _FAILED_RE = re.compile(r"(\d+)\s+failed\b")
@@ -73,12 +88,8 @@ def parse_coverage_json(data: dict[str, Any]) -> CoverageReport:
     num_branches = int(totals.get("num_branches", 0))
     covered_branches = int(totals.get("covered_branches", 0))
 
-    line_pct = (
-        round(100.0 * covered_lines_count / num_statements, 2) if num_statements > 0 else 0.0
-    )
-    branch_pct = (
-        round(100.0 * covered_branches / num_branches, 2) if num_branches > 0 else 0.0
-    )
+    line_pct = round(100.0 * covered_lines_count / num_statements, 2) if num_statements > 0 else 0.0
+    branch_pct = round(100.0 * covered_branches / num_branches, 2) if num_branches > 0 else 0.0
 
     all_covered: list[int] = []
     all_missed: list[int] = []
@@ -142,8 +153,8 @@ class PytestSandboxRunner:
         return self._python_executable
 
     def _build_env(self, project_dir: Path, coverage_file: Path) -> dict[str, str]:
-        """Construct a clean environment with sandboxed PYTHONPATH and isolated COVERAGE_FILE."""
-        env = os.environ.copy()
+        """Construct a secret-free environment with sandboxed PYTHONPATH and COVERAGE_FILE."""
+        env = _sanitize_env(os.environ.copy())
         pythonpath_entries: list[str] = []
         src_dir = project_dir / "src"
         if src_dir.is_dir():
@@ -194,39 +205,49 @@ class PytestSandboxRunner:
             ]
 
             start = time.perf_counter()
+            proc = subprocess.Popen(
+                cmd,
+                cwd=project_root,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
+            )
             try:
-                proc = subprocess.run(
-                    cmd,
-                    cwd=project_root,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_s,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired as exc:
+                stdout_raw, stderr_raw = proc.communicate(timeout=timeout_s)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                except (ProcessLookupError, PermissionError, OSError):
+                    proc.kill()
+                try:
+                    stdout_raw, stderr_raw = proc.communicate(timeout=5.0)
+                except subprocess.TimeoutExpired:
+                    stdout_raw, stderr_raw = "", ""
                 duration_s = round(time.perf_counter() - start, 6)
                 return RunResult(
                     passed=False,
                     exit_code=-1,
                     error_kind=ErrorKind.TIMEOUT,
-                    stdout=_decode_output(exc.stdout),
-                    stderr=_decode_output(exc.stderr),
+                    stdout=_decode_output(stdout_raw),
+                    stderr=_decode_output(stderr_raw),
                     error_message=f"Test execution timed out after {timeout_s:.1f}s",
                     duration_s=duration_s,
                 )
 
             duration_s = round(time.perf_counter() - start, 6)
-            stdout = proc.stdout or ""
-            stderr = proc.stderr or ""
-            error_kind = classify_error(proc.returncode, stdout, stderr)
+            stdout = _decode_output(stdout_raw)
+            stderr = _decode_output(stderr_raw)
+            returncode = proc.returncode if proc.returncode is not None else -1
+            error_kind = classify_error(returncode, stdout, stderr)
             passed_cnt, failed_cnt, errored_cnt = _parse_pytest_counts(f"{stdout}\n{stderr}")
             coverage = self._export_coverage(project_root, env, cov_file, cov_json)
 
-            error_msg = "" if proc.returncode == 0 else _extract_error_message(stdout, stderr)
+            error_msg = "" if returncode == 0 else _extract_error_message(stdout, stderr)
             return RunResult(
-                passed=(proc.returncode == 0),
-                exit_code=proc.returncode,
+                passed=(returncode == 0),
+                exit_code=returncode,
                 error_kind=error_kind,
                 stdout=stdout,
                 stderr=stderr,
@@ -256,18 +277,21 @@ class PytestSandboxRunner:
             "-o",
             str(cov_json),
         ]
-        export_proc = subprocess.run(
-            export_cmd,
-            cwd=project_root,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=15.0,
-            check=False,
-        )
-        if export_proc.returncode != 0 or not cov_json.is_file():
+        try:
+            export_proc = subprocess.run(
+                export_cmd,
+                cwd=project_root,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=15.0,
+                check=False,
+            )
+            if export_proc.returncode != 0 or not cov_json.is_file():
+                return CoverageReport()
+            data = json.loads(cov_json.read_text(encoding="utf-8"))
+        except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
             return CoverageReport()
-        data = json.loads(cov_json.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return CoverageReport()
         return parse_coverage_json(data)

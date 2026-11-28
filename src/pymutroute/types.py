@@ -95,6 +95,10 @@ class FilterVerdict:
     stage: Literal["stage1_ast", "stage2_slm", "none"]
     confidence: float
     reason: str = ""
+    slm_calls: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cost_usd: float = 0.0
 
 
 @dataclass(frozen=True)

@@ -14,9 +14,11 @@ from pymutroute.mutation import (
     AstEquivalenceFilter,
     EquivalenceFilter,
     MutationEngine,
+    MutationRunResult,
     MutmutEngine,
     NoOpEquivalenceFilter,
     parse_mutmut_results,
+    parse_mutmut_results_summary,
     parse_mutmut_show,
 )
 from pymutroute.types import CodeContext, Mutant, Symbol
@@ -82,11 +84,7 @@ def test_protocols_and_noop_filter() -> None:
 
 
 def test_rule1_docstring_mutation_is_equivalent() -> None:
-    source = (
-        "def add(a, b):\n"
-        '    """Add two numbers."""\n'
-        "    return a + b\n"
-    )
+    source = 'def add(a, b):\n    """Add two numbers."""\n    return a + b\n'
     ctx = _make_context(source)
     mutant = _make_mutant(
         '    """Add two numbers."""',
@@ -130,11 +128,7 @@ def test_rule1_negative_string_assignment_not_equivalent() -> None:
 
 
 def test_rule1_negative_docstring_when_dunder_doc_used() -> None:
-    source = (
-        "def f():\n"
-        '    """Important doc."""\n'
-        "    return f.__doc__\n"
-    )
+    source = 'def f():\n    """Important doc."""\n    return f.__doc__\n'
     ctx = _make_context(source)
     mutant = _make_mutant(
         '    """Important doc."""',
@@ -224,12 +218,7 @@ def test_rule2_negative_get_type_hints_present() -> None:
 
 
 def test_rule3_inside_if_false_is_equivalent() -> None:
-    source = (
-        "def compute(x):\n"
-        "    if False:\n"
-        "        x = x + 1\n"
-        "    return x\n"
-    )
+    source = "def compute(x):\n    if False:\n        x = x + 1\n    return x\n"
     ctx = _make_context(source)
     mutant = _make_mutant("        x = x + 1", "        x = x - 1", lineno=3)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -239,11 +228,7 @@ def test_rule3_inside_if_false_is_equivalent() -> None:
 
 
 def test_rule3_inside_if_type_checking_is_equivalent() -> None:
-    source = (
-        "from typing import TYPE_CHECKING\n"
-        "if TYPE_CHECKING:\n"
-        "    ALIAS = int\n"
-    )
+    source = "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    ALIAS = int\n"
     ctx = _make_context(source)
     mutant = _make_mutant("    ALIAS = int", "    ALIAS = str", lineno=3)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -252,11 +237,7 @@ def test_rule3_inside_if_type_checking_is_equivalent() -> None:
 
 
 def test_rule3_after_unconditional_return_is_equivalent() -> None:
-    source = (
-        "def f(x):\n"
-        "    return x * 2\n"
-        "    y = x + 1\n"
-    )
+    source = "def f(x):\n    return x * 2\n    y = x + 1\n"
     ctx = _make_context(source)
     mutant = _make_mutant("    y = x + 1", "    y = x - 1", lineno=3)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -265,11 +246,7 @@ def test_rule3_after_unconditional_return_is_equivalent() -> None:
 
 
 def test_rule3_after_unconditional_raise_is_equivalent() -> None:
-    source = (
-        "def fail():\n"
-        "    raise ValueError('boom')\n"
-        "    x = 1\n"
-    )
+    source = "def fail():\n    raise ValueError('boom')\n    x = 1\n"
     ctx = _make_context(source)
     mutant = _make_mutant("    x = 1", "    x = 2", lineno=3)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -278,12 +255,7 @@ def test_rule3_after_unconditional_raise_is_equivalent() -> None:
 
 
 def test_rule3_negative_mutating_if_false_condition_not_equivalent() -> None:
-    source = (
-        "def compute(x):\n"
-        "    if False:\n"
-        "        x = x + 1\n"
-        "    return x\n"
-    )
+    source = "def compute(x):\n    if False:\n        x = x + 1\n    return x\n"
     ctx = _make_context(source)
     mutant = _make_mutant("    if False:", "    if True:", lineno=2)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -291,12 +263,7 @@ def test_rule3_negative_mutating_if_false_condition_not_equivalent() -> None:
 
 
 def test_rule3_negative_statement_after_conditional_return_not_equivalent() -> None:
-    source = (
-        "def f(x):\n"
-        "    if x > 0:\n"
-        "        return 1\n"
-        "    return 2\n"
-    )
+    source = "def f(x):\n    if x > 0:\n        return 1\n    return 2\n"
     ctx = _make_context(source)
     mutant = _make_mutant("    return 2", "    return 3", lineno=4)
     verdict = AstEquivalenceFilter().is_equivalent(mutant, ctx)
@@ -422,6 +389,13 @@ def test_parse_mutmut_results_extracts_only_survived() -> None:
         "pkg.math_ops.x_add__mutmut_2",
         "pkg.math_ops.x_mul__mutmut_3",
     ]
+    total, killed, surviving = parse_mutmut_results_summary(output)
+    assert total == 4
+    assert killed == 2
+    assert surviving == [
+        "pkg.math_ops.x_add__mutmut_2",
+        "pkg.math_ops.x_mul__mutmut_3",
+    ]
 
 
 def test_parse_mutmut_show_extracts_mutant_metadata(tmp_path: Path) -> None:
@@ -482,10 +456,7 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
             assert not stale_mutants.exists()
             proc.stdout = "Done"
         elif "results" in cmd:
-            proc.stdout = (
-                "demo.calc.x_inc__mutmut_1: killed\n"
-                "demo.calc.x_inc__mutmut_2: survived\n"
-            )
+            proc.stdout = "demo.calc.x_inc__mutmut_1: killed\ndemo.calc.x_inc__mutmut_2: survived\n"
         elif "show" in cmd:
             proc.stdout = (
                 "--- demo/calc.py\n"
@@ -504,7 +475,7 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
     assert engine.python_executable == "/custom/venv/bin/python"
 
     with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_subprocess_run):
-        mutants = engine.run(
+        result = engine.run(
             tmp_path,
             source_pkg="demo",
             test_dir=Path("tests"),
@@ -512,6 +483,10 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
             timeout_s=60,
         )
 
+    assert isinstance(result, MutationRunResult)
+    assert result.total_mutants == 2
+    assert result.killed_count == 1
+    mutants = result.surviving_mutants
     assert len(mutants) == 1
     assert mutants[0].mutant_id == "demo.calc.x_inc__mutmut_2"
     assert mutants[0].lineno == 4
@@ -527,6 +502,39 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
 
     # Verify configured python_executable was used.
     assert observed_cmds[0][:3] == ["/custom/venv/bin/python", "-m", "mutmut"]
+
+
+def test_mutmut_engine_strips_secrets_and_cleans_created_mutants_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PMR_LLM_API_KEY", "sk-secret")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp-secret")
+    (tmp_path / "tests").mkdir()
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        env = kwargs.get("env")
+        assert isinstance(env, dict)
+        assert "PMR_LLM_API_KEY" not in env
+        assert "OPENAI_API_KEY" not in env
+        assert "GITHUB_TOKEN" not in env
+        if "run" in cmd:
+            (tmp_path / "mutants").mkdir(exist_ok=True)
+            (tmp_path / "mutants" / "m.py").write_text("x = 1\n", encoding="utf-8")
+        proc = MagicMock()
+        proc.returncode = 0
+        proc.stdout = "demo.x__mutmut_1: killed\n" if "results" in cmd else ""
+        proc.stderr = ""
+        return proc
+
+    engine = MutmutEngine()
+    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
+        res = engine.run(tmp_path, "demo", Path("tests"))
+
+    assert res.total_mutants == 1
+    assert res.killed_count == 1
+    assert res.surviving_mutants == ()
+    assert not (tmp_path / "mutants").exists()
 
 
 def test_mutmut_engine_handles_timeout_gracefully(tmp_path: Path) -> None:
@@ -546,9 +554,9 @@ def test_mutmut_engine_handles_timeout_gracefully(tmp_path: Path) -> None:
 
     engine = MutmutEngine()
     with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
-        mutants = engine.run(tmp_path, "demo", Path("tests"), covered_only=False, timeout_s=5)
+        result = engine.run(tmp_path, "demo", Path("tests"), covered_only=False, timeout_s=5)
 
-    assert mutants == []
+    assert result == MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
     assert not (tmp_path / "pyproject.toml").exists()
 
 
@@ -571,5 +579,5 @@ def test_mutmut_engine_integration_smoke(tmp_path: Path) -> None:
     )
 
     engine = MutmutEngine(max_children=1)
-    mutants = engine.run(tmp_path, "tiny", tests_dir, covered_only=True, timeout_s=60)
-    assert isinstance(mutants, list)
+    result = engine.run(tmp_path, "tiny", tests_dir, covered_only=True, timeout_s=60)
+    assert isinstance(result, MutationRunResult)

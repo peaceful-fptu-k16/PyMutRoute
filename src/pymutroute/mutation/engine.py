@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from pymutroute.mutation.base import MutationRunResult
 from pymutroute.types import Mutant
 
 logger = logging.getLogger(__name__)
@@ -20,10 +21,24 @@ _HUNK_HEADER_RE = re.compile(r"^@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@")
 _TOOL_MUTMUT_SECTION_RE = re.compile(
     r"(?ms)^\[tool\.mutmut\]\s*\n.*?(?=^\[|\Z)",
 )
+_SENSITIVE_ENV_SUFFIXES: tuple[str, ...] = ("_API_KEY", "_SECRET", "_TOKEN", "_PASSWORD")
+_KILLED_STATUSES: frozenset[str] = frozenset({"killed", "timeout", "segfault"})
 
 
-def parse_mutmut_results(output: str) -> list[str]:
-    """Extract surviving mutant IDs from ``mutmut results --all true`` output."""
+def _sanitize_env(env: dict[str, str]) -> dict[str, str]:
+    """Strip sensitive credential environment variables before spawning a subprocess."""
+    cleaned: dict[str, str] = {}
+    for key, val in env.items():
+        upper = key.upper()
+        if upper.startswith("PMR_") or upper.endswith(_SENSITIVE_ENV_SUFFIXES):
+            continue
+        cleaned[key] = val
+    return cleaned
+
+
+def parse_mutmut_results_summary(output: str) -> tuple[int, int, list[str]]:
+    """Parse ``mutmut results --all true`` into ``(total_mutants, killed_count, surviving_ids)``."""
+    killed_count = 0
     surviving: list[str] = []
     for line in output.splitlines():
         match = _RESULT_LINE_RE.match(line)
@@ -33,6 +48,15 @@ def parse_mutmut_results(output: str) -> list[str]:
         status = match.group(2).strip().lower()
         if status == "survived":
             surviving.append(mutant_id)
+        elif status in _KILLED_STATUSES:
+            killed_count += 1
+    total_mutants = killed_count + len(surviving)
+    return total_mutants, killed_count, surviving
+
+
+def parse_mutmut_results(output: str) -> list[str]:
+    """Extract surviving mutant IDs from ``mutmut results --all true`` output."""
+    _, _, surviving = parse_mutmut_results_summary(output)
     return surviving
 
 
@@ -198,8 +222,8 @@ class MutmutEngine:
         return [self._python_executable, "-m", "mutmut", *args]
 
     def _build_env(self) -> dict[str, str]:
-        """Build a clean environment letting ``mutmut`` control ``sys.path``."""
-        env = os.environ.copy()
+        """Build a clean, secret-free environment letting ``mutmut`` control ``sys.path``."""
+        env = _sanitize_env(os.environ.copy())
         env.pop("PYTHONPATH", None)
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         return env
@@ -221,18 +245,17 @@ class MutmutEngine:
         *,
         covered_only: bool = True,
         timeout_s: int = 120,
-    ) -> list[Mutant]:
-        """Execute ``mutmut`` on ``source_pkg`` and return parsed surviving mutants."""
+    ) -> MutationRunResult:
+        """Execute ``mutmut`` on ``source_pkg`` and return ``MutationRunResult``."""
         project_root = Path(project_dir).resolve()
         mutants_dir = project_root / "mutants"
-        if mutants_dir.exists():
+        mutants_dir_existed = mutants_dir.exists()
+        if mutants_dir_existed:
             shutil.rmtree(mutants_dir)
 
         pyproject_path = project_root / "pyproject.toml"
         had_pyproject = pyproject_path.is_file()
-        original_pyproject = (
-            pyproject_path.read_text(encoding="utf-8") if had_pyproject else None
-        )
+        original_pyproject = pyproject_path.read_text(encoding="utf-8") if had_pyproject else None
 
         test_selection = self._resolve_test_selection(project_root, test_dir)
         mutmut_block = _format_mutmut_toml_block(
@@ -266,41 +289,71 @@ class MutmutEngine:
                     project_root,
                 )
 
-            results_proc = subprocess.run(
-                self._mutmut_cmd("results", "--all", "true"),
-                cwd=project_root,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            )
-            surviving_ids = parse_mutmut_results(results_proc.stdout or "")
-
-            mutants: list[Mutant] = []
-            for mutant_id in surviving_ids:
-                show_proc = subprocess.run(
-                    self._mutmut_cmd("show", mutant_id),
+            try:
+                results_proc = subprocess.run(
+                    self._mutmut_cmd("results", "--all", "true"),
                     cwd=project_root,
                     env=env,
                     capture_output=True,
                     text=True,
-                    timeout=15,
+                    timeout=30,
                     check=False,
                 )
+                results_stdout = results_proc.stdout or ""
+            except subprocess.TimeoutExpired:
+                logger.warning(
+                    "mutmut results timed out in %s; returning empty summary", project_root
+                )
+                return MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
+
+            total_mutants, killed_count, surviving_ids = parse_mutmut_results_summary(
+                results_stdout
+            )
+
+            mutants: list[Mutant] = []
+            for mutant_id in surviving_ids:
+                try:
+                    show_proc = subprocess.run(
+                        self._mutmut_cmd("show", mutant_id),
+                        cwd=project_root,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                        check=False,
+                    )
+                    show_stdout = show_proc.stdout or ""
+                except subprocess.TimeoutExpired:
+                    logger.warning(
+                        "mutmut show timed out for %s in %s; skipping diff",
+                        mutant_id,
+                        project_root,
+                    )
+                    show_stdout = ""
                 mutants.append(
                     parse_mutmut_show(
                         mutant_id,
-                        show_proc.stdout or "",
+                        show_stdout,
                         project_dir=project_root,
                     )
                 )
-            return mutants
+            return MutationRunResult(
+                total_mutants=total_mutants,
+                killed_count=killed_count,
+                surviving_mutants=tuple(mutants),
+            )
         finally:
             if had_pyproject and original_pyproject is not None:
                 pyproject_path.write_text(original_pyproject, encoding="utf-8")
             elif not had_pyproject and pyproject_path.exists():
                 pyproject_path.unlink()
+            if not mutants_dir_existed and mutants_dir.exists():
+                shutil.rmtree(mutants_dir, ignore_errors=True)
 
 
-__all__ = ["MutmutEngine", "parse_mutmut_results", "parse_mutmut_show"]
+__all__ = [
+    "MutmutEngine",
+    "parse_mutmut_results",
+    "parse_mutmut_results_summary",
+    "parse_mutmut_show",
+]
