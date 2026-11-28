@@ -27,9 +27,9 @@
 - [x] P1.8 Viết chương 1 (Tổng quan) bản nháp · review bởi pmr-reviewer (2026-11-27)
 
 ## P2 — Lõi Engine (Tuần 5–10) · pmr-engineer
-- [ ] P2.1 Package skeleton, config YAML, logging JSONL, CI (ruff/mypy/pytest)
-- [ ] P2.2 `models/`: ModelClient (OpenAI-compatible) + đếm token/chi phí + fake client
-- [ ] P2.3 `runner/`: sandbox pytest + coverage, timeout, parse kết quả
+- [x] P2.1 Package skeleton, config YAML, logging JSONL, CI (ruff/mypy/pytest) (2026-11-27)
+- [x] P2.2 `models/`: ModelClient (OpenAI-compatible) + đếm token/chi phí + fake client (2026-11-27)
+- [x] P2.3 `runner/`: sandbox pytest + coverage, timeout, parse kết quả (2026-11-27)
 - [ ] P2.4 `slicer/` (C1): AST + call-graph liên tệp, CodeContext tối thiểu
 - [ ] P2.5 `agent/`: vòng lặp sinh → chạy → sửa → tăng coverage (single-tier)
 - [ ] P2.6 `mutation/`: mutmut trên dòng đã phủ + Stage 1 luật AST (C2)
@@ -71,3 +71,4 @@
 - 2026-11-27 · P1.1–P1.2 · Rà soát 34 paper (0 va chạm 🔴), tạo 10 paper notes + 34 BibTeX, xác minh 6 nguồn benchmark/baseline (`experiments/benchmarks.md`); đã qua `pmr-reviewer` và khắc phục 3 điểm 🔴 + 4 điểm 🟠.
 - 2026-11-27 · P1.3–P1.5, P1.8 · Build Docker `pymutroute-bench:py311`, clone & kiểm chứng 20/20 dự án ProjectTest (`benchmarks.lock`), chạy pilot `mutmut 3.8.1` (~16s/dự án, giảm 32–46% mutant với `covered_only`) và baseline `Pynguin 0.48.0` (0 USD); hoàn thành bản nháp Chương 1 (`thesis/ch1_tong_quan.md`) + `paper/sections/related_work.tex` qua `pmr-reviewer` (0 🔴).
 - 2026-11-27 · P1.7 & Phase 1 Gate · Sàng lọc 46 bug BugsInPy → chốt & kiểm chứng 26/26 bug (100% PASS fixed / FAIL buggy) trên 6 dự án (`experiments/bugs/selected_bugs.csv`); lập báo cáo GVHD Phase 1 (`docs/reports/0001-phase1-progress-report.md`); tag `phase-1-done`.
+- 2026-11-27 · P2.1–P2.3 · Hoàn thiện `types.py`, `config.py` (Pydantic YAML+env), `logging_utils.py` (JSONL), `models/` (OpenAI-compat + Fake + pricing), `runner/` (`PytestSandboxRunner` hỗ trợ `python_executable`, timeout, branch coverage), ADR-0002; `make verify` xanh (26 passed, mypy strict 12 files, ruff sạch).

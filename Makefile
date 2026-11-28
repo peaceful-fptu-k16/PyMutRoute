@@ -1,15 +1,16 @@
-.PHONY: help venv install lint format type test check verify sync-skills
+.PHONY: help venv install lint format type test check verify check-models sync-skills
 
 PY ?= .venv/bin/python
 
 help:
-	@echo "make install     - tạo .venv và cài package + dev deps"
-	@echo "make lint        - ruff check"
-	@echo "make format      - ruff format"
-	@echo "make type        - mypy (strict) trên src/"
-	@echo "make test        - pytest (bỏ qua test live)"
-	@echo "make check       - lint + type + test"
-	@echo "make verify      - kiểm tra toàn vẹn repo (skill, agent, docs) + check"
+	@echo "make install      - tạo .venv và cài package + dev deps"
+	@echo "make lint         - ruff check"
+	@echo "make format       - ruff format"
+	@echo "make type         - mypy (strict) trên src/"
+	@echo "make test         - pytest (bỏ qua test live)"
+	@echo "make check        - lint + type + test"
+	@echo "make check-models - kiểm tra cấu hình & kết nối SLM/LLM endpoint"
+	@echo "make verify       - kiểm tra toàn vẹn repo (skill, agent, docs) + check"
 
 venv:
 	test -d .venv || python3 -m venv .venv
@@ -31,6 +32,9 @@ test:
 	$(PY) -m pytest
 
 check: lint type test
+
+check-models:
+	$(PY) -m pymutroute.models.openai_compat
 
 verify:
 	$(PY) scripts/verify_repo.py
