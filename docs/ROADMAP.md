@@ -1,0 +1,63 @@
+# ROADMAP — PyMutRoute
+
+> Nguồn sự thật về tiến độ. Ký hiệu: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[!]` bị chặn.
+> Mốc khởi động: 2026-11-30 (Tuần 1). Mục tiêu nộp: APSEC 2027 / ASE 2027 Tool Track (tháng 6–7/2027).
+
+## P0 — Hạ tầng dự án (Tuần 0)
+- [x] P0.1 Khởi tạo repo, cấu trúc thư mục, git (2026-11-27)
+- [x] P0.2 Bộ skill dự án (`.agents/skills/`) (2026-11-27)
+- [x] P0.3 Bộ agent dự án (`.agents/agents/`) (2026-11-27)
+- [x] P0.4 Đề cương + ROADMAP + log templates (2026-11-27)
+- [ ] P0.5 Duyệt đề tài với GVHD (người dùng)
+- [ ] P0.6 Cấu hình endpoint SLM (Colab/Ollama/provider) + khóa API LLM (người dùng cung cấp qua `.env`)
+
+## P1 — Khảo sát & Benchmark (Tuần 1–4) · pmr-researcher, pmr-experimenter
+- [ ] P1.1 Rà soát SOTA toàn diện → `docs/related_work.md`, `paper/refs.bib`, cập nhật bảng so sánh
+- [ ] P1.2 Xác định nguồn tải + license: ProjectTest/MultiFileTest, CoverUp benchmark, BugsInPy, SWT-bench
+- [ ] P1.3 Dockerfile môi trường thực nghiệm; cài 20 dự án Python ProjectTest, ghi commit hash
+- [ ] P1.4 Chạy thử pytest-cov + mutmut trên 2–3 dự án pilot (đo thời gian, số mutant)
+- [ ] P1.5 Cài & chạy baseline Pynguin trên pilot
+- [ ] P1.6 Cài & chạy baseline CoverUp trên pilot (ước tính chi phí)
+- [ ] P1.7 Chọn 20–30 bug BugsInPy/SWT-bench tái lập được
+- [ ] P1.8 Viết chương 1 (Tổng quan) bản nháp · review bởi pmr-reviewer
+
+## P2 — Lõi Engine (Tuần 5–10) · pmr-engineer
+- [ ] P2.1 Package skeleton, config YAML, logging JSONL, CI (ruff/mypy/pytest)
+- [ ] P2.2 `models/`: ModelClient (OpenAI-compatible) + đếm token/chi phí + fake client
+- [ ] P2.3 `runner/`: sandbox pytest + coverage, timeout, parse kết quả
+- [ ] P2.4 `slicer/` (C1): AST + call-graph liên tệp, CodeContext tối thiểu
+- [ ] P2.5 `agent/`: vòng lặp sinh → chạy → sửa → tăng coverage (single-tier)
+- [ ] P2.6 `mutation/`: mutmut trên dòng đã phủ + Stage 1 luật AST (C2)
+- [ ] P2.7 `mutation/`: Stage 2 SLM classifier (C2)
+- [ ] P2.8 `router/` (C3): cascaded policy k, m, T + chế độ slm_only/llm_only
+- [ ] P2.9 Tích hợp end-to-end trên 1 dự án pilot · review pmr-reviewer
+
+## P3 — Sản phẩm KTPM (Tuần 11–14) · pmr-engineer
+- [ ] P3.1 CLI `pymutroute` (typer + rich)
+- [ ] P3.2 GitHub Action (chạy trên PR, comment báo cáo)
+- [ ] P3.3 Dashboard Streamlit/FastAPI (call-graph, coverage, mutation, chi phí)
+- [ ] P3.4 Tài liệu thiết kế KTPM: use case, UML, kiến trúc (phục vụ chương 2, 4)
+- [ ] P3.5 Test & đóng gói (pip installable), README
+
+## P4 — Thực nghiệm (Tuần 15–19) · pmr-experimenter
+- [ ] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
+- [ ] P4.2 RQ1 real-bug detection
+- [ ] P4.3 RQ2 chi phí + Pareto
+- [ ] P4.4 RQ3 ablation + sensitivity
+- [ ] P4.5 Gán nhãn 150–200 mutant, P/R/F1 bộ lọc C2
+- [ ] P4.6 RQ4 phân tích lỗi
+- [ ] P4.7 Kiểm định thống kê, bảng/hình tự động · review pmr-reviewer
+
+## P5 — Viết & Nộp (Tuần 20–24) · pmr-writer
+- [ ] P5.1 Paper EN bản nháp đầy đủ
+- [ ] P5.2 Phản biện mô phỏng 3 reviewer → sửa
+- [ ] P5.3 Replication package (GitHub + Zenodo)
+- [ ] P5.4 Quyển đề án VI
+- [ ] P5.5 Slide bảo vệ + nộp bài
+
+## Backlog (ý tưởng ngoài phạm vi — chỉ làm khi dư thời gian)
+- Predictive router (XGBoost) thay ngưỡng cố định
+- Phát hiện & tái cấu trúc test smells
+
+## Nhật ký
+- 2026-11-27 · P0.1–P0.4 · Khởi tạo repo, 6 skill, 5 agent, roadmap.
