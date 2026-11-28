@@ -17,6 +17,7 @@
 |---|---|---|---|---|
 | 2026-11-28 | `make check-models` + `20261128-live-smoke-mini_calc` | 0.0000 | 0.0033 | 0.0033 |
 | 2026-11-28 | P1.6 `20261128-0745-coverup-pilot-projecttest` (3 dự án pilot + `\$0.0014` probe LiteLLM) | 0.0000 | 0.0723 | 0.0756 |
+| 2026-11-28 | Head-to-Head Pilot `20261128-pilot-pymutroute-projecttest` (`full` `\$0.0991` + `llm_only` `\$0.1094` + `slm_only` `\$0.0000` + `\$0.0326` 2 lượt tiền-checkpoint bị timeout 600s & probe) | 0.0000 | 0.2411 | 0.3167 |
 
 ## Ước tính chi phí Full Run (từ P1.6 pilot CoverUp)
 - Cơ sở đo thực tế trên 3 dự án pilot (`slugify`, `blackjack`, `fuzzywuzzy` = `1,455` LOC, 15 tệp) với `coverup==0.6.3` + `deepseek-v4-pro` (`\$0.27/\$1.10` per 1M tokens): **\$0.0709** (`153,344` tokens, **\$0.00487 / 100 LOC**).
