@@ -19,12 +19,12 @@
 ## P1 — Khảo sát & Benchmark (Tuần 1–4) · pmr-researcher, pmr-experimenter
 - [x] P1.1 Rà soát SOTA toàn diện → `docs/related_work.md`, `paper/refs.bib`, cập nhật bảng so sánh (2026-11-27)
 - [x] P1.2 Xác định nguồn tải + license: ProjectTest/MultiFileTest, CoverUp benchmark, BugsInPy, SWT-bench (2026-11-27)
-- [ ] P1.3 Dockerfile môi trường thực nghiệm; cài 20 dự án Python ProjectTest, ghi commit hash
-- [ ] P1.4 Chạy thử pytest-cov + mutmut trên 2–3 dự án pilot (đo thời gian, số mutant)
-- [ ] P1.5 Cài & chạy baseline Pynguin trên pilot
+- [x] P1.3 Dockerfile môi trường thực nghiệm; cài 20 dự án Python ProjectTest, ghi commit hash (2026-11-27)
+- [x] P1.4 Chạy thử pytest-cov + mutmut trên 2–3 dự án pilot (đo thời gian, số mutant) (2026-11-27)
+- [x] P1.5 Cài & chạy baseline Pynguin trên pilot (2026-11-27)
 - [ ] P1.6 Cài & chạy baseline CoverUp trên pilot (ước tính chi phí)
 - [ ] P1.7 Chọn 20–30 bug BugsInPy/SWT-bench tái lập được
-- [ ] P1.8 Viết chương 1 (Tổng quan) bản nháp · review bởi pmr-reviewer
+- [x] P1.8 Viết chương 1 (Tổng quan) bản nháp · review bởi pmr-reviewer (2026-11-27)
 
 ## P2 — Lõi Engine (Tuần 5–10) · pmr-engineer
 - [ ] P2.1 Package skeleton, config YAML, logging JSONL, CI (ruff/mypy/pytest)
@@ -69,3 +69,4 @@
 - 2026-11-27 · P0.1–P0.4 · Khởi tạo repo, 6 skill, 5 agent, roadmap.
 - 2026-11-27 · P0.7–P0.11 · Hoàn thiện playbook, registry, 6 mẫu tài liệu, thẻ task P0–P5, glossary/budget/risks, công cụ dev & `make verify`.
 - 2026-11-27 · P1.1–P1.2 · Rà soát 34 paper (0 va chạm 🔴), tạo 10 paper notes + 34 BibTeX, xác minh 6 nguồn benchmark/baseline (`experiments/benchmarks.md`); đã qua `pmr-reviewer` và khắc phục 3 điểm 🔴 + 4 điểm 🟠.
+- 2026-11-27 · P1.3–P1.5, P1.8 · Build Docker `pymutroute-bench:py311`, clone & kiểm chứng 20/20 dự án ProjectTest (`benchmarks.lock`), chạy pilot `mutmut 3.8.1` (~16s/dự án, giảm 32–46% mutant với `covered_only`) và baseline `Pynguin 0.48.0` (0 USD); hoàn thành bản nháp Chương 1 (`thesis/ch1_tong_quan.md`) + `paper/sections/related_work.tex` qua `pmr-reviewer` (0 🔴).

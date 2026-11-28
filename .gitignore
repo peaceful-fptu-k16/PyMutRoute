@@ -9,3 +9,4 @@ results/*
 !results/.gitkeep
 mutants/
 *.egg-info/
+third_party/
