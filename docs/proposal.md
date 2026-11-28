@@ -21,23 +21,32 @@
 
 | Công trình (SOTA) | Mức độ mã nguồn | Tối ưu Coverage | Tối ưu Mutation | Lọc Equivalent Mutant | Tối ưu chi phí (SLM–LLM) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **CodaMosa** (ICSE 2023) | Module/Package | ✅ (SBST+LLM) | ❌ | ❌ | ❌ |
-| **MuTAP** (2023–2024) | Hàm đơn lẻ (Function) | Gián tiếp | ✅ | ❌ | ❌ |
-| **CoverUp** (FSE 2025) | Package Python | ✅ (`pytest-cov`) | ❌ | ❌ | ❌ (API đắt tiền) |
-| **Meta ACH** (FSE 2025) | Class (Kotlin nội bộ) | ❌ | ✅ (Targeted) | ✅ | ❌ (Nội bộ Meta) |
-| **MutGen** (IEEE TSE 2026) | Hàm/Class | ✅ | ✅ | Hạn chế | ❌ |
-| **PyMutRoute (Đề xuất)** | **Multi-File Python** | **✅** | **✅ (`mutmut`)** | **✅ (2 tầng)** | **✅ (Cascaded SLM–LLM)** |
+| **CodaMosa** (ICSE 2023) | Module/Package (Python) | ✅ (SBST+LLM) | ❌ | ❌ | ❌ |
+| **MuTAP** (IST 2024) | Hàm đơn lẻ (Python) | Gián tiếp | ✅ | ❌ | ❌ |
+| **HITS** (ASE 2024) | Hàm phức tạp (Java, intra-method slicing) | ✅ | ❌ | ❌ | ❌ |
+| **CoverUp** (FSE 2025) | Package/Multi-file (Python) | ✅ (`pytest-cov`) | ❌ | ❌ | ❌ (API đắt tiền) |
+| **Meta ACH** (FSE 2025 Industry) | Class (Android Kotlin nội bộ) | ❌ | ✅ (Targeted) | ✅ (LLM agent) | ❌ (Nội bộ Meta) |
+| **Straubinger et al.** (arXiv 2025) | Hàm/Module (Python) | ✅ | ✅ (Sci. Debugging) | Một phần (đánh giá) | ❌ (Chi phí cao) |
+| **MutGen** (IEEE TSE 2026) | Hàm đơn lẻ (Java — HumanEval/LeetCode) | ✅ | ✅ | ❌ | ❌ |
+| **AdverTest** (arXiv 2026) | Class/Hàm (Java Defects4J) | ✅ | ✅ (Adversarial) | ❌ | ❌ (2 agent LLM) |
+| **SWE-Router** (ICML'26 DL4C) | Repo (Issue Repair, không phải Test Gen) | ❌ | ❌ | ❌ | ✅ (Temporal Routing) |
+| **PyMutRoute (Đề xuất)** | **Multi-File Python (Call-Graph Slicing)** | **✅** | **✅ (`mutmut`)** | **✅ (2 tầng AST+SLM)** | **✅ (Cascaded SLM–LLM)** |
 
-### 3 Đóng góp khoa học cốt lõi (Novelty)
-1. **Cross-File AST & Call-Graph Context Slicing cho Python:** Giải quyết bài toán lỗi import, thiếu ngữ cảnh dependency và mock sai ở các dự án Python đa tệp (điểm yếu được chỉ ra trong *ProjectTest/MultiFileTest 2025–2026*).
-2. **Cơ chế lọc Equivalent Mutant 2 tầng (Two-Stage Equivalent Mutant Filtering):** Tầng 1 dùng phân tích tĩnh AST & Coverage Mask (chỉ sinh đột biến trên dòng đã được phủ và loại bỏ các mẫu tương đương tầm thường); Tầng 2 dùng bộ phân loại SLM nhẹ để lọc mutant tương đương trước khi gọi sinh test — tránh lãng phí token và vòng lặp vô ích.
-3. **Định tuyến tác tử theo tầng dựa trên tín hiệu thực thi (Execution-Guided Cascaded SLM–LLM Routing):** Khai thác **SLM cục bộ** (`Qwen2.5-Coder-7B`) cho các bước sinh test ban đầu, sửa lỗi đơn giản và diệt mutant dễ; chỉ leo thang (*escalate*) lên **Frontier LLM API** khi có tín hiệu thực thi khách quan (fail import/compile sau $k$ vòng, mutant sống dai sau $m$ vòng, hoặc độ phức tạp phụ thuộc liên tệp vượt ngưỡng $T$).
+### 3 Đóng góp khoa học cốt lõi (Novelty) & Tính cộng hưởng chặt (Synergy)
+1. **C1 — Cross-File AST & Call-Graph Context Slicing theo ngân sách token cho Python:** Khác với cơ chế lấy ngữ cảnh mức module/file của CoverUp hay slicing nội hàm của HITS, C1 xây dựng đồ thị lời gọi liên tệp có xử lý relative imports, re-exports và chữ ký kiểu (type stubs/docstrings), nén đúng ngữ cảnh tối thiểu (hàm đích + callee 1–2 hop + imports) phù hợp với cửa sổ ngữ cảnh hiệu dụng nhỏ của SLM 7B.
+2. **C2 — Bộ lọc Equivalent Mutant 2 tầng đặc thù cho Python:** *(Tách biệt hoàn toàn với kỹ thuật Coverage-Masked Mutation có sẵn của `mutmut` vốn chỉ cắt giảm không gian tìm kiếm ở tầng hạ tầng.)* Vì kỹ thuật TCE (so sánh bytecode biên dịch) không áp dụng trực tiếp cho Python thông dịch, **Tầng 1** áp dụng bộ luật phân tích tĩnh AST lọc các mẫu *trivial equivalent mutants* đặc thù Python (docstring/comment, type annotation, nhánh chết, phép biến đổi hằng/toán tử bất biến); **Tầng 2** dùng bộ phân loại SLM 7B với ngưỡng tin cậy bảo thủ để giảm thiểu *false positive* (tránh bỏ sót mutant có thể diệt).
+3. **C3 — Định tuyến leo thang SLM→LLM không cần huấn luyện dựa trên tín hiệu thực thi (Training-Free Execution-Guided Cascaded Routing):** Khác với AutoMix (tự kiểm chứng nhiễu) hay SWE-Router (cần huấn luyện value model trên dữ liệu quỹ đạo cho SWE-bench), C3 khai thác trực tiếp tín hiệu thực thi xác định của kiểm thử (`pytest` + `mutmut`): ưu tiên chạy **SLM cục bộ** (`Qwen2.5-Coder-7B`), chỉ leo thang (*escalate*) lên **Frontier LLM API** khi fail kiểm thử sau $k$ vòng, mutant sống dai sau $m$ vòng, hoặc độ phức tạp phụ thuộc liên tệp vượt ngưỡng $T$.
+
+> [!NOTE]
+> **Tại sao C1 + C2 + C3 là một kiến trúc cộng hưởng chặt chứ không phải ghép nối rời rạc?**
+> - **C1 → C3 & C2:** Ngữ cảnh đa tệp nén tối thiểu là điều kiện tiên quyết để SLM 7B đủ sức tự giải đa số tác vụ ở Tier 1 và phân loại equivalent mutant chính xác mà không bị loãng ngữ cảnh.
+> - **C2 → C3:** Nếu không có C2, các *equivalent mutant* không thể diệt sẽ luôn sống quá $m$ vòng và liên tục kích hoạt leo thang sai lên Frontier LLM ở C3, làm sụp đổ hoàn toàn lợi ích tiết kiệm chi phí.
 
 ---
 
 ## 3. Bộ Câu hỏi Nghiên cứu (Research Questions)
 
-* **RQ1 (Effectiveness — Hiệu quả kiểm thử):** So với các phương pháp SOTA (`CoverUp`, `Pynguin`/`CodaMosa`, Zero-shot Frontier LLM), **PyMutRoute** cải thiện bao nhiêu % về *Pass Rate*, *Line/Branch Coverage* và *Mutation Score* trên các dự án Python đa tệp?
+* **RQ1 (Effectiveness — Hiệu quả kiểm thử):** So với các phương pháp đối chứng (`Pynguin`, `CoverUp`, `Pure-SLM Agent`, và `Pure-Frontier LLM Agent` — trong đó bản *w/o C1,C2* đóng vai trò baseline mutation-guided LLM thuần túy), **PyMutRoute** cải thiện bao nhiêu % về *Pass Rate*, *Line/Branch Coverage*, *Mutation Score* và *Real Bug Detection Rate*?
 * **RQ2 (Efficiency — Hiệu quả chi phí & Đường biên Pareto):** Cơ chế định tuyến lai SLM–LLM giảm được bao nhiêu % chi phí token và độ trễ API so với việc dùng thuần Frontier LLM trong khi vẫn giữ được chất lượng bộ test tương đương?
 * **RQ3 (Ablation Study — Đóng góp từng thành phần):** Mỗi thành phần đề xuất (*Call-Graph Slicing*, *Equivalent Mutant Filtering*, *Cascaded Routing*) đóng góp cụ thể bao nhiêu vào độ chính xác và chi phí?
 * **RQ4 (Failure & Robustness Analysis — Phân tích lỗi):** Những loại nhánh mã nguồn hoặc đột biến nào mà ngay cả tầng LLM API vẫn thất bại trên Python đa tệp (ví dụ: async I/O, dynamic typing, external state mocking)?
@@ -74,15 +83,15 @@ flowchart TD
 ## 5. Thiết kế thực nghiệm (Experimental Setup)
 
 ### 5.1. Bộ dữ liệu chuẩn (Benchmarks)
-1. **ProjectTest / MultiFileTest (Python subset — 20 dự án đa tệp thực tế):** Đánh giá trực tiếp năng lực xử lý phụ thuộc liên tệp, import và mocking.
+1. **ProjectTest / MultiFileTest (Python subset — 20 dự án đa tệp thực tế):** Đánh giá trực tiếp năng lực xử lý phụ thuộc liên tệp, import và mocking *(có báo cáo thêm theo nhóm họ dự án để kiểm soát tính trùng lặp của nhóm `rlcard` / `fuzzywuzzy–thefuzz`)*.
 2. **CoverUp Benchmark (tập con các gói Python thực tế từ CodaMosa/Pynguin):** Cho phép so sánh công bằng (head-to-head) với kết quả đã công bố của `CoverUp` và `CodaMosa`.
-3. **Tập kiểm chứng lỗi thật (Real Bug Detection — Đòn bẩy nâng tầm Paper):** Chọn thêm **20–30 lỗi thực tế** từ `BugsInPy` hoặc tập con `SWT-bench` (có sẵn phiên bản buggy và fixed) để chứng minh bộ test của `PyMutRoute` không chỉ tăng Mutation Score mà còn **phát hiện được nhiều lỗi thật hơn** so với `CoverUp`.
+3. **Tập kiểm chứng lỗi thật (Real Bug Detection — Giao thức Regression Testing):** Chọn **20–30 lỗi thực tế** từ `BugsInPy` (và/hoặc tập con `SWT-bench` có phiên bản buggy/fixed). Áp dụng giao thức **regression testing** (phù hợp phát hiện của Zhao et al., ISSTA 2026): sinh bộ test trên phiên bản **fixed** của hàm/tệp liên quan, sau đó chạy lại trên phiên bản **buggy**; một bug được tính là phát hiện thành công khi test **PASS trên fixed và FAIL trên buggy**.
 
 ### 5.2. Các phương pháp đối chứng (Baselines)
 * **Pynguin** (Search-Based Software Testing truyền thống cho Python).
 * **CoverUp** (SOTA Coverage-guided LLM test generation — FSE 2025).
 * **Pure-SLM Agent** (`Qwen2.5-Coder-7B` chạy toàn bộ pipeline — để đo mức cải thiện khi có leo thang).
-* **Pure-Frontier LLM Agent** (Chạy toàn bộ pipeline bằng LLM API — để làm cận trên về chất lượng và so sánh mức tiết kiệm chi phí).
+* **Pure-Frontier LLM Agent** (Chạy toàn bộ pipeline bằng LLM API; kèm biến thể *w/o C1,C2* làm baseline *naive mutation-guided LLM* để so sánh công bằng với hướng mutation-guided và đo cận trên chất lượng/chi phí).
 
 ### 5.3. Độ đo đánh giá & Thiết kế Thực nghiệm Sâu (Metrics & Deep Analysis)
 * **Chất lượng kiểm thử:** Compilation/Execution Pass Rate (%), Line Coverage (%), Branch Coverage (%), **Mutation Score (%)**, và **Real Bug Detection Rate (%)** trên tập lỗi thật.

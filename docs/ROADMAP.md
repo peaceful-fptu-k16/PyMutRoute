@@ -17,8 +17,8 @@
 - [x] P0.11 Script tự kiểm tra toàn vẹn repo (`scripts/verify_repo.py`, `make verify`) (2026-11-27)
 
 ## P1 — Khảo sát & Benchmark (Tuần 1–4) · pmr-researcher, pmr-experimenter
-- [ ] P1.1 Rà soát SOTA toàn diện → `docs/related_work.md`, `paper/refs.bib`, cập nhật bảng so sánh
-- [ ] P1.2 Xác định nguồn tải + license: ProjectTest/MultiFileTest, CoverUp benchmark, BugsInPy, SWT-bench
+- [x] P1.1 Rà soát SOTA toàn diện → `docs/related_work.md`, `paper/refs.bib`, cập nhật bảng so sánh (2026-11-27)
+- [x] P1.2 Xác định nguồn tải + license: ProjectTest/MultiFileTest, CoverUp benchmark, BugsInPy, SWT-bench (2026-11-27)
 - [ ] P1.3 Dockerfile môi trường thực nghiệm; cài 20 dự án Python ProjectTest, ghi commit hash
 - [ ] P1.4 Chạy thử pytest-cov + mutmut trên 2–3 dự án pilot (đo thời gian, số mutant)
 - [ ] P1.5 Cài & chạy baseline Pynguin trên pilot
@@ -68,3 +68,4 @@
 ## Nhật ký
 - 2026-11-27 · P0.1–P0.4 · Khởi tạo repo, 6 skill, 5 agent, roadmap.
 - 2026-11-27 · P0.7–P0.11 · Hoàn thiện playbook, registry, 6 mẫu tài liệu, thẻ task P0–P5, glossary/budget/risks, công cụ dev & `make verify`.
+- 2026-11-27 · P1.1–P1.2 · Rà soát 34 paper (0 va chạm 🔴), tạo 10 paper notes + 34 BibTeX, xác minh 6 nguồn benchmark/baseline (`experiments/benchmarks.md`); đã qua `pmr-reviewer` và khắc phục 3 điểm 🔴 + 4 điểm 🟠.
