@@ -22,7 +22,7 @@
 - [x] P1.3 Dockerfile môi trường thực nghiệm; cài 20 dự án Python ProjectTest, ghi commit hash (2026-11-27)
 - [x] P1.4 Chạy thử pytest-cov + mutmut trên 2–3 dự án pilot (đo thời gian, số mutant) (2026-11-27)
 - [x] P1.5 Cài & chạy baseline Pynguin trên pilot (2026-11-27)
-- [ ] P1.6 Cài & chạy baseline CoverUp trên pilot (ước tính chi phí) *(chờ P0.6 — dời sang đầu P2 theo Exit Criteria P1)*
+- [x] P1.6 Cài & chạy baseline CoverUp trên pilot (ước tính chi phí) (2026-11-28)
 - [x] P1.7 Chọn 20–30 bug BugsInPy/SWT-bench tái lập được (2026-11-27)
 - [x] P1.8 Viết chương 1 (Tổng quan) bản nháp · review bởi pmr-reviewer (2026-11-27)
 
@@ -77,3 +77,4 @@
 - 2026-11-27 · P3.1, P3.2, P3.4 · Hoàn thiện CLI `pymutroute` (`init`, `run`, `report` 4 định dạng, `estimate-cost`), GitHub Action (`action.yml` + workflow mẫu), và bộ tài liệu thiết kế KTPM (`docs/design/`: 10 FR, 7 NFR, 4 UC, 5 UML Mermaid); `make verify` xanh (154 passed, mypy strict 31 files, ruff sạch).
 - 2026-11-27 · P3.3, P3.5 & Phase 3 Gate · Hoàn thiện Web Dashboard Streamlit 4 tab (`src/pymutroute/dashboard/`), `README.md`, `CHANGELOG.md` (v0.1.0), `docs/testing_report.md`, build wheel `pymutroute-0.1.0` & kiểm chứng cài trên venv sạch; `make verify` xanh (162 passed, mypy strict 34 files, coverage 87% / 90.6% phần lõi); lập báo cáo GVHD Phase 3; tag `phase-3-done`.
 - 2026-11-27 · P4.0 & Tiền-P5 · Quét thực tế 20 dự án `MultiFileTest` (997 symbols, C1 giảm **70.2%** prompt token), lập `experiments/plan_p4.md` (Phương án A ~\$31.86 < \$50), tạo 6 YAML config + `experiments/analysis/{stats,pareto,make_tables}.py` + `label_mutants.py`; soạn khung IEEE LaTeX (`paper/main.tex` + 4 mục, ~6.5–7 trang) và Chương 2–3–4 Đề án (`thesis/ch2`–`ch4`, nâng tổng nháp lên ~40–46 trang A4); `make verify` xanh (176 passed).
+- 2026-11-28 · P1.6 · Cài `coverup==0.6.3` vào `pymutroute-bench:py311`, chạy pilot trên 3 dự án (`slugify`, `blackjack`, `fuzzywuzzy`) bằng `deepseek-v4-pro`: TB **99.69% pass**, **92.59% Line Cov**, **85.00% Branch Cov**, **80.61% MS (all)**, chi phí **\$0.0709** (ước tính full 20 dự án × 3 lần ~\$1.91); Phase 1 đạt **8/8 (100%)**.

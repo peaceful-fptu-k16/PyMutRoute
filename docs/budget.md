@@ -16,5 +16,12 @@
 | Ngày | run_id / việc | Tier 1 (USD) | Tier 2 (USD) | Lũy kế (USD) |
 |---|---|---|---|---|
 | 2026-11-28 | `make check-models` + `20261128-live-smoke-mini_calc` | 0.0000 | 0.0033 | 0.0033 |
+| 2026-11-28 | P1.6 `20261128-0745-coverup-pilot-projecttest` (3 dự án pilot + `\$0.0014` probe LiteLLM) | 0.0000 | 0.0723 | 0.0756 |
+
+## Ước tính chi phí Full Run (từ P1.6 pilot CoverUp)
+- Cơ sở đo thực tế trên 3 dự án pilot (`slugify`, `blackjack`, `fuzzywuzzy` = `1,455` LOC, 15 tệp) với `coverup==0.6.3` + `deepseek-v4-pro` (`\$0.27/\$1.10` per 1M tokens): **\$0.0709** (`153,344` tokens, **\$0.00487 / 100 LOC**).
+- Ngoại suy sang toàn bộ **20 dự án `MultiFileTest`** (`13,092` LOC, 122 tệp — hệ số LOC = `9.00×`, hệ số số dự án = `6.67×`):
+  - **CoverUp 1 lần chạy (20 dự án):** ~**\$0.64** (theo LOC; khoảng an toàn `\$0.50–\$0.80`).
+  - **CoverUp × 3 lần chạy (P4.1 RQ1):** ~**\$1.91** (trần an toàn `\$2.40`, chỉ chiếm ~4.8% tổng ngân sách \$50).
 
 > Quy tắc: ước tính > \$2 → hỏi người dùng; ước tính > 30% ngân sách còn lại → dừng & báo (skill experiment-protocol).

@@ -23,6 +23,7 @@ RUN pip install --upgrade pip && \
         "pytest-timeout>=2.3.1" \
         "mutmut==3.8.1" \
         "pynguin==0.48.0" \
+        "coverup==0.6.3" \
         "numpy<2.0" \
         "scipy" \
         "text_unidecode" \
