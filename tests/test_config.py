@@ -30,6 +30,8 @@ def test_load_default_yaml_config() -> None:
     assert cfg.routing.max_mutant_rounds == 1
     assert cfg.routing.complexity_threshold == 5
     assert cfg.budget.max_cost_usd == pytest.approx(1.0)
+    assert cfg.models.slm.timeout_s == pytest.approx(120.0)
+    assert cfg.models.llm.timeout_s == pytest.approx(60.0)
     assert cfg.runner.timeout_s == pytest.approx(30.0)
     assert cfg.runner.python_executable is None
 
@@ -38,6 +40,17 @@ def test_load_config_defaults_without_file() -> None:
     cfg = load_config(None, env={})
     assert cfg.routing.mode == "cascaded"
     assert cfg.models.slm.base_url == "http://localhost:11434/v1"
+    assert cfg.models.slm.timeout_s == pytest.approx(120.0)
+    assert cfg.models.llm.timeout_s == pytest.approx(60.0)
+
+
+def test_experiment_configs_use_120s_slm_timeout() -> None:
+    exp_configs_dir = REPO_ROOT / "experiments" / "configs"
+    yaml_files = sorted(exp_configs_dir.glob("*.yaml"))
+    assert len(yaml_files) == 6
+    for yaml_path in yaml_files:
+        cfg = load_config(yaml_path, env={})
+        assert cfg.models.slm.timeout_s == pytest.approx(120.0), yaml_path.name
 
 
 def test_env_overrides_take_precedence_over_yaml() -> None:

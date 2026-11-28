@@ -466,3 +466,92 @@ class TestGenAgentLoop:
         assert res_s2.slm_calls == 2  # 1 test gen + 1 Stage 2 eq filter
         assert res_s2.total_cost_usd > 0.0
         assert res_s2.total_tokens > 0
+
+    def test_retry_rounds_unpin_seed_and_raise_temperature(self, tmp_path: Path) -> None:
+        from collections.abc import Sequence
+
+        from pymutroute.types import Completion, Message
+
+        sym = _make_symbol(tmp_path / "ops.py")
+        ctx = _make_context(sym)
+        inner_slm = FakeModelClient(
+            [
+                "```python\ndef test_r0():\n    assert False\n```",
+                "```python\ndef test_r1():\n    assert False\n```",
+                "```python\ndef test_r2():\n    assert False\n```",
+                "```python\ndef test_r3():\n    assert True\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        recorded_params: list[tuple[float, int | None]] = []
+
+        class _RecordingClient:
+            @property
+            def tier(self) -> Tier:
+                return inner_slm.tier
+
+            @property
+            def model_id(self) -> str:
+                return inner_slm.model_id
+
+            def complete(
+                self,
+                messages: Sequence[Message],
+                *,
+                max_tokens: int = 2048,
+                temperature: float = 0.2,
+                seed: int | None = None,
+                task_id: str = "",
+            ) -> Completion:
+                recorded_params.append((temperature, seed))
+                return inner_slm.complete(
+                    messages,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    seed=seed,
+                    task_id=task_id,
+                )
+
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [
+                RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION),
+                RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION),
+                RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION),
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                ),
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="slm_only"),
+            budget=BudgetConfig(max_cost_usd=1.0, max_rounds=4),
+        )
+        agent = TestGenAgent(
+            slm_client=_RecordingClient(),
+            llm_client=llm,
+            router=CascadedPolicy(max_fail_rounds=10),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is True
+        assert len(recorded_params) == 4
+        # Round 0: base temperature=0.2, seed=42
+        assert recorded_params[0] == (0.2, 42)
+        # Round 1 (consecutive_failures=1): temp=0.35, seed=None
+        assert abs(recorded_params[1][0] - 0.35) < 1e-9
+        assert recorded_params[1][1] is None
+        # Round 2 (consecutive_failures=2): temp=0.50, seed=None
+        assert abs(recorded_params[2][0] - 0.50) < 1e-9
+        assert recorded_params[2][1] is None
+        # Round 3 (consecutive_failures=3): temp=0.60 (capped), seed=None
+        assert abs(recorded_params[3][0] - 0.60) < 1e-9
+        assert recorded_params[3][1] is None
+

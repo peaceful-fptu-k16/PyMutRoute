@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import os
@@ -9,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from pymutroute.mutation.base import MutationRunResult
@@ -18,6 +20,8 @@ logger = logging.getLogger(__name__)
 
 _RESULT_LINE_RE = re.compile(r"^\s*(\S+):\s+([a-zA-Z0-9_ -]+?)\s*$")
 _HUNK_HEADER_RE = re.compile(r"^@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@")
+_MUTANT_METHOD_ID_RE = re.compile(r"(?:^|\.)x\u01c1(.+?)\u01c1([^\u01c1.]+?)__mutmut_\d+$")
+_MUTANT_FUNC_ID_RE = re.compile(r"(?:^|\.)x_(.+?)__mutmut_\d+$")
 _TOOL_MUTMUT_SECTION_RE = re.compile(
     r"(?ms)^\[tool\.mutmut\]\s*\n.*?(?=^\[|\Z)",
 )
@@ -96,6 +100,105 @@ def _fallback_path_from_mutant_id(mutant_id: str) -> Path:
     return Path(f"{mutant_id}.py")
 
 
+def _parse_mutant_target_symbol(mutant_id: str) -> tuple[tuple[str, ...], str] | None:
+    """Extract ``(class_chain, func_name)`` from a mutmut 3.x mutant identifier."""
+    method_match = _MUTANT_METHOD_ID_RE.search(mutant_id)
+    if method_match is not None:
+        class_chain = tuple(p for p in method_match.group(1).split("\u01c1") if p)
+        return class_chain, method_match.group(2)
+    func_match = _MUTANT_FUNC_ID_RE.search(mutant_id)
+    if func_match is not None:
+        return (), func_match.group(1)
+    return None
+
+
+def _find_target_func_node(
+    tree: ast.Module,
+    class_chain: tuple[str, ...],
+    func_name: str,
+) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
+    """Locate the AST function/method definition matching ``(class_chain, func_name)``."""
+    body: list[ast.stmt] = tree.body
+    for cls_name in class_chain:
+        matched_cls = next(
+            (stmt for stmt in body if isinstance(stmt, ast.ClassDef) and stmt.name == cls_name),
+            None,
+        )
+        if matched_cls is None:
+            return None
+        body = matched_cls.body
+
+    for stmt in body:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name == func_name:
+            return stmt
+    return None
+
+
+def _resolve_file_lineno(
+    file_path: Path,
+    mutant_id: str,
+    raw_lineno: int | None,
+    original_lines: list[str],
+) -> int:
+    """Map mutmut 3.x function-relative diff line numbers to 1-indexed file line numbers."""
+    fallback = raw_lineno if raw_lineno is not None else 1
+    if not original_lines or not file_path.is_file():
+        return fallback
+
+    try:
+        source = file_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return fallback
+
+    file_lines = source.splitlines()
+    first_orig = original_lines[0].strip()
+    if not first_orig:
+        return fallback
+
+    # Already a valid file-level line number (e.g., file-level diff or function at line 1).
+    if (
+        raw_lineno is not None
+        and 1 <= raw_lineno <= len(file_lines)
+        and file_lines[raw_lineno - 1].strip() == first_orig
+    ):
+        return raw_lineno
+
+    # mutmut 3.x `mutmut show` emits 1-indexed line numbers relative to `def ...`.
+    parsed_target = _parse_mutant_target_symbol(mutant_id)
+    if parsed_target is not None:
+        class_chain, func_name = parsed_target
+        try:
+            tree = ast.parse(source, filename=str(file_path))
+        except SyntaxError:
+            tree = None
+        if tree is not None:
+            node = _find_target_func_node(tree, class_chain, func_name)
+            if node is not None:
+                func_start = node.lineno
+                func_end = min(node.end_lineno or len(file_lines), len(file_lines))
+                candidate = (func_start + raw_lineno - 1) if raw_lineno is not None else func_start
+                if (
+                    1 <= candidate <= len(file_lines)
+                    and file_lines[candidate - 1].strip() == first_orig
+                ):
+                    return candidate
+                matches = [
+                    ln
+                    for ln in range(func_start, func_end + 1)
+                    if file_lines[ln - 1].strip() == first_orig
+                ]
+                if matches:
+                    return min(matches, key=lambda ln: abs(ln - candidate))
+
+    # Last-resort unique line match within the file.
+    unique_matches = [
+        idx + 1 for idx, text in enumerate(file_lines) if text.strip() == first_orig
+    ]
+    if len(unique_matches) == 1:
+        return unique_matches[0]
+    return fallback
+
+
 def parse_mutmut_show(
     mutant_id: str,
     diff_output: str,
@@ -144,7 +247,7 @@ def parse_mutmut_show(
         if project_dir is not None and not rel_path.is_absolute()
         else rel_path
     )
-    lineno = first_removed_lineno if first_removed_lineno is not None else 1
+    lineno = _resolve_file_lineno(file_path, mutant_id, first_removed_lineno, original_lines)
     original_code = "\n".join(original_lines)
     mutated_code = "\n".join(mutated_lines)
 
@@ -169,6 +272,7 @@ def _format_mutmut_toml_block(
     return (
         "[tool.mutmut]\n"
         f"source_paths = [{json.dumps(source_pkg)}]\n"
+        f"also_copy = [{json.dumps(test_selection)}]\n"
         f"mutate_only_covered_lines = {'true' if covered_only else 'false'}\n"
         f"pytest_add_cli_args_test_selection = [{json.dumps(test_selection)}]\n"
     )
@@ -182,6 +286,56 @@ def _merge_mutmut_pyproject(existing: str | None, mutmut_block: str) -> str:
         return _TOOL_MUTMUT_SECTION_RE.sub(mutmut_block + "\n", existing, count=1)
     sep = "\n\n" if not existing.endswith("\n\n") else ""
     return f"{existing.rstrip()}\n{sep}{mutmut_block}"
+
+
+def _build_conftest_shim(source_pkg: str) -> str:
+    """Build a pytest conftest shim so mutmut resolves cwd (``mutants/``) and bare imports."""
+    return (
+        "import pathlib as _pmr_pathlib\n"
+        "import sys as _pmr_sys\n"
+        "_pmr_cwd = _pmr_pathlib.Path.cwd()\n"
+        "if str(_pmr_cwd) not in _pmr_sys.path:\n"
+        "    _pmr_sys.path.insert(0, str(_pmr_cwd))\n"
+        f"_pmr_sub = _pmr_cwd / {source_pkg!r}\n"
+        "if _pmr_sub.is_dir() and str(_pmr_sub) not in _pmr_sys.path:\n"
+        "    _pmr_sys.path.append(str(_pmr_sub))\n"
+    )
+
+
+def _stage_tests_in_project(project_root: Path, test_dir: Path, source_pkg: str) -> Path:
+    """Stage tests into a temporary directory inside ``project_root`` with a ``conftest.py`` shim.
+
+    ``mutmut 3.8+`` copies project files into ``mutants/`` and runs pytest with ``cwd=mutants/``.
+    Staging the tests inside ``project_root`` (as a relative directory) and injecting a
+    ``conftest.py`` shim ensures:
+    1. ``mutmut`` does not suffer false kills from out-of-tree absolute test paths;
+    2. ``cwd`` (``mutants/``) takes precedence over installed packages (no package shadowing);
+    3. Legacy bare imports inside ``source_pkg`` (e.g., ``fuzzywuzzy``) resolve cleanly.
+    """
+    staging_dir = Path(tempfile.mkdtemp(prefix="_pmr_mutmut_tests_", dir=project_root))
+    resolved_test = (
+        test_dir.resolve() if test_dir.is_absolute() else (project_root / test_dir).resolve()
+    )
+    if resolved_test.is_dir():
+        for item in sorted(resolved_test.iterdir()):
+            if item.name in {"__pycache__", ".pytest_cache"}:
+                continue
+            dest = staging_dir / item.name
+            if item.is_dir():
+                shutil.copytree(item, dest, dirs_exist_ok=True)
+            elif item.is_file():
+                shutil.copy2(item, dest)
+    elif resolved_test.is_file():
+        shutil.copy2(resolved_test, staging_dir / resolved_test.name)
+
+    shim = _build_conftest_shim(source_pkg)
+    conftest_path = staging_dir / "conftest.py"
+    if conftest_path.is_file():
+        existing = conftest_path.read_text(encoding="utf-8")
+        conftest_path.write_text(f"{shim}\n{existing}", encoding="utf-8")
+    else:
+        conftest_path.write_text(shim, encoding="utf-8")
+    return staging_dir
 
 
 class MutmutEngine:
@@ -228,15 +382,6 @@ class MutmutEngine:
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         return env
 
-    def _resolve_test_selection(self, project_root: Path, test_dir: Path) -> str:
-        resolved_test = (
-            test_dir.resolve() if test_dir.is_absolute() else (project_root / test_dir).resolve()
-        )
-        try:
-            return resolved_test.relative_to(project_root).as_posix()
-        except ValueError:
-            return str(resolved_test)
-
     def run(
         self,
         project_dir: Path,
@@ -257,7 +402,8 @@ class MutmutEngine:
         had_pyproject = pyproject_path.is_file()
         original_pyproject = pyproject_path.read_text(encoding="utf-8") if had_pyproject else None
 
-        test_selection = self._resolve_test_selection(project_root, test_dir)
+        staging_dir = _stage_tests_in_project(project_root, test_dir, source_pkg)
+        test_selection = staging_dir.relative_to(project_root).as_posix()
         mutmut_block = _format_mutmut_toml_block(
             source_pkg,
             test_selection,
@@ -349,6 +495,8 @@ class MutmutEngine:
                 pyproject_path.unlink()
             if not mutants_dir_existed and mutants_dir.exists():
                 shutil.rmtree(mutants_dir, ignore_errors=True)
+            if staging_dir.exists():
+                shutil.rmtree(staging_dir, ignore_errors=True)
 
 
 __all__ = [

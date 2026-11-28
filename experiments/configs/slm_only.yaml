@@ -9,7 +9,7 @@ models:
     temperature: 0.2
     max_tokens: 2048
     seed: 42
-    timeout_s: 60.0
+    timeout_s: 120.0
     max_retries: 2
   llm:
     base_url: "https://api.openai.com/v1"

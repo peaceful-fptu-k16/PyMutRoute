@@ -400,3 +400,53 @@ def test_pipeline_masks_api_key_in_config_and_rejects_docker(tmp_path: Path) -> 
     assert "super-secret-llm-key" not in cfg_text
     assert "super-secret-llm-key" not in metrics_text
     assert "***" in cfg_text
+
+
+def test_pipeline_survives_model_client_error_on_single_symbol(tmp_path: Path) -> None:
+    from pymutroute.models import ModelClientError
+
+    def flaky_slm(messages: Sequence[Message]) -> str:
+        user_text = messages[-1].content if messages else ""
+        if "Target symbol: `divide`" in user_text:
+            raise ModelClientError("simulated transient timeout")
+        return _slm_responder(messages)
+
+    cfg = PyMutRouteConfig(
+        routing=RoutingConfig(mode="slm_only"),
+        budget=BudgetConfig(max_cost_usd=5.0, max_rounds=2),
+    )
+    slm = FakeModelClient(flaky_slm, model_id="qwen2.5-coder:7b-instruct", tier=Tier.SLM)
+    llm = FakeModelClient(_llm_responder, model_id="gpt-4o", tier=Tier.LLM)
+
+    class _NoMutantsEngine:
+        def run(
+            self,
+            project_dir: Path,
+            source_pkg: str,
+            test_dir: Path,
+            *,
+            covered_only: bool = True,
+            timeout_s: int = 120,
+        ) -> MutationRunResult:
+            _ = (project_dir, source_pkg, test_dir, covered_only, timeout_s)
+            return MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
+
+    report = run_pipeline(
+        MINI_CALC_DIR,
+        "mini_calc",
+        cfg,
+        output_dir=tmp_path / "flaky_run",
+        slm_client=slm,
+        llm_client=llm,
+        runner=PytestSandboxRunner(),
+        mutation_engine=_NoMutantsEngine(),
+    )
+
+    assert report.symbols_processed == 6
+    assert report.symbols_passed == 5
+    failed = [r for r in report.results if not r.passed]
+    assert len(failed) == 1
+    assert failed[0].symbol.qualname == "divide"
+    assert any("model_client_error:" in reason for reason in failed[0].escalation_reasons)
+    assert len(list(report.generated_tests_dir.glob("test_*.py"))) == 5
+

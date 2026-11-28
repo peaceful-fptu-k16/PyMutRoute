@@ -468,8 +468,19 @@ class RepoSymbolIndex:
             return None
         return mod, node
 
-    def discover_symbols(self, *, include_tests: bool = False) -> list[Symbol]:
-        """Return all indexed symbols in deterministic module + line order."""
+    def discover_symbols(
+        self,
+        *,
+        include_tests: bool = False,
+        include_class_methods: bool = False,
+    ) -> list[Symbol]:
+        """Return indexed symbols in deterministic module + line order.
+
+        By default, emits only top-level functions and classes (omitting methods
+        nested inside an already-emitted class) so downstream test generation
+        does not duplicate class-level and per-method targets. All methods
+        remain indexed in ``self._modules`` for call-graph resolution.
+        """
         result: list[Symbol] = []
         for mod_name in sorted(self._modules):
             mod = self._modules[mod_name]
@@ -477,6 +488,8 @@ class RepoSymbolIndex:
             if not include_tests and _is_test_rel_path(rel_path):
                 continue
             mod_symbols = sorted(mod.symbols.values(), key=lambda s: (s.lineno, s.qualname))
+            if not include_class_methods:
+                mod_symbols = [s for s in mod_symbols if s.kind != "method"]
             result.extend(mod_symbols)
         return result
 
@@ -607,11 +620,19 @@ class CallGraphSlicer:
         """Expose the underlying repository symbol index."""
         return self._index
 
-    def discover_symbols(self, project_dir: Path) -> list[Symbol]:
-        """Discover all non-test Python symbols in project_dir."""
+    def discover_symbols(
+        self,
+        project_dir: Path,
+        *,
+        include_class_methods: bool = False,
+    ) -> list[Symbol]:
+        """Discover non-test Python symbols (top-level functions/classes by default)."""
         resolved = project_dir.resolve()
         idx = self._index if resolved == self.project_dir else RepoSymbolIndex(resolved)
-        return idx.discover_symbols(include_tests=False)
+        return idx.discover_symbols(
+            include_tests=False,
+            include_class_methods=include_class_methods,
+        )
 
     def slice(self, target: Symbol, *, max_tokens: int | None = None) -> CodeContext:
         """Build a minimal, token-budgeted cross-file CodeContext for target."""
@@ -887,11 +908,19 @@ class WholeFileSlicer:
         )
         self._index: RepoSymbolIndex = self._complexity_slicer._index
 
-    def discover_symbols(self, project_dir: Path) -> list[Symbol]:
-        """Discover all non-test Python symbols in project_dir."""
+    def discover_symbols(
+        self,
+        project_dir: Path,
+        *,
+        include_class_methods: bool = False,
+    ) -> list[Symbol]:
+        """Discover non-test Python symbols (top-level functions/classes by default)."""
         resolved = project_dir.resolve()
         idx = self._index if resolved == self.project_dir else RepoSymbolIndex(resolved)
-        return idx.discover_symbols(include_tests=False)
+        return idx.discover_symbols(
+            include_tests=False,
+            include_class_methods=include_class_methods,
+        )
 
     def _compute_cross_file_complexity(self, target: Symbol) -> int:
         """Compute structural cross-file complexity using the same logic as CallGraphSlicer."""

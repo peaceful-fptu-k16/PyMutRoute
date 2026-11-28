@@ -32,6 +32,7 @@ class ModelsConfig(BaseModel):
             base_url="http://localhost:11434/v1",
             model="qwen2.5-coder:7b-instruct",
             api_key="ollama",
+            timeout_s=120.0,
         )
     )
     llm: ModelEndpointConfig = Field(

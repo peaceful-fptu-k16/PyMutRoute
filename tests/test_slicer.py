@@ -291,3 +291,55 @@ def test_invalid_arguments_raise_value_error() -> None:
     sym = slicer.discover_symbols(MINI_CALC_DIR)[0]
     with pytest.raises(ValueError, match="max_tokens"):
         slicer.slice(sym, max_tokens=0)
+
+
+def test_discover_symbols_deduplicates_class_methods_by_default(tmp_path: Path) -> None:
+    pkg = tmp_path / "calc"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "engine.py").write_text(
+        "class Calculator:\n"
+        "    def _helper(self, x: int) -> int:\n"
+        "        return x * 2\n\n"
+        "    def add(self, a: int, b: int) -> int:\n"
+        "        return self._helper(a) + b\n",
+        encoding="utf-8",
+    )
+    (pkg / "api.py").write_text(
+        "from .engine import Calculator\n\n"
+        "def compute(calc: Calculator, x: int, y: int) -> int:\n"
+        "    return calc.add(x, y)\n",
+        encoding="utf-8",
+    )
+
+    slicer = CallGraphSlicer(tmp_path, max_hops=2)
+    whole_slicer = WholeFileSlicer(tmp_path, max_hops=2)
+
+    # Default discover_symbols() emits only top-level classes and functions (no class methods).
+    default_syms = slicer.discover_symbols(tmp_path)
+    default_pairs = {(s.module, s.qualname, s.kind) for s in default_syms}
+    assert default_pairs == {
+        ("calc.engine", "Calculator", "class"),
+        ("calc.api", "compute", "function"),
+    }
+    assert {(s.module, s.qualname) for s in whole_slicer.discover_symbols(tmp_path)} == {
+        ("calc.engine", "Calculator"),
+        ("calc.api", "compute"),
+    }
+
+    # Opt-in include_class_methods=True still returns all methods.
+    with_methods = slicer.discover_symbols(tmp_path, include_class_methods=True)
+    with_method_pairs = {(s.module, s.qualname, s.kind) for s in with_methods}
+    assert ("calc.engine", "Calculator.add", "method") in with_method_pairs
+    assert ("calc.engine", "Calculator._helper", "method") in with_method_pairs
+
+    # RepoSymbolIndex still indexes methods so 2-hop call-graph resolution works 100%.
+    assert slicer.index.get_symbol("calc.engine", "Calculator.add") is not None
+    assert slicer.index.get_symbol("calc.engine", "Calculator._helper") is not None
+
+    compute_sym = _find_symbol(default_syms, "calc.api", "compute")
+    ctx = slicer.slice(compute_sym, max_tokens=4096)
+    callee_pairs = {(c.module, c.qualname) for c in ctx.callees}
+    assert ("calc.engine", "Calculator.add") in callee_pairs
+    assert ("calc.engine", "Calculator._helper") in callee_pairs
+

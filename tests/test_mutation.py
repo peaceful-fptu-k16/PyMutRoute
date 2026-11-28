@@ -581,3 +581,157 @@ def test_mutmut_engine_integration_smoke(tmp_path: Path) -> None:
     engine = MutmutEngine(max_children=1)
     result = engine.run(tmp_path, "tiny", tests_dir, covered_only=True, timeout_s=60)
     assert isinstance(result, MutationRunResult)
+
+
+def test_parse_mutmut_show_maps_function_relative_lineno_to_file_lineno(tmp_path: Path) -> None:
+    pkg = tmp_path / "demo"
+    pkg.mkdir()
+    src_file = pkg / "calc.py"
+    src_file.write_text(
+        "# line 1\n"
+        "# line 2\n"
+        "# line 3\n"
+        "# line 4\n"
+        "\n"
+        "def helper(x: int) -> int:\n"
+        "    return x + 1\n"
+        "\n"
+        "class Box:\n"
+        "    def __init__(self, v: int) -> None:\n"
+        "        self.v = v\n"
+        "\n"
+        "    def compute(self, y: int) -> int:\n"
+        "        base = y + 0\n"
+        "        return self.v + base\n",
+        encoding="utf-8",
+    )
+
+    func_diff = (
+        "# demo.calc.x_helper__mutmut_1: survived\n"
+        "--- demo/calc.py\n"
+        "+++ demo/calc.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        " def helper(x: int) -> int:\n"
+        "-    return x + 1\n"
+        "+    return x + 2\n"
+    )
+    m_func = parse_mutmut_show("demo.calc.x_helper__mutmut_1", func_diff, project_dir=tmp_path)
+    assert m_func.lineno == 7
+
+    method_diff = (
+        "# demo.calc.x\u01c1Box\u01c1compute__mutmut_2: survived\n"
+        "--- demo/calc.py\n"
+        "+++ demo/calc.py\n"
+        "@@ -1,3 +1,3 @@\n"
+        " def compute(self, y: int) -> int:\n"
+        "     base = y + 0\n"
+        "-    return self.v + base\n"
+        "+    return self.v - base\n"
+    )
+    m_method = parse_mutmut_show(
+        "demo.calc.x\u01c1Box\u01c1compute__mutmut_2",
+        method_diff,
+        project_dir=tmp_path,
+    )
+    assert m_method.lineno == 15
+
+
+@pytest.mark.skipif(not _HAS_MUTMUT, reason="mutmut is not installed in the current environment")
+def test_mutmut_engine_real_eq_filter_and_symbol_matching(tmp_path: Path) -> None:
+    """End-to-end regression test with real mutmut 3.8.1 on an external test dir.
+
+    Verifies:
+    1. Staging tests inside project_dir with conftest.py avoids false kills;
+    2. parse_mutmut_show maps function-relative line numbers to true file lines;
+    3. _mutant_belongs_to_symbol matches surviving mutants of a function starting below line 1;
+    4. AstEquivalenceFilter filters >= 1 equivalent mutant (debug log / x + 0 -> x - 0)
+       while retaining the killable mutant (base + y -> base - y).
+    """
+    from pymutroute.agent.loop import _mutant_belongs_to_symbol
+    from pymutroute.slicer import CallGraphSlicer
+
+    proj_dir = tmp_path / "proj"
+    pkg_dir = proj_dir / "demo"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "sample.py").write_text(
+        "import logging\n\n"
+        "logger = logging.getLogger(__name__)\n\n\n"
+        "def compute(x: int, y: int) -> int:\n"
+        '    """Compute sum with debug log."""\n'
+        '    logger.debug("computing sum")\n'
+        "    base = x + 0\n"
+        "    return base + y\n",
+        encoding="utf-8",
+    )
+
+    # Place test directory OUTSIDE proj_dir (mirroring TestGenAgent's TemporaryDirectory).
+    external_test_dir = tmp_path / "external_mut_tests"
+    external_test_dir.mkdir()
+    (external_test_dir / "test_compute.py").write_text(
+        "from demo.sample import compute\n\n"
+        "def test_compute_zero() -> None:\n"
+        "    assert compute(0, 0) == 0\n",
+        encoding="utf-8",
+    )
+
+    slicer = CallGraphSlicer(proj_dir)
+    syms = slicer.discover_symbols(proj_dir)
+    compute_sym = next(s for s in syms if s.qualname == "compute")
+    ctx = slicer.slice(compute_sym, max_tokens=4096)
+
+    engine = MutmutEngine(max_children=1)
+    result = engine.run(proj_dir, "demo", external_test_dir, covered_only=True, timeout_s=60)
+
+    # No leftover staging directories or mutants/ cache.
+    assert not list(proj_dir.glob("_pmr_mutmut_tests_*"))
+    assert not (proj_dir / "mutants").exists()
+
+    assert result.total_mutants > 0
+    assert len(result.surviving_mutants) > 0
+
+    belongs = [m for m in result.surviving_mutants if _mutant_belongs_to_symbol(m, compute_sym)]
+    assert len(belongs) == len(result.surviving_mutants)
+
+    ast_filter = AstEquivalenceFilter()
+    eq_filtered = 0
+    actionable: list[Mutant] = []
+    for m in belongs:
+        verdict = ast_filter.is_equivalent(m, ctx)
+        if verdict.is_equivalent:
+            eq_filtered += 1
+        else:
+            actionable.append(m)
+
+    assert eq_filtered >= 1
+    assert any("return base - y" in m.mutated_line for m in actionable)
+
+
+@pytest.mark.skipif(not _HAS_MUTMUT, reason="mutmut is not installed in the current environment")
+def test_mutmut_engine_supports_bare_package_imports(tmp_path: Path) -> None:
+    """Verify conftest.py shim resolves legacy bare imports (like fuzzywuzzy's `import utils`)."""
+    proj_dir = tmp_path / "bare_proj"
+    pkg_dir = proj_dir / "legacy"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "helper.py").write_text(
+        "def inc(n: int) -> int:\n    return n + 1\n",
+        encoding="utf-8",
+    )
+    (pkg_dir / "core.py").write_text(
+        "import helper\n\ndef compute(n: int) -> int:\n    return helper.inc(n) + 0\n",
+        encoding="utf-8",
+    )
+
+    ext_tests = tmp_path / "ext_tests"
+    ext_tests.mkdir()
+    (ext_tests / "test_core.py").write_text(
+        "from legacy.core import compute\n\ndef test_c() -> None:\n    assert compute(1) == 2\n",
+        encoding="utf-8",
+    )
+
+    engine = MutmutEngine(max_children=1)
+    result = engine.run(proj_dir, "legacy", ext_tests, covered_only=True, timeout_s=60)
+    assert result.total_mutants > 0
+    assert len(result.surviving_mutants) >= 1
+

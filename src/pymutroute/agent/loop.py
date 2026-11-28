@@ -69,9 +69,13 @@ def _safe_test_filename(symbol: Symbol) -> str:
 
 def _mutant_belongs_to_symbol(mutant: Mutant, symbol: Symbol) -> bool:
     """Return True if ``mutant`` targets ``symbol``'s source file and line span."""
+    mutant_posix = mutant.file_path.as_posix()
+    symbol_resolved = symbol.file_path.resolve()
+    symbol_posix = symbol_resolved.as_posix()
     same_file = (
         mutant.file_path == symbol.file_path
-        or mutant.file_path.resolve() == symbol.file_path.resolve()
+        or mutant.file_path.resolve() == symbol_resolved
+        or (not mutant.file_path.is_absolute() and symbol_posix.endswith(f"/{mutant_posix}"))
     )
     if not same_file:
         return False
@@ -163,11 +167,18 @@ class TestGenAgent:
             client = self._slm_client
             endpoint_cfg = self._config.models.slm
 
+        if state.consecutive_failures > 0:
+            temperature = min(0.6, endpoint_cfg.temperature + 0.15 * state.consecutive_failures)
+            seed: int | None = None
+        else:
+            temperature = endpoint_cfg.temperature
+            seed = endpoint_cfg.seed
+
         completion = client.complete(
             messages,
             max_tokens=endpoint_cfg.max_tokens,
-            temperature=endpoint_cfg.temperature,
-            seed=endpoint_cfg.seed,
+            temperature=temperature,
+            seed=seed,
             task_id=task_id,
         )
         return completion, decision

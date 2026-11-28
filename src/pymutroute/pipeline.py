@@ -17,7 +17,7 @@ from pymutroute.agent.loop import AgentResult, TestGenAgent, _safe_test_filename
 from pymutroute.config import PyMutRouteConfig
 from pymutroute.logging_utils import LLMCallLogger
 from pymutroute.models.base import ModelClient
-from pymutroute.models.openai_compat import OpenAICompatClient
+from pymutroute.models.openai_compat import ModelClientError, OpenAICompatClient
 from pymutroute.mutation.base import MutationEngine
 from pymutroute.mutation.engine import MutmutEngine
 from pymutroute.mutation.stage2_slm import build_equivalence_filter
@@ -25,7 +25,7 @@ from pymutroute.router.policies import build_router
 from pymutroute.runner.base import TestRunner
 from pymutroute.runner.pytest_runner import PytestSandboxRunner
 from pymutroute.slicer.ast_slicer import build_slicer
-from pymutroute.types import Completion, Message, Symbol, Tier
+from pymutroute.types import Completion, CoverageReport, Message, Symbol, Tier
 
 logger = logging.getLogger(__name__)
 
@@ -297,13 +297,40 @@ def run_pipeline(
                 break
 
             context = slicer.slice(symbol, max_tokens=config.slicing.max_context_tokens)
-            agent_result = agent.run(
-                symbol,
-                context,
-                project_dir=resolved_project,
-                source_pkg=source_pkg,
-                initial_cost_usd=cumulative_cost,
-            )
+            sym_start = time.perf_counter()
+            try:
+                agent_result = agent.run(
+                    symbol,
+                    context,
+                    project_dir=resolved_project,
+                    source_pkg=source_pkg,
+                    initial_cost_usd=cumulative_cost,
+                )
+            except ModelClientError as exc:
+                logger.warning(
+                    "ModelClientError while processing %s.%s: %s; "
+                    "recording failed result and continuing",
+                    symbol.module,
+                    symbol.qualname,
+                    exc,
+                )
+                agent_result = AgentResult(
+                    symbol=symbol,
+                    best_test_code="",
+                    passed=False,
+                    coverage=CoverageReport(),
+                    total_mutants=0,
+                    killed_mutants=0,
+                    filtered_equivalent_mutants=0,
+                    surviving_mutants=0,
+                    slm_calls=0,
+                    llm_calls=0,
+                    escalations=0,
+                    escalation_reasons=(f"model_client_error: {exc}",),
+                    total_cost_usd=0.0,
+                    total_tokens=0,
+                    elapsed_s=round(time.perf_counter() - sym_start, 6),
+                )
             results.append(agent_result)
             cumulative_cost += agent_result.total_cost_usd
 
