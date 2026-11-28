@@ -13,7 +13,12 @@ dependencies = [
   "pydantic>=2",
   "pyyaml>=6",
   "httpx>=0.27",
+  "typer>=0.12",
+  "rich>=13",
 ]
+
+[project.scripts]
+pymutroute = "pymutroute.cli.app:app"
 
 [project.optional-dependencies]
 dev = [

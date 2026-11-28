@@ -38,10 +38,10 @@
 - [x] P2.9 Tích hợp end-to-end trên 1 dự án pilot · review pmr-reviewer (2026-11-27)
 
 ## P3 — Sản phẩm KTPM (Tuần 11–14) · pmr-engineer
-- [ ] P3.1 CLI `pymutroute` (typer + rich)
-- [ ] P3.2 GitHub Action (chạy trên PR, comment báo cáo)
+- [x] P3.1 CLI `pymutroute` (typer + rich) (2026-11-27)
+- [x] P3.2 GitHub Action (chạy trên PR, comment báo cáo) (2026-11-27)
 - [ ] P3.3 Dashboard Streamlit/FastAPI (call-graph, coverage, mutation, chi phí)
-- [ ] P3.4 Tài liệu thiết kế KTPM: use case, UML, kiến trúc (phục vụ chương 2, 4)
+- [x] P3.4 Tài liệu thiết kế KTPM: use case, UML, kiến trúc (phục vụ chương 2, 4) (2026-11-27)
 - [ ] P3.5 Test & đóng gói (pip installable), README
 
 ## P4 — Thực nghiệm (Tuần 15–19) · pmr-experimenter
@@ -74,3 +74,4 @@
 - 2026-11-27 · P2.1–P2.3 · Hoàn thiện `types.py`, `config.py` (Pydantic YAML+env), `logging_utils.py` (JSONL), `models/` (OpenAI-compat + Fake + pricing), `runner/` (`PytestSandboxRunner` hỗ trợ `python_executable`, timeout, branch coverage), ADR-0002; `make verify` xanh (26 passed, mypy strict 12 files, ruff sạch).
 - 2026-11-27 · P2.4, P2.6, P2.8 · Hoàn thiện 3 module lõi C1 (`slicer/` + ADR-0003), C2-Stage1 (`mutation/` 5 luật AST bảo toàn kiểu + `MutmutEngine` + ADR-0004), C3 (`router/` CascadedPolicy k/m/T + Budget Guard + ADR-0005); `make verify` xanh (112 passed, mypy strict 22 files, ruff sạch).
 - 2026-11-27 · P2.5, P2.7, P2.9 & Phase 2 Gate · Hoàn thiện `mutation/stage2_slm.py` (C2-Stage2), `agent/` loop, `pipeline.py` (E2E 4 chế độ ablation trên `mini_calc`); qua 2 vòng review `pmr-reviewer` (khắc phục 5 🔴 + 5 🟠, vòng 2 đạt 0 🔴); `make verify` xanh (145 passed, mypy strict 28 files, coverage package **89%** ≥ 70%); lập báo cáo GVHD Phase 2; tag `phase-2-done`.
+- 2026-11-27 · P3.1, P3.2, P3.4 · Hoàn thiện CLI `pymutroute` (`init`, `run`, `report` 4 định dạng, `estimate-cost`), GitHub Action (`action.yml` + workflow mẫu), và bộ tài liệu thiết kế KTPM (`docs/design/`: 10 FR, 7 NFR, 4 UC, 5 UML Mermaid); `make verify` xanh (154 passed, mypy strict 31 files, ruff sạch).
