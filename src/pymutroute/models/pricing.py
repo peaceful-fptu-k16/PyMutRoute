@@ -36,6 +36,8 @@ MODEL_PRICING: dict[str, ModelPrice] = {
     "gpt-4.1": ModelPrice(2.00, 8.00),
     "gpt-4.1-mini": ModelPrice(0.40, 1.60),
     "deepseek-chat": ModelPrice(0.27, 1.10),
+    "deepseek-v4-pro": ModelPrice(0.27, 1.10),
+    "deepseek-v4.1-flash": ModelPrice(0.14, 0.28),
     "deepseek/deepseek-chat-v3.1": ModelPrice(0.25, 0.95),
     "deepseek/deepseek-chat": ModelPrice(0.26, 1.03),
     "deepseek-reasoner": ModelPrice(0.55, 2.19),

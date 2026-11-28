@@ -88,6 +88,9 @@ class OpenAICompatClient:
     ) -> None:
         self.close()
 
+    def _is_anthropic_protocol(self) -> bool:
+        return self._api_key.startswith("sk-ant-")
+
     def complete(
         self,
         messages: Sequence[Message],
@@ -98,19 +101,39 @@ class OpenAICompatClient:
         task_id: str = "",
     ) -> Completion:
         """Send a chat completion request with lightweight retry on 429/5xx."""
-        url = f"{self._base_url}/chat/completions"
-        headers: dict[str, str] = {"Content-Type": "application/json"}
-        if self._api_key:
-            headers["Authorization"] = f"Bearer {self._api_key}"
+        if self._is_anthropic_protocol():
+            url = f"{self._base_url}/messages"
+            headers: dict[str, str] = {
+                "Content-Type": "application/json",
+                "x-api-key": self._api_key,
+                "anthropic-version": "2023-06-01",
+            }
+            system_parts = [m.content for m in messages if m.role == "system"]
+            non_system = [
+                {"role": m.role, "content": m.content} for m in messages if m.role != "system"
+            ]
+            payload: dict[str, Any] = {
+                "model": self._model_id,
+                "messages": non_system or [{"role": "user", "content": ""}],
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+            }
+            if system_parts:
+                payload["system"] = "\n\n".join(system_parts)
+        else:
+            url = f"{self._base_url}/chat/completions"
+            headers = {"Content-Type": "application/json"}
+            if self._api_key:
+                headers["Authorization"] = f"Bearer {self._api_key}"
 
-        payload: dict[str, Any] = {
-            "model": self._model_id,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-        }
-        if seed is not None:
-            payload["seed"] = seed
+            payload = {
+                "model": self._model_id,
+                "messages": [{"role": m.role, "content": m.content} for m in messages],
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+            }
+            if seed is not None:
+                payload["seed"] = seed
 
         start = time.perf_counter()
         last_error: str = ""
@@ -179,6 +202,16 @@ class OpenAICompatClient:
 
     @staticmethod
     def _extract_text(data: dict[str, Any]) -> str:
+        # Anthropic Messages API response format
+        if isinstance(data.get("content"), list):
+            parts = [
+                str(block["text"])
+                for block in data["content"]
+                if isinstance(block, dict) and block.get("type") == "text" and "text" in block
+            ]
+            if parts:
+                return "\n".join(parts)
+
         choices = data.get("choices")
         if not isinstance(choices, list) or not choices:
             raise ModelClientError(f"Malformed response: missing choices in {data!r}")
@@ -203,6 +236,10 @@ class OpenAICompatClient:
             comp_raw = usage.get("completion_tokens")
             if isinstance(prompt_raw, int) and isinstance(comp_raw, int):
                 return max(0, prompt_raw), max(0, comp_raw)
+            in_raw = usage.get("input_tokens")
+            out_raw = usage.get("output_tokens")
+            if isinstance(in_raw, int) and isinstance(out_raw, int):
+                return max(0, in_raw), max(0, out_raw)
         prompt_joined = "\n".join(m.content for m in messages)
         return _estimate_tokens_fallback(prompt_joined), _estimate_tokens_fallback(text)
 
