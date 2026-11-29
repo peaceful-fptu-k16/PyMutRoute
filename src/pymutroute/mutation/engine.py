@@ -267,15 +267,19 @@ def _format_mutmut_toml_block(
     test_selection: str,
     *,
     covered_only: bool,
+    only_mutate_rel: str | None = None,
 ) -> str:
     """Render a ``[tool.mutmut]`` TOML section compatible with ``mutmut 3.8+``."""
-    return (
-        "[tool.mutmut]\n"
-        f"source_paths = [{json.dumps(source_pkg)}]\n"
-        f"also_copy = [{json.dumps(test_selection)}]\n"
-        f"mutate_only_covered_lines = {'true' if covered_only else 'false'}\n"
-        f"pytest_add_cli_args_test_selection = [{json.dumps(test_selection)}]\n"
-    )
+    lines = [
+        "[tool.mutmut]",
+        f"source_paths = [{json.dumps(source_pkg)}]",
+        f"also_copy = [{json.dumps(test_selection)}]",
+        f"mutate_only_covered_lines = {'true' if covered_only else 'false'}",
+        f"pytest_add_cli_args_test_selection = [{json.dumps(test_selection)}]",
+    ]
+    if only_mutate_rel:
+        lines.append(f"only_mutate = [{json.dumps(only_mutate_rel)}]")
+    return "\n".join(lines) + "\n"
 
 
 def _merge_mutmut_pyproject(existing: str | None, mutmut_block: str) -> str:
@@ -391,8 +395,9 @@ class MutmutEngine:
         covered_only: bool = True,
         timeout_s: int = 120,
         fetch_diffs: bool = True,
+        target_file: Path | None = None,
     ) -> MutationRunResult:
-        """Execute ``mutmut`` on ``source_pkg`` and return ``MutationRunResult``."""
+        """Execute ``mutmut`` on ``source_pkg`` (or ``target_file``) and return results."""
         project_root = Path(project_dir).resolve()
         mutants_dir = project_root / "mutants"
         mutants_dir_existed = mutants_dir.exists()
@@ -405,10 +410,20 @@ class MutmutEngine:
 
         staging_dir = _stage_tests_in_project(project_root, test_dir, source_pkg)
         test_selection = staging_dir.relative_to(project_root).as_posix()
+        only_mutate_rel: str | None = None
+        if target_file is not None:
+            resolved_target = Path(target_file).resolve()
+            try:
+                rel_target = resolved_target.relative_to(project_root).as_posix()
+                if resolved_target.is_file():
+                    only_mutate_rel = rel_target
+            except ValueError:
+                only_mutate_rel = None
         mutmut_block = _format_mutmut_toml_block(
             source_pkg,
             test_selection,
             covered_only=covered_only,
+            only_mutate_rel=only_mutate_rel,
         )
         env = self._build_env()
 

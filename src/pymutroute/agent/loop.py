@@ -250,25 +250,22 @@ class TestGenAgent:
         *,
         covered_only: bool = True,
         fetch_diffs: bool = True,
+        target_file: Path | None = None,
     ) -> MutationRunResult:
-        """Invoke the configured mutation engine, passing ``fetch_diffs`` when supported."""
+        """Invoke the configured mutation engine, passing optional flags when supported."""
         assert self._mutation_engine is not None
-        if not fetch_diffs and _engine_supports_fetch_diffs(self._mutation_engine):
-            engine_any: Any = self._mutation_engine
-            result: MutationRunResult = engine_any.run(
-                project_dir,
-                source_pkg,
-                mut_dir,
-                covered_only=covered_only,
-                fetch_diffs=False,
-            )
-            return result
-        return self._mutation_engine.run(
-            project_dir,
-            source_pkg,
-            mut_dir,
-            covered_only=covered_only,
-        )
+        kwargs: dict[str, Any] = {"covered_only": covered_only}
+        try:
+            param_names = set(inspect.signature(self._mutation_engine.run).parameters)
+        except (TypeError, ValueError):
+            param_names = set()
+        if not fetch_diffs and "fetch_diffs" in param_names:
+            kwargs["fetch_diffs"] = False
+        if target_file is not None and "target_file" in param_names:
+            kwargs["target_file"] = target_file
+        engine_any: Any = self._mutation_engine
+        result: MutationRunResult = engine_any.run(project_dir, source_pkg, mut_dir, **kwargs)
+        return result
 
     def run(
         self,
@@ -428,6 +425,7 @@ class TestGenAgent:
                     mut_dir,
                     covered_only=True,
                     fetch_diffs=True,
+                    target_file=symbol.file_path,
                 )
                 target_surviving = [
                     m for m in mut_run.surviving_mutants if _mutant_belongs_to_symbol(m, symbol)
@@ -528,6 +526,7 @@ class TestGenAgent:
                                 mut_dir,
                                 covered_only=True,
                                 fetch_diffs=False,
+                                target_file=symbol.file_path,
                             )
                             remaining_target_ids = {
                                 m.mutant_id
