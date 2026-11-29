@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 import re
 import tempfile
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 from pymutroute.agent.code_extract import extract_python_code, validate_python_syntax
 from pymutroute.agent.prompts import (
@@ -18,7 +20,8 @@ from pymutroute.agent.prompts import (
 )
 from pymutroute.config import PyMutRouteConfig
 from pymutroute.models.base import ModelClient
-from pymutroute.mutation.base import EquivalenceFilter, MutationEngine
+from pymutroute.mutation.base import EquivalenceFilter, MutationEngine, MutationRunResult
+from pymutroute.mutation.engine import _parse_mutant_target_symbol
 from pymutroute.router.base import RoutingDecision, RoutingPolicy
 from pymutroute.runner.base import TestRunner
 from pymutroute.types import (
@@ -58,6 +61,8 @@ class AgentResult:
     total_cost_usd: float
     total_tokens: int
     elapsed_s: float
+    scanned_mutants: int = 0
+    capped_mutants: int = 0
 
 
 def _safe_test_filename(symbol: Symbol) -> str:
@@ -67,8 +72,27 @@ def _safe_test_filename(symbol: Symbol) -> str:
     return f"test_{clean}.py"
 
 
-def _mutant_belongs_to_symbol(mutant: Mutant, symbol: Symbol) -> bool:
+def _engine_supports_fetch_diffs(engine: MutationEngine) -> bool:
+    """Return True if ``engine.run`` accepts a ``fetch_diffs`` keyword argument."""
+    try:
+        sig = inspect.signature(engine.run)
+    except (TypeError, ValueError):
+        return False
+    return any(
+        param.kind == inspect.Parameter.VAR_KEYWORD or param.name == "fetch_diffs"
+        for param in sig.parameters.values()
+    )
+
+
+def _mutant_belongs_to_symbol(
+    mutant: Mutant,
+    symbol: Symbol,
+    *,
+    known_target_ids: set[str] | frozenset[str] | None = None,
+) -> bool:
     """Return True if ``mutant`` targets ``symbol``'s source file and line span."""
+    if known_target_ids is not None and mutant.mutant_id in known_target_ids:
+        return True
     mutant_posix = mutant.file_path.as_posix()
     symbol_resolved = symbol.file_path.resolve()
     symbol_posix = symbol_resolved.as_posix()
@@ -79,9 +103,16 @@ def _mutant_belongs_to_symbol(mutant: Mutant, symbol: Symbol) -> bool:
     )
     if not same_file:
         return False
-    if symbol.end_lineno >= symbol.lineno > 0:
-        return symbol.lineno <= mutant.lineno <= symbol.end_lineno
-    return True
+    if mutant.lineno > 0:
+        if symbol.end_lineno >= symbol.lineno > 0:
+            return symbol.lineno <= mutant.lineno <= symbol.end_lineno
+        return True
+    parsed = _parse_mutant_target_symbol(mutant.mutant_id)
+    if parsed is not None:
+        class_chain, func_name = parsed
+        qualname = ".".join((*class_chain, func_name))
+        return qualname == symbol.qualname
+    return False
 
 
 def _symbol_line_coverage_pct(symbol: Symbol, coverage: CoverageReport) -> float:
@@ -211,6 +242,34 @@ class TestGenAgent:
             timeout_s=self._config.runner.timeout_s,
         )
 
+    def _run_mutation_engine(
+        self,
+        project_dir: Path,
+        source_pkg: str,
+        mut_dir: Path,
+        *,
+        covered_only: bool = True,
+        fetch_diffs: bool = True,
+    ) -> MutationRunResult:
+        """Invoke the configured mutation engine, passing ``fetch_diffs`` when supported."""
+        assert self._mutation_engine is not None
+        if not fetch_diffs and _engine_supports_fetch_diffs(self._mutation_engine):
+            engine_any: Any = self._mutation_engine
+            result: MutationRunResult = engine_any.run(
+                project_dir,
+                source_pkg,
+                mut_dir,
+                covered_only=covered_only,
+                fetch_diffs=False,
+            )
+            return result
+        return self._mutation_engine.run(
+            project_dir,
+            source_pkg,
+            mut_dir,
+            covered_only=covered_only,
+        )
+
     def run(
         self,
         symbol: Symbol,
@@ -272,6 +331,8 @@ class TestGenAgent:
         killed_mutants = 0
         filtered_equivalent_mutants = 0
         surviving_mutants = 0
+        scanned_mutants = 0
+        capped_mutants = 0
 
         with tempfile.TemporaryDirectory(prefix="pmr_agent_") as tmp_dir_str:
             tmp_dir = Path(tmp_dir_str)
@@ -361,11 +422,12 @@ class TestGenAgent:
                 mut_test_file = mut_dir / test_filename
                 mut_test_file.write_text(best_test_code, encoding="utf-8")
 
-                mut_run = self._mutation_engine.run(
+                mut_run = self._run_mutation_engine(
                     project_dir,
                     source_pkg,
                     mut_dir,
                     covered_only=True,
+                    fetch_diffs=True,
                 )
                 target_surviving = [
                     m for m in mut_run.surviving_mutants if _mutant_belongs_to_symbol(m, symbol)
@@ -374,8 +436,14 @@ class TestGenAgent:
                 total_mutants = initial_killed + len(target_surviving)
                 killed_mutants = initial_killed
 
-                actionable_mutants: list[Mutant] = []
-                for mutant in target_surviving:
+                max_mutants = self._config.budget.max_mutants_per_symbol
+                scan_limit = max_mutants * 2 if max_mutants > 0 else len(target_surviving)
+                mutants_to_scan = target_surviving[:scan_limit]
+                scanned_mutants = len(mutants_to_scan)
+
+                actionable_all: list[Mutant] = []
+                filtered_equivalent_ids: set[str] = set()
+                for mutant in mutants_to_scan:
                     verdict = self._eq_filter.is_equivalent(mutant, context)
                     if verdict.slm_calls > 0:
                         slm_calls += verdict.slm_calls
@@ -384,17 +452,27 @@ class TestGenAgent:
                         state = replace(state, total_cost_usd=initial_cost_usd + total_cost_usd)
                     if verdict.is_equivalent:
                         filtered_equivalent_mutants += 1
+                        filtered_equivalent_ids.add(mutant.mutant_id)
                     else:
-                        actionable_mutants.append(mutant)
+                        actionable_all.append(mutant)
+
+                if max_mutants > 0:
+                    actionable_mutants = actionable_all[:max_mutants]
+                else:
+                    actionable_mutants = actionable_all
+                capped_mutants = (len(target_surviving) - scanned_mutants) + (
+                    len(actionable_all) - len(actionable_mutants)
+                )
 
                 current_surviving_ids: set[str] = {m.mutant_id for m in target_surviving}
                 max_kill_attempts = max(2, self._config.routing.max_mutant_rounds + 1)
 
                 for mutant in actionable_mutants:
+                    if mutant.mutant_id not in current_surviving_ids:
+                        continue
                     state = replace(state, surviving_mutant_rounds=0, consecutive_failures=0)
                     in_escalated_phase = False
                     prev_tier = Tier.SLM
-                    mutant_killed = False
                     last_failed_code: str | None = None
                     last_failed_run: RunResult | None = None
 
@@ -444,16 +522,19 @@ class TestGenAgent:
                             last_failed_code = None
                             last_failed_run = None
                             mut_test_file.write_text(candidate_code, encoding="utf-8")
-                            remaining_run = self._mutation_engine.run(
+                            remaining_run = self._run_mutation_engine(
                                 project_dir,
                                 source_pkg,
                                 mut_dir,
                                 covered_only=True,
+                                fetch_diffs=False,
                             )
                             remaining_target_ids = {
                                 m.mutant_id
                                 for m in remaining_run.surviving_mutants
-                                if _mutant_belongs_to_symbol(m, symbol)
+                                if _mutant_belongs_to_symbol(
+                                    m, symbol, known_target_ids=current_surviving_ids
+                                )
                             }
                             no_cov_regression = _coverage_rank(
                                 symbol, run_result.coverage
@@ -463,8 +544,9 @@ class TestGenAgent:
                                 and len(remaining_target_ids) < len(current_surviving_ids)
                                 and no_cov_regression
                             ):
-                                mutant_killed = True
-                                killed_mutants += 1
+                                killed_mutants += len(current_surviving_ids) - len(
+                                    remaining_target_ids
+                                )
                                 current_surviving_ids = remaining_target_ids
                                 best_test_code = candidate_code
                                 best_coverage = run_result.coverage
@@ -522,8 +604,7 @@ class TestGenAgent:
                                 ),
                             )
 
-                    if not mutant_killed:
-                        surviving_mutants += 1
+                surviving_mutants = len(current_surviving_ids - filtered_equivalent_ids)
 
         elapsed_s = round(time.perf_counter() - start_time, 6)
         return AgentResult(
@@ -542,6 +623,8 @@ class TestGenAgent:
             total_cost_usd=round(total_cost_usd, 10),
             total_tokens=total_tokens,
             elapsed_s=elapsed_s,
+            scanned_mutants=scanned_mutants,
+            capped_mutants=capped_mutants,
         )
 
 

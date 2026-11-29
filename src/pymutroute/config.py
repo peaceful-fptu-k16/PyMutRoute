@@ -74,6 +74,7 @@ class BudgetConfig(BaseModel):
 
     max_cost_usd: float = Field(default=1.0, ge=0.0)
     max_rounds: int = Field(default=6, gt=0)
+    max_mutants_per_symbol: int = Field(default=5, ge=0)
 
 
 class RunnerConfig(BaseModel):

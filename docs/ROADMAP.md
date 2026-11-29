@@ -46,7 +46,7 @@
 
 ## P4 — Thực nghiệm (Tuần 15–19) · pmr-experimenter
 - [x] P4.0 Kế hoạch chạy & ước tính chi phí (`experiments/plan_p4.md`, chờ người dùng duyệt + P0.6) (2026-11-27)
-- [ ] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
+- [~] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
 - [ ] P4.2 RQ1 real-bug detection
 - [ ] P4.3 RQ2 chi phí + Pareto
 - [ ] P4.4 RQ3 ablation + sensitivity

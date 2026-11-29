@@ -40,6 +40,7 @@ routing:
 budget:
   max_cost_usd: 0.0
   max_rounds: 6
+  max_mutants_per_symbol: 5
 
 runner:
   timeout_s: 30.0

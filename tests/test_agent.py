@@ -555,3 +555,209 @@ class TestGenAgentLoop:
         assert abs(recorded_params[3][0] - 0.60) < 1e-9
         assert recorded_params[3][1] is None
 
+    def test_phase_b_caps_mutants_per_symbol_and_c2_scans(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text(
+            'def add(a: int, b: int) -> int:\n    """Add two ints."""\n    return a + b\n',
+            encoding="utf-8",
+        )
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        # 6 surviving mutants: 1 equivalent docstring + 5 actionable.
+        # With max_mutants_per_symbol=2, C2 scans at most 2*2=4 mutants (filtering m_doc),
+        # then trims actionable_mutants from 3 down to 2.
+        mutants = [
+            Mutant(
+                mutant_id="m_doc",
+                file_path=src_file,
+                lineno=2,
+                original_line='    """Add two ints."""',
+                mutated_line='    """XXAdd two ints.XX"""',
+            ),
+            *[
+                Mutant(
+                    mutant_id=f"m_{idx}",
+                    file_path=src_file,
+                    lineno=3,
+                    original_line="    return a + b",
+                    mutated_line=f"    return a - b + {idx}",
+                )
+                for idx in range(1, 6)
+            ],
+        ]
+        mut_engine = _FakeMutationEngine(
+            mutants=mutants,
+            kill_markers={"m_1": "KILL_1", "m_2": "KILL_2"},
+            initial_killed=1,
+        )
+        slm = FakeModelClient(
+            [
+                "```python\ndef test_base():\n    assert True\n```",
+                "```python\ndef test_k1():\n    # KILL_1\n    assert True\n```",
+                "```python\ndef test_k2():\n    # KILL_1\n    # KILL_2\n    assert True\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="slm_only", max_mutant_rounds=1),
+            budget=BudgetConfig(max_rounds=3, max_mutants_per_symbol=2),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_mutant_rounds=1),
+            runner=runner,
+            eq_filter=AstEquivalenceFilter(),
+            config=cfg,
+            mutation_engine=mut_engine,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.total_mutants == 7  # 1 initial_killed + 6 target_surviving
+        assert res.scanned_mutants == 4  # capped at max_mutants_per_symbol * 2
+        assert res.filtered_equivalent_mutants == 1  # m_doc
+        assert res.capped_mutants == 3  # 2 unscanned + 1 trimmed actionable
+        assert res.killed_mutants == 3  # 1 initial + m_1 + m_2
+        assert res.surviving_mutants == 3  # m_3, m_4, m_5 remain non-equivalent surviving
+        assert res.slm_calls == 3  # 1 Phase A + 2 Phase B (only m_1 and m_2)
+        assert res.llm_calls == 0
+
+    def test_phase_b_skips_collaterally_killed_mutant_and_counts_all_kills(
+        self, tmp_path: Path
+    ) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        # Killing m1 with KILL_BOTH also kills m2 collaterally; m3 remains surviving.
+        mutants = [
+            Mutant(
+                mutant_id="demo.ops.x_add__mutmut_1",
+                file_path=src_file,
+                lineno=2,
+                original_line="    return a + b",
+                mutated_line="    return a - b",
+            ),
+            Mutant(
+                mutant_id="demo.ops.x_add__mutmut_2",
+                file_path=src_file,
+                lineno=2,
+                original_line="    return a + b",
+                mutated_line="    return a * b",
+            ),
+            Mutant(
+                mutant_id="demo.ops.x_add__mutmut_3",
+                file_path=src_file,
+                lineno=2,
+                original_line="    return a + b",
+                mutated_line="    return a + b + 1",
+            ),
+        ]
+        observed_fetch_diffs: list[bool] = []
+
+        class _FetchDiffsTrackingEngine:
+            def run(
+                self,
+                project_dir: Path,
+                source_pkg: str,
+                test_dir: Path,
+                *,
+                covered_only: bool = True,
+                timeout_s: int = 120,
+                fetch_diffs: bool = True,
+            ) -> MutationRunResult:
+                _ = (project_dir, source_pkg, covered_only, timeout_s)
+                observed_fetch_diffs.append(fetch_diffs)
+                combined = "\n".join(
+                    p.read_text(encoding="utf-8") for p in test_dir.glob("test_*.py")
+                )
+                surviving: list[Mutant] = []
+                killed = 0
+                for m in mutants:
+                    if m.mutant_id.endswith(("_1", "_2")) and "KILL_BOTH" in combined:
+                        killed += 1
+                        continue
+                    if not fetch_diffs:
+                        surviving.append(
+                            Mutant(
+                                mutant_id=m.mutant_id,
+                                file_path=m.file_path,
+                                lineno=0,
+                                original_line="",
+                                mutated_line="",
+                            )
+                        )
+                    else:
+                        surviving.append(m)
+                return MutationRunResult(
+                    total_mutants=len(mutants),
+                    killed_count=killed,
+                    surviving_mutants=tuple(surviving),
+                )
+
+        # Phase A (1 SLM) -> m1 killed + m2 collaterally killed (1 SLM) -> m2 skipped (0 calls)
+        # -> m3 attempt 0 (1 SLM, survives -> escalates) -> m3 attempt 1 (1 LLM, survives).
+        slm = FakeModelClient(
+            [
+                "```python\ndef test_base():\n    assert True\n```",
+                "```python\ndef test_kill_both():\n    # KILL_BOTH\n    assert True\n```",
+                "```python\ndef test_m3_weak1():\n    # KILL_BOTH\n    assert True\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient(
+            ["```python\ndef test_m3_weak2():\n    # KILL_BOTH\n    assert True\n```"],
+            model_id="gpt-4o",
+            tier=Tier.LLM,
+        )
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="cascaded", max_mutant_rounds=1),
+            budget=BudgetConfig(max_rounds=3, max_mutants_per_symbol=5),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_mutant_rounds=1),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+            mutation_engine=_FetchDiffsTrackingEngine(),
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.total_mutants == 3
+        assert res.killed_mutants == 2  # both m1 and collateral m2 counted
+        assert res.surviving_mutants == 1  # only m3 remains
+        assert res.slm_calls == 3  # Phase A + m1 + m3 attempt 0 (m2 skipped)
+        assert res.llm_calls == 1  # m3 attempt 1 after escalation
+        # Initial run uses fetch_diffs=True; all re-check runs use fetch_diffs=False.
+        assert observed_fetch_diffs[0] is True
+        assert len(observed_fetch_diffs) == 4
+        assert all(flag is False for flag in observed_fetch_diffs[1:])
+
+

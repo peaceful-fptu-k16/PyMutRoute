@@ -560,6 +560,53 @@ def test_mutmut_engine_handles_timeout_gracefully(tmp_path: Path) -> None:
     assert not (tmp_path / "pyproject.toml").exists()
 
 
+def test_mutmut_engine_fetch_diffs_false_skips_show_subprocesses(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    observed_cmds: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = kwargs
+        observed_cmds.append(cmd)
+        proc = MagicMock()
+        proc.returncode = 0
+        if "results" in cmd:
+            proc.stdout = (
+                "demo.calc.x_inc__mutmut_1: killed\n"
+                "demo.calc.x_inc__mutmut_2: survived\n"
+                "demo.calc.x_inc__mutmut_3: survived\n"
+            )
+        elif "show" in cmd:
+            raise AssertionError("mutmut show must not be called when fetch_diffs=False")
+        else:
+            proc.stdout = ""
+        proc.stderr = ""
+        return proc
+
+    engine = MutmutEngine(python_executable="/custom/venv/bin/python")
+    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
+        result = engine.run(
+            tmp_path,
+            source_pkg="demo",
+            test_dir=Path("tests"),
+            covered_only=True,
+            timeout_s=60,
+            fetch_diffs=False,
+        )
+
+    assert result.total_mutants == 3
+    assert result.killed_count == 1
+    assert len(result.surviving_mutants) == 2
+    assert [m.mutant_id for m in result.surviving_mutants] == [
+        "demo.calc.x_inc__mutmut_2",
+        "demo.calc.x_inc__mutmut_3",
+    ]
+    expected_path = (tmp_path / "demo/calc.py").resolve()
+    assert all(m.file_path == expected_path for m in result.surviving_mutants)
+    assert all(m.lineno == 0 and m.diff == "" for m in result.surviving_mutants)
+    assert len(observed_cmds) == 2  # only `mutmut run` and `mutmut results`
+    assert not any("show" in cmd for cmd in observed_cmds)
+
+
 _HAS_MUTMUT = shutil.which("mutmut") is not None or importlib.util.find_spec("mutmut") is not None
 
 

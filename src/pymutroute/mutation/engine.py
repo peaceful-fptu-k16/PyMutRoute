@@ -390,6 +390,7 @@ class MutmutEngine:
         *,
         covered_only: bool = True,
         timeout_s: int = 120,
+        fetch_diffs: bool = True,
     ) -> MutationRunResult:
         """Execute ``mutmut`` on ``source_pkg`` and return ``MutationRunResult``."""
         project_root = Path(project_dir).resolve()
@@ -457,32 +458,52 @@ class MutmutEngine:
             )
 
             mutants: list[Mutant] = []
-            for mutant_id in surviving_ids:
-                try:
-                    show_proc = subprocess.run(
-                        self._mutmut_cmd("show", mutant_id),
-                        cwd=project_root,
-                        env=env,
-                        capture_output=True,
-                        text=True,
-                        timeout=15,
-                        check=False,
+            if not fetch_diffs:
+                for mutant_id in surviving_ids:
+                    rel_path = _fallback_path_from_mutant_id(mutant_id)
+                    file_path = (
+                        (project_root / rel_path).resolve()
+                        if not rel_path.is_absolute()
+                        else rel_path
                     )
-                    show_stdout = show_proc.stdout or ""
-                except subprocess.TimeoutExpired:
-                    logger.warning(
-                        "mutmut show timed out for %s in %s; skipping diff",
-                        mutant_id,
-                        project_root,
+                    mutants.append(
+                        Mutant(
+                            mutant_id=mutant_id,
+                            file_path=file_path,
+                            lineno=0,
+                            original_line="",
+                            mutated_line="",
+                            operator="",
+                            diff="",
+                        )
                     )
-                    show_stdout = ""
-                mutants.append(
-                    parse_mutmut_show(
-                        mutant_id,
-                        show_stdout,
-                        project_dir=project_root,
+            else:
+                for mutant_id in surviving_ids:
+                    try:
+                        show_proc = subprocess.run(
+                            self._mutmut_cmd("show", mutant_id),
+                            cwd=project_root,
+                            env=env,
+                            capture_output=True,
+                            text=True,
+                            timeout=15,
+                            check=False,
+                        )
+                        show_stdout = show_proc.stdout or ""
+                    except subprocess.TimeoutExpired:
+                        logger.warning(
+                            "mutmut show timed out for %s in %s; skipping diff",
+                            mutant_id,
+                            project_root,
+                        )
+                        show_stdout = ""
+                    mutants.append(
+                        parse_mutmut_show(
+                            mutant_id,
+                            show_stdout,
+                            project_dir=project_root,
+                        )
                     )
-                )
             return MutationRunResult(
                 total_mutants=total_mutants,
                 killed_count=killed_count,
