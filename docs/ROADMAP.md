@@ -47,7 +47,7 @@
 ## P4 — Thực nghiệm (Tuần 15–19) · pmr-experimenter
 - [x] P4.0 Kế hoạch chạy & ước tính chi phí (`experiments/plan_p4.md`, chờ người dùng duyệt + P0.6) (2026-11-27)
 - [~] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
-- [ ] P4.2 RQ1 real-bug detection
+- [x] P4.2 RQ1 real-bug detection (26/26 BugsInPy: PyMutRoute-full **15/26 = 57.7%** vs CoverUp **2/26 = 7.7%**) (2026-11-29)
 - [ ] P4.3 RQ2 chi phí + Pareto
 - [ ] P4.4 RQ3 ablation + sensitivity
 - [ ] P4.5 Gán nhãn 150–200 mutant, P/R/F1 bộ lọc C2
@@ -80,3 +80,4 @@
 - 2026-11-28 · P1.6 · Cài `coverup==0.6.3` vào `pymutroute-bench:py311`, chạy pilot trên 3 dự án (`slugify`, `blackjack`, `fuzzywuzzy`) bằng `deepseek-v4-pro`: TB **99.69% pass**, **92.59% Line Cov**, **85.00% Branch Cov**, **80.61% MS (all)**, chi phí **\$0.0709** (ước tính full 20 dự án × 3 lần ~\$1.91); Phase 1 đạt **8/8 (100%)**.
 - 2026-11-28 · Tối ưu tiền-P4.1 · Khử trùng lặp Class/Method trong `discover_symbols()` (giảm 75→38 symbols, **−49.3%** trên 3 pilot); sửa 3 lỗi gốc của `mutmut 3.8.1` gây `eq_filtered=0` (stage test trong repo + `also_copy`/`conftest.py` shim + ánh xạ số dòng tương đối trong `mutmut show` về số dòng file bằng AST); nâng SLM `timeout_s=120s`, bọc `ModelClientError` per-symbol, nới `seed`/`temp` khi retry; `make verify` xanh (**184 passed**, 0 skipped).
 - 2026-11-29 · P4.1 Batch 1 (30/30) · Hoàn tất 6 dự án đa họ × 5 phương pháp (Seed 42, `results/summary/rq1_batch1.csv`, chi phí **\$0.6960**, lũy kế **\$1.1251/\$50**): `PyMutRoute-full` đạt **99.85% pass**, **93.64% Line** (+3.17pp vs CoverUp), **89.48% Branch** (+4.14pp vs CoverUp), **77.47% MS All** (`blackjack` **90.76%** vs 73.10%; `svm` **64.81%** & rẻ hơn CoverUp 36.1%), lọc **22 equivalent mutants** trên 6/6 dự án, và **tiết kiệm 29.78% chi phí** so với `llm_only` (68.9% lượt gọi do SLM xử lý).
+- 2026-11-29 · P4.2 (26/26 BugsInPy) · Hoàn tất `experiments/scripts/run_p4_2.py` & `results/summary/rq1_bugs.csv` (chi phí **\$0.5326**, lũy kế **\$1.6577/\$50**): `PyMutRoute-full` phát hiện **15/26 (57.7%)** bug thật trên 6/6 dự án (gồm bug đa tệp `tqdm#2`; 2 bug `tqdm#1`, `youtube-dl#43` phát hiện bằng **SLM-only \$0.00**; TB **\$0.0163/bug**) so với `CoverUp` **2/26 (7.7%)** (+50.0pp).
