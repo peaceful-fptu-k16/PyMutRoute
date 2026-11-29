@@ -20,6 +20,7 @@
 | 2026-11-28 | Head-to-Head Pilot `20261128-pilot-pymutroute-projecttest` (`full` `\$0.0991` + `llm_only` `\$0.1094` + `slm_only` `\$0.0000` + `\$0.0326` 2 lượt tiền-checkpoint bị timeout 600s & probe) | 0.0000 | 0.2411 | 0.3167 |
 | 2026-11-28 | P4.1 Batch 1 (Checkpoint 1: `pynguin` 6/6 + `coverup` 6/6 trên `keras_preprocessing` `\$0.0319`, `stock2` `\$0.0264`, `svm` `\$0.0209`, tái sử dụng 3 pilot + `\$0.0113` lượt `coverup/stock2` bị timeout 600s + `\$0.0001` `check-models`) | 0.0000 | 0.0906 | 0.4073 |
 | 2026-11-29 | P4.1 Batch 1 (Checkpoint 2 — dừng sớm phát hiện nút thắt Phase B trên `full/seed_42/slugify`: xong `smart_truncate` `\$0.0090` + `\$0.0128` 2 lượt bị ngắt 600s trên `slugify.slugify`) | 0.0000 | 0.0218 | 0.4291 |
+| 2026-11-29 | P4.1 Batch 1 hoàn tất 18/30 tổ hợp `PyMutRoute` (6 dự án đa họ, Seed 42: `full` `\$0.2843` + `\$0.0069` trùng `task-28` trên `slugify` + `llm_only` `\$0.4048` + `slm_only` `\$0.0000`) | 0.0000 | 0.6960 | 1.1251 |
 
 ## Ước tính chi phí Full Run (từ P1.6 pilot CoverUp)
 - Cơ sở đo thực tế trên 3 dự án pilot (`slugify`, `blackjack`, `fuzzywuzzy` = `1,455` LOC, 15 tệp) với `coverup==0.6.3` + `deepseek-v4-pro` (`\$0.27/\$1.10` per 1M tokens): **\$0.0709** (`153,344` tokens, **\$0.00487 / 100 LOC**).
