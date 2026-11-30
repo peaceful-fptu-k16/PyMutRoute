@@ -48,7 +48,7 @@
 - [x] P4.0 Kế hoạch chạy & ước tính chi phí (`experiments/plan_p4.md`, chờ người dùng duyệt + P0.6) (2026-11-27)
 - [~] P4.1 RQ1 full run (ProjectTest + CoverUp subset) × 3 lần
 - [x] P4.2 RQ1 real-bug detection (26/26 BugsInPy: PyMutRoute-full **15/26 = 57.7%** vs CoverUp **2/26 = 7.7%**) (2026-11-29)
-- [ ] P4.3 RQ2 chi phí + Pareto
+- [x] P4.3 RQ2 chi phí + Pareto (`results/summary/rq2_cost.csv`, `pareto_frontier.csv`, `paper/figures/pareto.svg`, `rq1_rq2_stats.csv`, 6 cặp bảng LaTeX/Markdown) (2026-11-29)
 - [ ] P4.4 RQ3 ablation + sensitivity
 - [ ] P4.5 Gán nhãn 150–200 mutant, P/R/F1 bộ lọc C2
 - [ ] P4.6 RQ4 phân tích lỗi
