@@ -1,0 +1,50 @@
+name: PyMutRoute Unit Test Generation
+
+on:
+  pull_request:
+    paths:
+      - "**/*.py"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pymutroute:
+    name: Generate & Evaluate Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install project dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run PyMutRoute
+        id: pmr
+        # Replace with `<owner>/pymutroute@v1` when using from an external repository.
+        uses: ./
+        env:
+          # Configure your OpenAI-compatible SLM/LLM endpoints via GitHub Variables & Secrets.
+          PMR_SLM_BASE_URL: ${{ vars.PMR_SLM_BASE_URL }}
+          PMR_SLM_MODEL: ${{ vars.PMR_SLM_MODEL }}
+          PMR_SLM_API_KEY: ${{ secrets.PMR_SLM_API_KEY }}
+          PMR_LLM_BASE_URL: ${{ vars.PMR_LLM_BASE_URL }}
+          PMR_LLM_MODEL: ${{ vars.PMR_LLM_MODEL }}
+          PMR_LLM_API_KEY: ${{ secrets.PMR_LLM_API_KEY }}
+        with:
+          project-dir: "."
+          source-pkg: "my_package"
+          routing-mode: "cascaded"
+          max-budget-usd: "1.0"
+          python-version: "3.12"
+          post-pr-comment: "true"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Print summary outputs
+        run: |
+          echo "Line Coverage:  ${{ steps.pmr.outputs.line-coverage }}%"
+          echo "Mutation Score: ${{ steps.pmr.outputs.mutation-score }}%"
+          echo "Total Cost USD: \$${{ steps.pmr.outputs.total-cost-usd }}"

@@ -1,0 +1,1 @@
+[{"file": "special.py", "line_number": 4, "type": ["list"], "col_offset": 24, "function": "add_uppercase_char", "parameter": "char_list"}, {"file": "special.py", "line_number": 4, "type": ["list"], "col_offset": 5, "function": "add_uppercase_char"}]

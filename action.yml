@@ -1,0 +1,175 @@
+name: "PyMutRoute Unit Test Generation"
+description: >-
+  Cost-aware multi-file Python unit test generation via call-graph slicing (C1),
+  equivalent mutant filtering (C2), and cascaded SLM-LLM routing (C3).
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  project-dir:
+    description: "Path to the target Python project directory."
+    required: false
+    default: "."
+  source-pkg:
+    description: "Target Python source package name to generate unit tests for."
+    required: true
+  config:
+    description: "Optional path to a PyMutRoute YAML configuration file."
+    required: false
+    default: ""
+  routing-mode:
+    description: "Routing mode override: cascaded, slm_only, or llm_only."
+    required: false
+    default: "cascaded"
+  max-budget-usd:
+    description: "Maximum budget cap in USD for the pipeline run."
+    required: false
+    default: "1.0"
+  python-version:
+    description: "Python version to install for running PyMutRoute and pytest."
+    required: false
+    default: "3.12"
+  post-pr-comment:
+    description: "Whether to post or update a summary comment on pull requests ('true' or 'false')."
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token with pull-requests:write permission for posting PR comments."
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  run-dir:
+    description: "Path to the PyMutRoute run output directory."
+    value: ${{ steps.run-pymutroute.outputs.run-dir }}
+  line-coverage:
+    description: "Mean line coverage percentage achieved by generated tests."
+    value: ${{ steps.run-pymutroute.outputs.line-coverage }}
+  mutation-score:
+    description: "Mutation score percentage after equivalent mutant filtering."
+    value: ${{ steps.run-pymutroute.outputs.mutation-score }}
+  total-cost-usd:
+    description: "Total model API cost in USD for this run."
+    value: ${{ steps.run-pymutroute.outputs.total-cost-usd }}
+  report-markdown:
+    description: "Rendered Markdown summary report for the run."
+    value: ${{ steps.run-pymutroute.outputs.report-markdown }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install PyMutRoute
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install "${{ github.action_path }}"
+
+    - name: Run PyMutRoute and render reports
+      id: run-pymutroute
+      shell: bash
+      env:
+        INPUT_PROJECT_DIR: ${{ inputs.project-dir }}
+        INPUT_SOURCE_PKG: ${{ inputs.source-pkg }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ROUTING_MODE: ${{ inputs.routing-mode }}
+        INPUT_MAX_BUDGET: ${{ inputs.max-budget-usd }}
+      run: |
+        set -euo pipefail
+        RUN_DIR="${RUNNER_TEMP}/pymutroute-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        mkdir -p "${RUN_DIR}"
+
+        CMD=(
+          pymutroute run "${INPUT_PROJECT_DIR}"
+          --pkg "${INPUT_SOURCE_PKG}"
+          --output "${RUN_DIR}"
+          --mode "${INPUT_ROUTING_MODE}"
+          --max-budget "${INPUT_MAX_BUDGET}"
+        )
+        if [ -n "${INPUT_CONFIG}" ]; then
+          CMD+=(--config "${INPUT_CONFIG}")
+        fi
+
+        "${CMD[@]}"
+
+        pymutroute report "${RUN_DIR}" --format markdown --out "${RUN_DIR}/report.md"
+        pymutroute report "${RUN_DIR}" --format html --out "${RUN_DIR}/report.html"
+
+        python - "${RUN_DIR}" <<'PY'
+        import json
+        import os
+        import sys
+        from pathlib import Path
+
+        run_dir = Path(sys.argv[1])
+        metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+        summary = metrics.get("summary", {})
+        report_md = (run_dir / "report.md").read_text(encoding="utf-8")
+
+        gh_out = Path(os.environ["GITHUB_OUTPUT"])
+        delimiter = "PYMUTROUTE_REPORT_EOF"
+        with gh_out.open("a", encoding="utf-8") as fh:
+            fh.write(f"run-dir={run_dir}\n")
+            fh.write(f"line-coverage={summary.get('mean_line_coverage_pct', 0.0)}\n")
+            fh.write(f"mutation-score={summary.get('mutation_score_pct', 0.0)}\n")
+            fh.write(f"total-cost-usd={summary.get('total_cost_usd', 0.0)}\n")
+            fh.write(f"report-markdown<<{delimiter}\n{report_md}\n{delimiter}\n")
+        PY
+
+    - name: Post or update PR comment
+      if: ${{ inputs.post-pr-comment == 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+          const path = require('path');
+
+          const runDir = '${{ steps.run-pymutroute.outputs.run-dir }}';
+          const body = fs.readFileSync(path.join(runDir, 'report.md'), 'utf8');
+          const marker = '<!-- pymutroute-pr-report -->';
+
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          const comments = await github.paginate(
+            github.rest.issues.listComments,
+            { owner, repo, issue_number }
+          );
+          const existing = comments.find(
+            (c) => c.body && c.body.includes(marker)
+          );
+
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+          }
+
+    - name: Upload generated tests and HTML report
+      if: always() && steps.run-pymutroute.outputs.run-dir != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: pymutroute-artifacts-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ steps.run-pymutroute.outputs.run-dir }}/generated_tests/
+          ${{ steps.run-pymutroute.outputs.run-dir }}/report.html
+          ${{ steps.run-pymutroute.outputs.run-dir }}/report.md
+          ${{ steps.run-pymutroute.outputs.run-dir }}/metrics.json
+          ${{ steps.run-pymutroute.outputs.run-dir }}/per_symbol.csv
+        if-no-files-found: warn

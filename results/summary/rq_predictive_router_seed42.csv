@@ -1,0 +1,13 @@
+scope,n_samples,pos_rate,threshold,roc_auc,pr_auc,accuracy,f1,fixed_t5_accuracy,slm_calls_avoided_by_round0_pred
+overall_lofo_cv,352,0.9517,0.30,0.6975,0.9734,0.9517,0.9753,0.1364,657
+overall_lofo_cv,352,0.9517,0.50,0.6975,0.9734,0.9517,0.9753,0.1364,657
+overall_lofo_cv,352,0.9517,0.65,0.6975,0.9734,0.9517,0.9753,0.1364,657
+overall_lofo_cv,352,0.9517,0.75,0.6975,0.9734,0.9517,0.9753,0.1364,657
+overall_lofo_cv,352,0.9517,0.85,0.6975,0.9734,0.9034,0.9488,0.1364,618
+lofo_family:fuzzy_family,42,0.9762,0.50,0.9634,0.9988,0.9762,0.9880,0.1667,82
+lofo_family:keras_preprocessing,13,1.0000,0.50,nan,nan,1.0000,1.0000,0.0000,26
+lofo_family:rlcard_family,166,0.9398,0.50,0.5000,0.9398,0.9398,0.9689,0.1867,300
+lofo_family:slugify,3,1.0000,0.50,nan,nan,1.0000,1.0000,0.0000,6
+lofo_family:stock_family,115,0.9478,0.50,0.8150,0.9864,0.9478,0.9732,0.0696,217
+lofo_family:svm,5,1.0000,0.50,nan,nan,1.0000,1.0000,0.2000,10
+lofo_family:tree,8,1.0000,0.50,nan,nan,1.0000,1.0000,0.1250,16

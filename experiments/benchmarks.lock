@@ -1,0 +1,45 @@
+# PyMutRoute Benchmark Lockfile (P1.3)
+# Generated: 2026-11-28
+# Environment: Docker image `pymutroute-bench:py311` (python:3.11-slim-bookworm)
+# Core tools: pytest==8.4.2, pytest-cov==7.1.0, mutmut==3.8.1, pynguin==0.48.0,
+#             numpy==1.26.4, scipy==1.17.1, rlcard==1.2.0, text_unidecode==1.3,
+#             rapidfuzz==3.14.6, python-Levenshtein==0.27.5, Pillow==13.0.0
+
+[benchmarks.ProjectTest]
+url = "https://github.com/YiboWANG214/ProjectTest.git"
+commit = "a893144b017c44e9a042d605a04baa447f525433"
+short_commit = "a893144b017c"
+license = "MIT"
+local_path = "third_party/ProjectTest"
+python_dataset_path = "third_party/ProjectTest/dataset/Python"
+project_count = 20
+total_py_files = 122
+total_loc = 13092
+has_bundled_tests = false
+smoke_test_passed = "20/20 (after adding python-Levenshtein==0.27.5 for fuzzywuzzy/StringMatcher.py)"
+
+# Per-project inventory & import smoke-test status inside `pymutroute-bench:py311`
+# PYTHONPATH="/dataset:/dataset/<project>" (cwd="/dataset/<project>")
+#
+# | #  | Project             | .py |  LOC | __init__.py | Import Status | Notes |
+# |----|---------------------|----:|-----:|-------------|---------------|-------|
+# |  1 | blackjack           |   6 |  401 | yes         | OK            | rlcard family; imports `from blackjack import ...` (pilot) |
+# |  2 | bridge              |  11 |  792 | yes         | OK            | rlcard family |
+# |  3 | doudizhu            |   8 | 1178 | yes         | OK            | rlcard family; includes `jsondata/` |
+# |  4 | fuzzywuzzy          |   6 |  808 | yes         | OK            | Requires `python-Levenshtein` for `StringMatcher.py`; `process.py` uses bare `import fuzz, utils` (pilot) |
+# |  5 | gin_rummy           |  14 | 1453 | yes         | OK            | rlcard family |
+# |  6 | keras_preprocessing |   3 | 1002 | yes         | OK            | Needs numpy/scipy |
+# |  7 | leducholdem         |   8 |  833 | yes         | OK            | rlcard family; includes `card2index.json` |
+# |  8 | limitholdem         |   8 | 1243 | yes         | OK            | rlcard family; includes `card2index.json` |
+# |  9 | mahjong             |   8 |  703 | yes         | OK            | rlcard family |
+# | 10 | nolimitholdem       |   8 | 1562 | yes         | OK            | rlcard family |
+# | 11 | slugify             |   3 |  246 | yes         | OK            | `__init__.py` re-exports `slugify` function shadowing submodule `slugify.slugify`; needs `text_unidecode` (pilot) |
+# | 12 | stock               |   3 |  217 | no          | OK            | Flat module layout (bare imports) |
+# | 13 | stock2              |   5 |  361 | no          | OK            | Flat module layout; includes `stocks.csv` |
+# | 14 | stock3              |   4 |  286 | no          | OK            | Flat module layout; includes `stocks.csv` |
+# | 15 | stock4              |   4 |  323 | no          | OK            | Flat module layout |
+# | 16 | structly            |   6 |  369 | no          | OK            | Nested `structly/structly/` package + top-level `stock.py` + `.DS_Store` |
+# | 17 | svm                 |   4 |  238 | yes         | OK            | Bare imports between `base.py`, `kernerls.py`, `svm.py`; needs `PYTHONPATH` including project dir |
+# | 18 | thefuzz             |   3 |  183 | yes         | OK            | Fork/rename of fuzzywuzzy (uses `rapidfuzz`) |
+# | 19 | tree                |   2 |  225 | no          | OK            | Flat module layout (`base.py`, `tree.py`) |
+# | 20 | uno                 |   8 |  669 | yes         | OK            | rlcard family; includes `jsondata/action_space.json` |
