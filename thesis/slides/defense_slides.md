@@ -1,0 +1,249 @@
+---
+marp: true
+theme: default
+paginate: true
+footer: "PyMutRoute · Đề án Thạc sĩ Kỹ thuật Phần mềm (Thời lượng trình bày: 15–20 phút)"
+---
+
+# PyMutRoute
+## Sinh ca kiểm thử đơn vị Python đa tệp tối ưu chi phí bằng cắt lát đồ thị lời gọi, lọc đột biến tương đương và định tuyến phân tầng SLM–LLM
+
+- **Tác giả:** Nguyễn Thanh Bình (`binh25ms13259@fsb.edu.vn`) · FPT School of Business and Technology, FPT University, Vietnam
+- **Sản phẩm:** `pymutroute v0.1.0` (CLI · GitHub Action · Streamlit Dashboard)
+- **Thời lượng trình bày:** 15–18 phút (15 slide chính + 3 slide dự phòng Q&A)
+
+<!-- Speaker notes (~30s): Kính thưa Hội đồng, hôm nay tôi xin trình bày đề án Thạc sĩ Kỹ thuật Phần mềm về PyMutRoute — hệ thống sinh unit test Python đa tệp tối ưu chi phí API bằng kết hợp SLM 7B cục bộ miễn phí và LLM frontier theo tín hiệu kiểm thử & đột biến. -->
+
+---
+
+## Nội dung trình bày (~16 phút)
+
+| Phần | Nội dung | Thời lượng |
+|---|---|---:|
+| 1 | Bài toán & động lực (3 rào cản thực tế) | 2,0 phút |
+| 2 | Kiến trúc hệ thống & 3 đóng góp kỹ thuật (C1–C3) | 4,0 phút |
+| 3 | Thiết kế KTPM & sản phẩm phần mềm (`v0.1.0`) | 2,0 phút |
+| 4 | Thực nghiệm 300 lượt + 26 bug thật + C2 (RQ1–RQ4) | 5,5 phút |
+| 5 | Mở rộng P4.8 (XGBoost), P4.9 (Test Smells) & Kết luận | 2,5 phút |
+
+<!-- Speaker notes (~20s): Bài trình bày gồm 5 phần: đặt vấn đề đa tệp và chi phí, kiến trúc C1–C3, sản phẩm KTPM, kết quả thực nghiệm trọn bộ 300 lượt chạy và các mở rộng. -->
+
+---
+
+## 1. Bối cảnh & Ví dụ động lực
+
+Sinh kiểm thử Python đa tệp bằng LLM vướng **3 rào cản đan xen**:
+
+1. **Ngữ cảnh liên tệp vs. phình token:** Thiếu định nghĩa qua `relative import` / `__init__.py` re-export gây `ImportError`; nhồi cả tệp làm tăng chi phí và làm nhiễu SLM 7B.
+2. **Ảo giác độ phủ (*coverage illusion*) & đột biến tương đương:** Bộ test đạt `100% line coverage` vẫn có thể bỏ sót lỗi biên/assertion lỏng; thêm kiểm thử đột biến (`mutmut`) lại gặp *equivalent mutants* gây kẹt vòng lặp vô ích.
+3. **Chi phí LLM frontier quá cao trong CI/CD:** Giao mọi vòng sinh/sửa test cho LLM thương mại không kinh tế, trong khi SLM 7B cục bộ chạy ở mức `\$0` biên nhưng chỉ tự giải được **11,65%** symbol đa tệp (`slm_only`).
+
+<!-- Speaker notes (~1.5m): Ngay trên một package 3 tệp nhỏ như billing (`rules.py`, `__init__.py`, `invoice.py`), CoverUp đạt độ phủ cao nhưng dễ bỏ sót điều kiện biên hoặc lỗi logic; nếu đưa sang mutmut thì chuỗi logger.debug không đổi hành vi sẽ làm agent lặp vô ích. -->
+
+---
+
+## 2. Kiến trúc tổng thể PyMutRoute (C1 + C2 + C3)
+
+```mermaid
+flowchart LR
+  Repo["Multi-File Repo"] --> C1["C1: AST & Call-Graph Slicer\n(Token budget + complexity T)"]
+  C1 --> SLM["Tier 1: Qwen2.5-Coder-7B\n(Local $0 API)"]
+  SLM --> Gate["Phase A: pytest-cov\n+ Phase B: mutmut 3.8.1"]
+  Gate -- "Fail / Stubborn" --> C2["C2: 2-Stage Equiv. Filter\n(5 AST rules -> SLM T=0.0)"]
+  C2 -- "Killable mutants" --> C3{"C3 Router\nfail>=k | mut>=m | comp>=T\n+ USD Budget Guard"}
+  C3 -- "No" --> SLM
+  C3 -- "Yes" --> LLM["Tier 2: Frontier LLM\n(deepseek-v4-pro)"]
+  LLM --> Gate
+  Gate -- "All passed" --> Out["Test Suite + Logs"]
+```
+
+<!-- Speaker notes (~1m): Kiến trúc không phải ghép nối rời rạc mà cộng hưởng chặt: C1 lập chỉ mục và nén ngữ cảnh giúp SLM 7B hiểu đúng import để chạy Phase A & phân loại C2; C2 lọc mutant tương đương để bảo vệ C3 khỏi leo thang oan lên LLM đắt tiền. -->
+
+---
+
+## 3. Ba đóng góp kỹ thuật cốt lõi (C1–C3)
+
+- **C1 — Call-Graph Context Slicer (`slicer/`):**
+  - Phân giải `import`, `from ... import`, relative import & tái xuất `__init__.py` (độ sâu 1–2 hop), loại bỏ test cũ, tính chỉ số `cross_file_complexity` ($T$) trước khi cắt ngân sách token.
+- **C2 — Bộ lọc đột biến tương đương 2 tầng (`mutation/`):**
+  - Tách biệt hoàn toàn với `mutate_only_covered_lines`.
+  - **Tầng 1 (0 USD):** 5 luật AST bảo toàn kiểu Python (*docstring/comment, annotation, dead branch, logger debug string, algebraic identity*).
+  - **Tầng 2 (`temperature = 0,0`):** SLM 7B cục bộ kèm ngưỡng tin cậy bảo thủ `0,70`.
+- **C3 — Cascaded Router không cần huấn luyện (`router/`):**
+  - Mặc định Tầng 1 SLM 7B; chỉ leo thang Tầng 2 khi lỗi liên tiếp $\ge k=2$, mutant sống dai dẳng $\ge m=1$, hoặc $T \ge 5$; kèm **Budget Guard** chặn cứng ngân sách USD.
+
+<!-- Speaker notes (~2m): Nhấn mạnh điểm mới của C2 tách khỏi cấu hình covered-only của hạ tầng và C3 hoàn toàn không cần dữ liệu huấn luyện trước như SWE-Router mà dựa trên tín hiệu pytest/mutmut xác định. -->
+
+---
+
+## 4. Góc độ Kỹ thuật Phần mềm: Sản phẩm `PyMutRoute v0.1.0`
+
+- **Kiến trúc 4 tầng mô-đun (`38` tệp nguồn `src/pymutroute/`):** Presentation (`cli/`, `dashboard/`, GitHub Action) · Orchestration (`pipeline.py`, `agent/`) · Domain (`slicer/`, `mutation/`, `router/`, `smells/`) · Infrastructure (`models/`, `runner/`, `config.py`).
+- **3 giao diện hoàn chỉnh:**
+  1. CLI `pymutroute` (`init`, `run`, `report` HTML/JSON/MD, `estimate-cost`)
+  2. Composite GitHub Action (tự chạy trên Pull Request có chốt Budget Guard)
+  3. Web Dashboard Streamlit 4 tab (`app.py` + `data.py`)
+- **Kiểm chứng chất lượng phần mềm:** Đóng gói wheel sạch `.whl`, 100% sạch `ruff`, `mypy --strict`, kiểm chứng repo (`scripts/verify_repo.py`), bộ kiểm thử tự động `pytest` xanh và gói tái lập có mã băm `results/MANIFEST.sha256` (`51` tạo tác).
+
+<!-- Speaker notes (~1.5m): Về phần mềm KTPM (Chương 2 & 4), hệ thống có tài liệu SRS, UML đầy đủ, tách lớp rõ ràng, đạt độ phủ lõi >90% và đóng gói cài đặt thực tế, không chỉ là script thực nghiệm rời rạc. -->
+
+---
+
+## 5. Thiết kế thực nghiệm (`300` lượt + `26` bug + `180` mutant)
+
+- **MultiFileTest (ProjectTest):** `20` dự án đa tệp (`122` tệp, `13.092` LOC) $\times$ `5` phương pháp (`pynguin`, `slm_only`, `coverup`, `llm_only`, `full`) $\times$ `3` seed `{42, 1337, 2026}` = **`300` lượt chạy** (`1.056` symbol mỗi cấu hình PyMutRoute).
+- **Kiểm soát thiên lệch họ dự án:** Song song báo cáo **20 dự án** và **7 họ độc lập** (`rlcard` [9], `stock/structly` [5], `fuzzy/thefuzz` [2] + 4 họ đơn).
+- **BugsInPy:** `26` lỗi thực tế tái lập chuẩn 100% (*fixed* pass $\rightarrow$ *buggy* fail) trên `6` dự án (`52` lượt `full` vs. `coverup`).
+- **Thẩm định C2:** `180` mutant phân tầng, gán nhãn độc lập bởi 2 người chấm (`Rater-1` đủ ngữ cảnh, `Rater-2` chấm mù diff dòng).
+- **Môi trường cô lập & kiểm định:** Container `--network=none` ở pha đo; **Wilcoxon signed-rank** (kèm Holm–Bonferroni) + **Vargha–Delaney $\hat{A}_{12}$**. Tổng thực chi toàn chiến dịch: **\$13,2604 / \$50,00**.
+
+<!-- Speaker notes (~1m): Toàn bộ 300 lượt đã chạy và lưu nguyên vẹn cả các ca lỗi hạ tầng (không chọn lọc số liệu đẹp), với tổng chi phí chỉ hơn 13 USD. -->
+
+---
+
+## 6. RQ1 — Hiệu lực trên 300 lượt MultiFileTest
+
+| Phương pháp | Pass (%) | Line (%) | Branch (%) | MS_all (%) | MS_cov (%) |
+|---|---:|---:|---:|---:|---:|
+| *20 dự án ($N=3$ seed, 300 lượt)* | | | | | |
+| Pynguin (`0.48`) | 46,11$\pm$25,80 | 56,34$\pm$29,88 | 41,82$\pm$32,21 | 8,77$\pm$13,47 | 18,70$\pm$20,06 |
+| Pure-SLM (`7B`) | 73,33$\pm$33,51 | 21,76$\pm$12,92 | 9,16$\pm$14,89 | 4,59$\pm$3,90 | 45,71$\pm$24,87 |
+| CoverUp (`v0.6.3`) | **98,02$\pm$7,44** | 86,11$\pm$14,80 | 78,94$\pm$20,73 | 57,61$\pm$31,74 | 69,27$\pm$31,95 |
+| Pure-LLM | 94,92$\pm$16,29 | **91,27$\pm$17,87** | **86,90$\pm$17,91** | 68,82$\pm$28,56 | 73,81$\pm$28,46 |
+| **PyMutRoute (`full`)** | 96,57$\pm$14,89 | 89,04$\pm$16,48 | 82,27$\pm$19,08 | **71,06$\pm$20,35** | **79,80$\pm$17,70** |
+| *7 họ độc lập ($N=3$ seed)* | | | | | |
+| CoverUp (`v0.6.3`) | 95,10$\pm$12,54 | 84,53$\pm$13,41 | 79,79$\pm$13,15 | 52,70$\pm$27,60 | 63,41$\pm$31,05 |
+| Pure-LLM | 97,96$\pm$3,49 | **92,07$\pm$11,46** | **87,34$\pm$14,24** | 66,87$\pm$17,07 | 74,57$\pm$14,75 |
+| **PyMutRoute (`full`)** | **98,88$\pm$2,85** | 91,50$\pm$7,54 | 85,51$\pm$10,30 | **73,68$\pm$11,74** | **82,33$\pm$7,54** |
+
+- `Full` **đứng #1 về Mutation Score** cả ở 20 dự án (**71,06%**, vượt CoverUp `+13,45 đpt`, Pure-LLM `+2,24 đpt`) lẫn 7 họ độc lập (**73,68%**, vượt CoverUp `+20,98 đpt`, $\hat{A}_{12}=0,755$ *large*).
+- Ổn định nhất trên `mutmut`: `54/60 (90%)` lượt có `MS > 0` (trung bình sạch **78,95%**; trung vị **77,09%**), so với `49/60` (`coverup`) và `48/60` (`llm_only`).
+
+<!-- Speaker notes (~1.5m): Điểm sáng lớn nhất là khi khử trùng lặp thành 7 họ độc lập, `full` dẫn đầu cả Pass Rate (98,88%) lẫn Mutation Score (73,68% MS_all và 82,33% MS_cov). -->
+
+---
+
+## 7. RQ1 (tiếp) — Phát hiện 26 lỗi thực tế trên BugsInPy
+
+| Dự án (Số lỗi) | PyMutRoute (`full`) | CoverUp (`v0.6.3`) | Nguyên nhân chính các ca sót |
+|---|---:|---:|---|
+| `PySnooper` (1) | **1 / 1** | 1 / 1 | — |
+| `black` (6) | **4 / 6** | 0 / 6 | `full` chỉ chạy Phase A py3.8 (2); `coverup` timeout+perm (6) |
+| `httpie` (3) | **2 / 3** | 0 / 3 | `full` Phase A py3.8 (1); `coverup` timeout 300s (3) |
+| `thefuck` (4) | **2 / 4** | 0 / 4 | `full` Phase A py3.8 (2); `coverup` timeout + env py3.8 (4) |
+| `tqdm` (6) | **4 / 6** | 1 / 6 | `full` Phase A py3.8 (2); `coverup` timeout + TypeError (5) |
+| `youtube-dl` (6) | **2 / 6** | 0 / 6 | `full` 3 monolith >2.900 LOC; `coverup` timeout+perm (6) |
+| **Tổng (26 lỗi)** | **15 / 26 (57,7%)** | **2 / 26 (7,7%)** | Chi phí: **\$0,2451** vs. **\$0,1417** |
+
+- **Gấp 7,5 lần CoverUp (+50,0 đpt)**; `477` test pass bản sửa, `67` test bắt trúng bản lỗi.
+- `8/11` lỗi sót của `full` thuộc môi trường Python 3.8 không chạy được `mutmut 3.8.1` ($\ge 3,10$), khẳng định **Phase B hướng đột biến quyết định khả năng bắt lỗi thật**.
+
+<!-- Speaker notes (~1m): CoverUp chỉ đạt 7,7% dù trên MultiFileTest độ phủ dòng đạt 86%, chứng minh độ phủ cấu trúc cao nhưng thiếu đột biến thì assertion vẫn dễ lọt bug thật. -->
+
+---
+
+## 8. RQ2 — Hiệu quả chi phí & Biên tối ưu Pareto
+
+| Phương pháp | SLM / LLM (TB) | Tỉ lệ SLM | Chi phí / đợt | USD / 100 LOC | Thời gian / đợt | Biên Pareto |
+|---|---:|---:|---:|---:|---:|---|
+| Pynguin (`0.48`) | 0 / 0 | 0,0% | \$0,0000 | \$0,00000 | 5.769 s | **Tối ưu Pareto** |
+| Pure-SLM (`7B`) | 1.615,7 / 0 | 100,0% | \$0,0000 | \$0,00000 | 44.326 s | *Bị trội* |
+| CoverUp (`v0.6.3`) | 0 / 1.965,0 | 0,0% | \$0,9758 | \$0,00745 | 10.437 s | **Tối ưu Pareto** |
+| **PyMutRoute (`full`)** | **1.732,3 / 887,7** | **66,12%** | **\$1,3112** | **\$0,01002** | **75.868 s** | **Tối ưu Pareto** |
+| Pure-LLM | 405,0 / 883,7 | 31,43% | \$1,7488 | \$0,01336 | 43.031 s | *Bị trội* |
+
+- **Giảm 25,02% chi phí** trên 20 dự án (Wilcoxon $p_{\text{adj}} < 0,001$; **33,2%** theo 7 họ độc lập; rẻ hơn trên **20/20** dự án) mà vẫn nâng MS_all (`71,06%` vs `68,82%`).
+- `full` **nằm trên biên Pareto và loại bỏ hoàn toàn `Pure-LLM` (*dominated*)**.
+- Qua `1.056` symbol, `full` kích hoạt `1.993` leo thang: `fail_rounds` (`47,72%`), `stubborn_mutant` (`40,74%`), `cross_file_complexity` (`11,54%`).
+
+<!-- Speaker notes (~1.5m): Đây là bằng chứng cốt lõi cho RQ2: vừa giảm 25–33% chi phí API so với Pure-LLM nhờ đẩy 66,12% lượt gọi về SLM 7B, vừa đạt MS tốt hơn và nằm trên biên Pareto. -->
+
+---
+
+## 9. RQ3 & RQ4 — Độ tin cậy Bộ lọc C2 và Phân tích Lỗi
+
+- **Thẩm định 180 mutant sống sót của C2 (2 người chấm độc lập):**
+  - Độ đồng thuận: **Cohen's $\kappa = 0,2462$** (*fair*, $n=180$) và **$\kappa = 0,4773$** (*moderate*, đồng thuận `94,94%`) trên `158` cặp dứt khoát.
+  - Hiệu năng (Rater-1): **Accuracy = 91,11%**, **Recall = 77,78%**, **F1 = 46,67%**, **Precision = 33,33%** (`7 TP, 14 FP, 157 TN, 2 FN`).
+  - **Rủi ro FP rất nhỏ:** qua 300 lượt chạy, C2 chỉ lọc **`188 / 25.604` đột biến (`0,73%`)**, chặn biên ảnh hưởng dưới `<0,8%`; **50% FP (`7/14`)** rơi vào chuỗi thông báo ngoại lệ `raise ...Error(...)` — có thể khắc phục trực tiếp bằng luật AST.
+- **Ablation & Độ nhạy `live` (P4.4 trên 6 dự án / `84` symbol):**
+  - Bỏ C1 làm tăng chi phí **+24,6%** và thời gian **+83,1%** (`keras` tụt `-10,0 đpt` line); bỏ C2 Stage 1 chậm **+68,6%**; bỏ C2 Stage 2 sụt **-86,4%** đột biến lọc (`22 -> 3`); mặc định `(2, 1, 5)` chạy nhanh nhất (`3.090,7 s`).
+- **Tóm tắt RQ4 (`1.056` symbol & `300` lượt):**
+  - `slm_only` vượt qua `123/1.056 (11,65%)`, `full` vượt qua **`1.010/1.056 (95,64%)`**, `llm_only` đạt `1.037/1.056 (98,20%)`.
+  - Lỗi còn lại tập trung ở: đường dẫn tương đối `doudizhu`, descriptor/metaclass (`structly`, `stock*`), trục trặc trampoline `mutmut` (`4/60` ở `full` vs `9/60` ở `llm_only`), và venv Python 3.8 ở BugsInPy.
+
+<!-- Speaker notes (~1.5m): Hai điểm cần trình bày trung thực với Hội đồng là Precision C2 ở mức 33,3% (nhưng thực tế chỉ chạm 0,73% tổng mutant) và 50% FP đã định vị chính xác vào câu lệnh raise. -->
+
+---
+
+## 10. Mở rộng P4.8 — Bộ định tuyến Dự đoán XGBoost (`1.056` Symbol, 3 Seed)
+
+Giải quyết nút thắt **47,72%** leo thang từ thất bại sớm và thời gian chạy `75.868 s` của `full`:
+
+- Cài đặt `PredictiveRouterPolicy` trích xuất **14 đặc trưng AST tĩnh** từ C1 để dự đoán ngay ở Vòng 0 xem symbol có cần Tầng 2 hay không.
+- Kiểm chứng chéo **Leave-One-Project-Family-Out (7 họ, $n=1.056$)**:
+  - **Accuracy = 95,36%**, **PR-AUC = 0,9798**, **F1 = 0,9762**, **ROC-AUC = 0,6817** (so với heuristic tĩnh $T \ge 5$ chỉ đúng **13,45%**), tránh **1.975 lượt SLM thừa ở Vòng 0**.
+- **Kiểm chứng *live* (6 dự án / `84` symbol, Seed 42):**
+  - Cắt **76,2%** lượt gọi SLM (`522 -> 124`), **giảm 20,6% thời gian thực thi** (`13.595s -> 10.799s`), bảo toàn **100% pass rate** và tăng MS trên 3/4 dự án sạch `mutmut` (đổi chi phí LLM `\$0,4168` vs `\$0,2843`).
+
+<!-- Speaker notes (~1m): Định tuyến dự đoán P4.8 là cầu nối giải quyết điểm yếu về thời gian chạy wall-clock của hệ thống trong phiên bản tiếp theo. -->
+
+---
+
+## 11. Mở rộng P4.9 — Kiểm toán Mùi mã Kiểm thử AST (`300` Bộ Test)
+
+- Quét tự động **7 test smell AST** (*Magic Number, Assertion Roulette, Eager Test, Duplicate Assert, Conditional Logic, Sensitive Equality, Mystery Guest*) trên toàn bộ **300 bộ test P4.1** (`60` bộ/phương pháp):
+
+| Phương pháp | Số hàm test | Tổng Smell | **Smell / Test** | Mystery Guest |
+|---|---:|---:|---:|---:|
+| Pynguin | 1.528 | 2.362 | 1,5458 | 0 |
+| CoverUp | 3.137 | 4.615 | 1,4712 | 0 |
+| Pure-LLM | 9.909 | 9.922 | 1,0013 | 0 |
+| **PyMutRoute (`full`)** | **6.750** | **6.920** | **1,0252** | **0** |
+
+- `PyMutRoute (full)` **ít mùi hơn 30,3% so với CoverUp** và **33,7% so với Pynguin**.
+- **Tái cấu trúc *live* bằng SLM 7B + `RegressionGate` (6 dự án, `\$0,0000` API):** chấp nhận **9/31 tệp (29,0%)**, giảm thêm **-7,89%** smells (`621 -> 572`; `blackjack -32,08%`), **bảo toàn 100% pass/coverage và MS (`blackjack` tăng `90,76% -> 91,30%`)**.
+
+<!-- Speaker notes (~1m): Ngoài hiệu lực phát hiện lỗi, mã kiểm thử do PyMutRoute sinh ra sạch mùi hơn CoverUp 30,3% và sẵn sàng lớp hậu xử lý có RegressionGate. -->
+
+---
+
+## 12. Kết luận, Hạn chế & Hướng phát triển
+
+- **Đóng góp đã hoàn thiện & kiểm chứng:**
+  - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.1.0** (`38` tệp nguồn, CLI/Action/Dashboard, gói tái lập SHA-256).
+  - Toàn bộ **300 lượt MultiFileTest**: **#1 về Mutation Score (71,06% / 73,68% 7 họ)**, **giảm 25,02% chi phí** vs. Pure-LLM ($p_{\text{adj}}<0,001$), **gấp 7,5 lần CoverUp trên BugsInPy (57,7% vs. 7,7%)**.
+  - Hoàn tất chạy *live* **P4.4** (ablation + 6 điểm axial), **P4.8** (`-20,6%` wall-clock, `95,36%` LOFO-CV), và **P4.9** (`1,0252` smell/test; giảm thêm `-7,89%` live ở `\$0` API với `0` hồi quy); tổng kinh phí **\$14,9636 / \$50,00**.
+- **Hướng phát triển tiếp theo:**
+  - Bổ sung luật AST chặn `raise` string literals vào C2 Stage 1 và khoanh vùng `mutmut` theo hàm mục tiêu cho tệp monolith.
+
+<!-- Speaker notes (~1m): Trân trọng cảm ơn quý Thầy/Cô trong Hội đồng đã lắng nghe. Tôi xin phép tiếp nhận các câu hỏi và góp ý của Hội đồng. -->
+
+---
+
+## [Dự phòng Q&A 1] Vì sao Wilcoxon `Full vs. CoverUp` về MS_all có `p = 0,154`?
+
+- Độ lệch chuẩn liên dự án của CoverUp rất lớn (`std = 31,74%`, mất `11/60` lượt `MS=0%` do trampoline `mutmut` hoặc lỗi `tree`; `full` mất `6/60`).
+- Tuy $p = 0,1536$ trên $n=20$ (và $p = 0,2188$ trên $n=7$ do kích thước mẫu nhỏ), xu hướng thực tiễn rất nhất quán:
+  - `Full` thắng **+13,45 đpt** trên 20 dự án ($\hat{A}_{12}=0,615$ *small*), mở rộng thành **+20,98 đpt** trên 7 họ độc lập ($\hat{A}_{12}=0,755$ **large**), và dẫn đầu **11/20** dự án.
+  - Quan trọng nhất, trên bài toán phát hiện bug thật **BugsInPy (`26` lỗi)**, khoảng cách vọt lên **57,7% vs. 7,7% (+50,0 đpt)**.
+
+<!-- Speaker notes: Nếu hội đồng hỏi về p=0.154 giữa Full và CoverUp, dùng ngay bằng chứng cỡ ảnh hưởng A12=0.755 ở 7 họ và khoảng cách +50 đpt trên BugsInPy. -->
+
+---
+
+## [Dự phòng Q&A 2] Precision của C2 là 33,33% — có làm giảm Mutation Score?
+
+- **Không đáng kể về mặt định lượng:** Trong trọn bộ `300` lượt chạy, C2 trên `full` chỉ lọc tổng cộng **`188` mutant trên `25.604` mutant đã đánh giá = `0,73%` (<0,8%)**.
+- Ngay cả khi toàn bộ `2/3` trong số `188` mẫu lọc là FP, biên tác động tối đa lên `MS_all` cũng dưới `~0,5–0,7 đpt`, trong khi Recall **`77,78%`** chặn kịp thời các đột biến tương đương lặp vô hạn ở C3.
+- Đồng thời, phân tích lỗi đã định vị ngay **50% FP (`7/14`)** nằm ở chuỗi ngoại lệ `raise`, khắc phục được bằng một luật AST bảo thủ \$0 chi phí.
+
+<!-- Speaker notes: Đây là câu trả lời trực diện cho câu hỏi về Precision 33.33% của C2. -->
+
+---
+
+## [Dự phòng Q&A 3] Vì sao `Full` chạy lâu hơn `Pure-LLM` (`3.793s` vs `2.152s`)?
+
+- Do chính sách *SLM-first*: mỗi symbol đều chạy thử qua **SLM 7B trên GPU T4 từ xa** và vòng kiểm định `mutmut` trước khi leo thang sang API thương mại tốc độ cao.
+- Đây là đánh đổi chủ động giữa **chi phí tiền API (-25,02% trên 20 dự án, -33,2% theo 7 họ)** và **thời gian chạy máy cục bộ**.
+- Mô-đun **P4.8 (`PredictiveRouterPolicy`, Accuracy 95,36%)** đã được xây dựng sẵn để bỏ qua **1.975 lượt gọi SLM thừa** ngay từ Vòng 0 trong các triển khai ưu tiên tốc độ.

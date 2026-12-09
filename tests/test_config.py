@@ -49,7 +49,7 @@ def test_load_config_defaults_without_file() -> None:
 def test_experiment_configs_use_120s_slm_timeout() -> None:
     exp_configs_dir = REPO_ROOT / "experiments" / "configs"
     yaml_files = sorted(exp_configs_dir.glob("*.yaml"))
-    assert len(yaml_files) == 6
+    assert len(yaml_files) == 7
     for yaml_path in yaml_files:
         cfg = load_config(yaml_path, env={})
         assert cfg.models.slm.timeout_s == pytest.approx(120.0), yaml_path.name

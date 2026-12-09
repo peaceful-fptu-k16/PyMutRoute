@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pymutroute.mutation.base import MutationRunResult
@@ -396,6 +397,9 @@ class MutmutEngine:
         timeout_s: int = 120,
         fetch_diffs: bool = True,
         target_file: Path | None = None,
+        mutant_id_filter: Callable[[str], bool] | None = None,
+        max_diffs: int | None = None,
+        only_mutant_ids: Sequence[str] | None = None,
     ) -> MutationRunResult:
         """Execute ``mutmut`` on ``source_pkg`` (or ``target_file``) and return results."""
         project_root = Path(project_dir).resolve()
@@ -433,7 +437,13 @@ class MutmutEngine:
                 encoding="utf-8",
             )
 
-            run_cmd = self._mutmut_cmd("run", "--max-children", str(self._max_children))
+            target_ids = tuple(only_mutant_ids) if only_mutant_ids else ()
+            run_cmd = self._mutmut_cmd(
+                "run",
+                "--max-children",
+                str(self._max_children),
+                *target_ids,
+            )
             try:
                 subprocess.run(
                     run_cmd,
@@ -471,29 +481,40 @@ class MutmutEngine:
             total_mutants, killed_count, surviving_ids = parse_mutmut_results_summary(
                 results_stdout
             )
+            if target_ids:
+                target_id_set = set(target_ids)
+                surviving_ids = [mid for mid in surviving_ids if mid in target_id_set]
+
+            def _stub_mutant(mutant_id: str) -> Mutant:
+                rel_path = _fallback_path_from_mutant_id(mutant_id)
+                file_path = (
+                    (project_root / rel_path).resolve()
+                    if not rel_path.is_absolute()
+                    else rel_path
+                )
+                return Mutant(
+                    mutant_id=mutant_id,
+                    file_path=file_path,
+                    lineno=0,
+                    original_line="",
+                    mutated_line="",
+                    operator="",
+                    diff="",
+                )
 
             mutants: list[Mutant] = []
             if not fetch_diffs:
                 for mutant_id in surviving_ids:
-                    rel_path = _fallback_path_from_mutant_id(mutant_id)
-                    file_path = (
-                        (project_root / rel_path).resolve()
-                        if not rel_path.is_absolute()
-                        else rel_path
-                    )
-                    mutants.append(
-                        Mutant(
-                            mutant_id=mutant_id,
-                            file_path=file_path,
-                            lineno=0,
-                            original_line="",
-                            mutated_line="",
-                            operator="",
-                            diff="",
-                        )
-                    )
+                    mutants.append(_stub_mutant(mutant_id))
             else:
+                diffs_fetched = 0
                 for mutant_id in surviving_ids:
+                    want_diff = (mutant_id_filter is None or mutant_id_filter(mutant_id)) and (
+                        max_diffs is None or diffs_fetched < max_diffs
+                    )
+                    if not want_diff:
+                        mutants.append(_stub_mutant(mutant_id))
+                        continue
                     try:
                         show_proc = subprocess.run(
                             self._mutmut_cmd("show", mutant_id),
@@ -512,6 +533,7 @@ class MutmutEngine:
                             project_root,
                         )
                         show_stdout = ""
+                    diffs_fetched += 1
                     mutants.append(
                         parse_mutmut_show(
                             mutant_id,

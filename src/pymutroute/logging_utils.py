@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -113,6 +114,7 @@ class LLMCallLogger:
         self.run_id = run_id
         self.results_dir = Path(results_dir)
         self.log_path = self.results_dir / run_id / "llm_calls.jsonl"
+        self._lock = threading.Lock()
 
     def log_call(
         self,
@@ -138,10 +140,11 @@ class LLMCallLogger:
             latency_s=completion.latency_s,
             timestamp=ts.isoformat(),
         )
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        with self.log_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(asdict(record), ensure_ascii=False) + "\n")
-            handle.flush()
+        with self._lock:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.log_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(asdict(record), ensure_ascii=False) + "\n")
+                handle.flush()
         return record
 
     def read_records(self) -> list[LLMCallRecord]:

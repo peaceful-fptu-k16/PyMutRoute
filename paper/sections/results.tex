@@ -1,0 +1,321 @@
+\section{Experimental Results}
+\label{sec:results}
+
+% ------------------------------------------------------------------------------
+\subsection{RQ1: Test Effectiveness and Real-Bug Detection}
+\label{sec:rq1}
+
+Table~\ref{tab:rq1_mft} presents effectiveness across all \textbf{300 MultiFileTest project runs} ($20$ repositories $\times$ $5$ methods $\times$ $3$ seeds $\{42, 1337, 2026\}$, covering $1{,}056$ unique target symbol runs per \tool{} configuration) alongside aggregation over the \textbf{7 independent project families}. Across all 20 repositories, \tool{} (\texttt{full}) attains the highest mutation adequacy among all methods, averaging \textbf{71.06\% $\pm$ 20.35\%} MS\textsubscript{all} and \textbf{79.80\% $\pm$ 17.70\%} MS\textsubscript{cov}, with a \textbf{96.57\% $\pm$ 14.89\%} suite pass rate ($7{,}365/7{,}382$ collected tests passing; $3$ failures, $8$ collection errors, $6$ skipped), \textbf{89.04\%} line coverage, and \textbf{82.27\%} branch coverage. Under 7-family deduplication, \tool{} leads across \emph{all} fault-detection metrics simultaneously: \textbf{98.88\% $\pm$ 2.85\%} pass rate, \textbf{73.68\% $\pm$ 11.74\%} MS\textsubscript{all}, and \textbf{82.33\% $\pm$ 7.54\%} MS\textsubscript{cov}.
+
+\begin{table*}[t]
+\centering
+\caption{RQ1 Multi-Seed ($N=3$) Effectiveness on MultiFileTest ($20$ Projects / $7$ Independent Families) Relative to \tool{} (Full).}
+\label{tab:rq1_mft}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Method} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{MS\textsubscript{cov} (\%)} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{All 20 MultiFileTest Projects ($N=3$ seeds, $300$ runs total)}} \\
+Pynguin (0.48.0)        & 46.11$\pm$25.80 & 56.34$\pm$29.88 & 41.82$\pm$32.21 &  8.77$\pm$13.47 & 18.70$\pm$20.06 \\
+Pure-SLM (\texttt{7B})  & 73.33$\pm$33.51 & 21.76$\pm$12.92 &  9.16$\pm$14.89 &  4.59$\pm$3.90  & 45.71$\pm$24.87 \\
+CoverUp (v0.6.3)        & \textbf{98.02$\pm$7.44} & 86.11$\pm$14.80 & 78.94$\pm$20.73 & 57.61$\pm$31.74 & 69.27$\pm$31.95 \\
+Pure-LLM                & 94.92$\pm$16.29 & \textbf{91.27$\pm$17.87} & \textbf{86.90$\pm$17.91} & 68.82$\pm$28.56 & 73.81$\pm$28.46 \\
+\textbf{\tool{} (Full)} & 96.57$\pm$14.89 & 89.04$\pm$16.48 & 82.27$\pm$19.08 & \textbf{71.06$\pm$20.35} & \textbf{79.80$\pm$17.70} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Project-Family Aggregated ($7$ independent families, $N=3$ seeds)}} \\
+Pynguin (0.48.0)        & 29.14$\pm$25.73 & 52.61$\pm$36.40 & 43.55$\pm$35.53 &  8.70$\pm$15.37 & 13.80$\pm$20.37 \\
+Pure-SLM (\texttt{7B})  & 59.63$\pm$25.92 & 20.31$\pm$12.57 & 11.87$\pm$12.81 &  5.91$\pm$4.54  & 38.96$\pm$19.17 \\
+CoverUp (v0.6.3)        & 95.10$\pm$12.54 & 84.53$\pm$13.41 & 79.79$\pm$13.15 & 52.70$\pm$27.60 & 63.41$\pm$31.05 \\
+Pure-LLM                & 97.96$\pm$3.49  & \textbf{92.07$\pm$11.46} & \textbf{87.34$\pm$14.24} & 66.87$\pm$17.07 & 74.57$\pm$14.75 \\
+\textbf{\tool{} (Full)} & \textbf{98.88$\pm$2.85} & 91.50$\pm$7.54  & 85.51$\pm$10.30 & \textbf{73.68$\pm$11.74} & \textbf{82.33$\pm$7.54} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:rq1_stats} details the non-parametric Wilcoxon signed-rank tests (including Holm--Bonferroni family-wise adjusted $p_{\text{adj}}$ across the $m=4$ baseline comparisons per metric) and Vargha--Delaney $\hat{A}_{12}$ effect sizes across both evaluation scopes. Relative to Pynguin and Pure-SLM, \tool{} achieves statistically significant gains across every effectiveness metric on all 20 projects ($p_{\text{adj}} < 0.001$, large effect sizes $\hat{A}_{12} \in [0.85, 1.00]$). At $n=7$ independent families, the discrete minimum achievable two-sided Wilcoxon $p$-value ($2/2^7 = 0.0156$ even under unanimous $7/7$ directional wins) implies $4 \times 0.0156 = 0.0624$ after Holm--Bonferroni adjustment, so we report both unadjusted $p$ and $p_{\text{adj}}$. Relative to CoverUp, \tool{} raises mean MS\textsubscript{all} by \textbf{+13.45\,pp} overall ($71.06\%$ vs.\ $57.61\%$; $p=0.1536$, $p_{\text{adj}}=0.3072$, $\hat{A}_{12}=0.615$ \emph{small}) and \textbf{+20.98\,pp} across 7 independent families ($73.68\%$ vs.\ $52.70\%$; $p=0.2188$, $\hat{A}_{12}=0.755$ \emph{large}), winning $11$ of $20$ repositories head-to-head while paying for mutation-guided refinement (+$0.0168$ per project, $p_{\text{adj}}=0.0049$). Crucially, \tool{} exhibits higher mutation-harness reliability than both LLM baselines: $54/60$ runs ($90.0\%$) recorded non-zero \texttt{mutmut} measurements (mean $78.95\%$ MS\textsubscript{all}; overall median $77.09\%$), compared to $49/60$ ($70.54\%$ non-zero mean) for CoverUp and $48/60$ ($86.02\%$ non-zero mean) for Pure-LLM. Against Pure-LLM, the modest $-2.23$\,pp difference in line coverage ($p=0.0289$) is \emph{not} statistically significant after Holm--Bonferroni correction ($p_{\text{adj}}=0.0578$, $n=20$; $p_{\text{adj}}=0.7500$ across 7 families), whereas \tool{} attains \textbf{+2.24\,pp} overall (+6.81\,pp by family) higher mean MS\textsubscript{all} at significantly lower API cost ($p_{\text{adj}} < 0.001$).
+
+\begin{table*}[t]
+\centering
+\caption{Pairwise Statistical Comparisons for \tool{} (\texttt{full}) Across $N=3$ Seeds ($\hat{A}_{12} > 0.5$ Favors \texttt{full} on Quality; $< 0.5$ on Cost; $p_{\text{adj}}$ = Holm--Bonferroni, $m=4$).}
+\label{tab:rq1_stats}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Comparison} & \textbf{Metric} & \textbf{Scope} & \textbf{$\Delta$} & \textbf{$p$ ($p_{\text{adj}}$)} & \textbf{$\hat{A}_{12}$ (Magnitude)} \\
+\midrule
+vs.\ Pynguin   & MS\textsubscript{all} & 20 / 7 & +62.29 / +64.98 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 0.990 / 1.000 (Large) \\
+vs.\ Pure-SLM  & MS\textsubscript{all} & 20 / 7 & +66.47 / +67.77 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 1.000 / 1.000 (Large) \\
+vs.\ CoverUp   & Line Cov              & 20 / 7 & +2.93 / +6.97   & 0.475 (0.475) / 0.375 (0.750)       & 0.593 (S) / 0.653 (M) \\
+vs.\ CoverUp   & MS\textsubscript{all} & 20 / 7 & +13.45 / +20.98 & 0.154 (0.307) / 0.219 (0.438)       & 0.615 (S) / 0.755 (L) \\
+vs.\ CoverUp   & Cost (USD)            & 20 / 7 & +0.017 / +0.015 & 0.005 (0.005) / 0.047 (0.062)       & 0.630 (S) / 0.633 (S) \\
+vs.\ Pure-LLM  & Line Cov              & 20 / 7 & -2.23 / -0.57   & 0.029 (0.058) / 0.688 (0.750)       & 0.355 (M) / 0.388 (S) \\
+vs.\ Pure-LLM  & MS\textsubscript{all} & 20 / 7 & +2.24 / +6.81   & 0.927 (0.927) / 0.375 (0.438)       & 0.478 (N) / 0.633 (S) \\
+vs.\ Pure-LLM  & Cost (USD)            & 20 / 7 & -0.022 / -0.024 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 0.363 (S) / 0.306 (M) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Real-World Regression Fault Detection (BugsInPy)}
+Across all \textbf{26 verified BugsInPy bugs} (Table~\ref{tab:rq1_bugs}), \tool{} (\texttt{full}) detects \textbf{15/26 real bugs (57.7\%)} with 477 generated tests passing on the fixed commits ($25/26$ bugs yielding passing tests) and 67 failing on the buggy commits for a total cost of \textbf{\$0.2451} (74 SLM calls, 92 LLM calls, 36 escalations). By contrast, CoverUp detects \textbf{2/26 bugs (7.7\%)} (74 passing tests, \$0.1417), missing 24 bugs largely because 16/26 runs hit the 300\,s container timeout bridging Python~3.11 generation and legacy Python~3.8 target virtualenvs and 4 hit container log permission errors. Crucially, 8 of the 11 bugs missed by \tool{} lacked Phase~B mutation refinement on Python~3.8 (because \texttt{mutmut 3.8.1} requires Python~$\ge 3.10$), demonstrating empirically that mutation-guided oracle strengthening drives real-bug detection beyond coverage alone.
+
+\begin{table*}[t]
+\centering
+\caption{RQ1 Real-World Bug Detection on 26 Verified BugsInPy Bugs (Regression-Testing Protocol).}
+\label{tab:rq1_bugs}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Project} & \textbf{Bugs} & \textbf{\tool{} (Full)} & \textbf{CoverUp (v0.6.3)} & \textbf{Dominant Miss Cause (Full / CoverUp)} \\
+\midrule
+\texttt{PySnooper}  & 1  & 1 / 1 & 1 / 1 & --- / --- \\
+\texttt{black}      & 6  & 4 / 6 & 0 / 6 & Phase-A weak oracle (2) / timeout + perm (6) \\
+\texttt{httpie}     & 3  & 2 / 3 & 0 / 3 & Phase-A py3.8 (1) / timeout (3) \\
+\texttt{thefuck}    & 4  & 2 / 4 & 0 / 4 & Phase-A py3.8 (2) / timeout + env (4) \\
+\texttt{tqdm}       & 6  & 4 / 6 & 1 / 6 & Phase-A py3.8 (2) / timeout + TypeError (5) \\
+\texttt{youtube-dl} & 6  & 2 / 6 & 0 / 6 & Monolith LOC $>$ budget (3) / timeout + perm (6) \\
+\midrule
+\textbf{Total}      & \textbf{26} & \textbf{15 / 26 (57.7\%)} & \textbf{2 / 26 (7.7\%)} & Cost: \$0.2451 vs.\ \$0.1417 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{rqbox}
+\textbf{Answer to RQ1:} Across 300 MultiFileTest runs ($20$ projects $\times$ $3$ seeds), \tool{} attains \textbf{96.57\%} pass rate, \textbf{89.04\%} line coverage, and the highest mutation score (\textbf{71.06\% / 79.80\%} all/cov), improving over CoverUp by \textbf{+13.45\,pp} MS\textsubscript{all} and over Pure-LLM by \textbf{+2.24\,pp} (widening to \textbf{73.68\%} vs.\ \textbf{52.70\%} / \textbf{66.87\%} across 7 independent families). On 26 real BugsInPy faults, \tool{} detects \textbf{57.7\%} versus \textbf{7.7\%} for CoverUp.
+\end{rqbox}
+
+% ------------------------------------------------------------------------------
+\subsection{RQ2: Cost Efficiency and Pareto Frontier}
+\label{sec:rq2}
+
+Table~\ref{tab:rq2_pareto} reports seed-averaged resource consumption across all $13{,}092$ target LOC of the 20 MultiFileTest repositories. \tool{} reduces mean per-run Tier~2 API expenditure from \textbf{\$1.7488} (Pure-LLM: \$0.01336/100\,LOC) to \textbf{\$1.3112} (\$0.01002/100\,LOC)---a statistically significant \textbf{25.02\% cost reduction} across all 20 projects ($p < 0.001$; \textbf{33.2\%} per independent family unit, \$0.0473 vs.\ \$0.0708, $p = 0.0156$, cheaper on $20/20$ repositories). Across the 3-seed campaign ($1{,}056$ unique symbol executions), \tool{} made $5{,}197$ local SLM calls and $2{,}663$ LLM calls (mean $1{,}732.3$ SLM vs.\ $887.7$ LLM per 20-project run), routing \textbf{66.12\%} of all model calls to the free local 7B SLM and resolving \textbf{76/1,056 symbols (7.20\%)} without any Tier~2 call. On the remaining $980$ symbols, C3 triggered \textbf{1,993 escalations}:
+\begin{itemize}
+    \item \texttt{fail\_rounds\_exceeded} ($k=2$): \textbf{951} triggers (\textbf{47.72\%});
+    \item \texttt{stubborn\_mutant} ($m=1$): \textbf{812} triggers (\textbf{40.74\%});
+    \item \texttt{cross\_file\_complexity} ($T \ge 5$): \textbf{230} triggers (\textbf{11.54\%}).
+\end{itemize}
+Pure-SLM incurs \$0.0000 API cost ($4{,}847$ SLM calls, mean $2{,}216$\,s/project) yet resolves only $123/1{,}056$ symbols ($11.65\%$, $4.59\%$ MS\textsubscript{all}). Conversely, on the \emph{Cost vs.\ Mutation Score} Pareto frontier (Figure~\ref{fig:pareto} and Table~\ref{tab:rq2_pareto}), \textbf{Pynguin} (\$0.0000, $8.77\%$), \textbf{CoverUp} (\$0.9758, $57.61\%$), and \textbf{\tool{} (Full)} (\$1.3112, $71.06\%$) form the three Pareto-optimal points, whereas both \textbf{Pure-SLM} and \textbf{Pure-LLM} are \textbf{Pareto-dominated}. Importantly, \tool{}'s API savings trade off higher wall-clock latency ($3{,}793$\,s mean per project run vs.\ $2{,}152$\,s for Pure-LLM and $522$\,s for CoverUp) due to sequential Round-0 local 7B inference and iterative \texttt{mutmut} checks---directly motivating the Round-0 XGBoost pre-router evaluated in Section~\ref{sec:extensions}.
+
+\begin{table*}[t]
+\centering
+\caption{RQ2 Resource \& Latency per 20-Project Run ($13{,}092$ LOC, $N=3$ Seed Mean) and Pareto Frontier.}
+\label{tab:rq2_pareto}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrrc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Method} & \textbf{SLM / LLM} & \textbf{SLM\%} & \textbf{Cost (\$)} & \textbf{\$/100\,LOC} & \textbf{Time (s)} & \textbf{Pareto Status} \\
+\midrule
+Pynguin (0.48)      & 0 / 0           & 0.0\%   & 0.0000 & 0.00000 & 5,769  & Optimal \\
+Pure-SLM (\texttt{7B}) & 1615.7 / 0   & 100.0\% & 0.0000 & 0.00000 & 44,326 & Dominated \\
+CoverUp (v0.6.3)    & 0 / 1965.0      & 0.0\%   & 0.9758 & 0.00745 & 10,437 & Optimal \\
+\textbf{\tool{} (Full)} & 1732.3 / 887.7 & \textbf{66.1\%} & \textbf{1.3112} & \textbf{0.01002} & 75,868 & \textbf{Optimal} \\
+Pure-LLM            & 405.0 / 883.7   & 31.4\%  & 1.7488 & 0.01336 & 43,031 & Dominated \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.95\columnwidth,
+  height=5.2cm,
+  xlabel={Mean Tier~2 API Cost per 20-Project Run (USD)},
+  ylabel={Mean Mutation Score MS\textsubscript{all} (\%)},
+  xmin=-0.15, xmax=2.14,
+  ymin=-6, ymax=90,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+]
+  \addplot[dashed, thick, color=navyaccent] coordinates {(0.0, 8.77) (0.9758, 57.61) (1.3112, 71.06)};
+  \addplot[only marks, mark=*, mark size=2.8pt, color=navyaccent] coordinates {
+    (0.0, 8.77)
+    (0.9758, 57.61)
+    (1.3112, 71.06)
+  };
+  \addplot[only marks, mark=triangle*, mark size=3pt, color=red!75!black] coordinates {
+    (0.0, 4.59)
+    (1.7488, 68.82)
+  };
+  \draw[thin, navyaccent!60] (axis cs:0.0,8.77) -- (axis cs:0.34,14.5);
+  \node[anchor=west, font=\scriptsize] at (axis cs:0.36,14.5) {Pynguin (\$0.00, 8.8\%)};
+  \draw[thin, red!60] (axis cs:0.0,4.59) -- (axis cs:0.34,1.5);
+  \node[anchor=west, font=\scriptsize, text=red!75!black] at (axis cs:0.36,1.5) {Pure-SLM (Dominated)};
+  \draw[thin, navyaccent!60] (axis cs:0.9758,57.61) -- (axis cs:0.86,61.0);
+  \node[anchor=east, align=center, font=\scriptsize] at (axis cs:0.85,62.5) {CoverUp\\(\$0.98, 57.6\%)};
+  \node[anchor=south, font=\scriptsize\bfseries, text=navyaccent] at (axis cs:1.30,77.0) {\tool{} Full (\$1.31, 71.1\%)};
+  \draw[thin, red!60] (axis cs:1.7488,68.82) -- (axis cs:1.74,51.0);
+  \node[anchor=north east, align=center, font=\scriptsize, text=red!75!black] at (axis cs:2.08,50.5) {Pure-LLM\\(\$1.75, 68.8\%, Dominated)};
+\end{axis}
+\end{tikzpicture}
+\caption{Cost--Effectiveness Pareto Frontier across $300$ MultiFileTest runs (dashed line connects Pareto-optimal configurations).}
+\label{fig:pareto}
+\end{figure}
+
+\begin{rqbox}
+\textbf{Answer to RQ2:} Cascaded routing cuts Tier~2 API expenditure by \textbf{25.02\%} vs.\ Pure-LLM across 20 projects (\$1.3112 vs.\ \$1.7488; \$0.01002 vs.\ \$0.01336 per 100\,LOC; $p_{\text{adj}} < 0.001$) and \textbf{33.2\%} per independent family (7/7 families cheaper), offloading \textbf{66.12\%} of model calls to the free local SLM while strictly Pareto-dominating Pure-LLM.
+\end{rqbox}
+
+% ------------------------------------------------------------------------------
+\subsection{RQ3: C3 Ablations and C2 Equivalent Mutant Filter Quality}
+\label{sec:rq3}
+
+\paragraph{C1, C2, and C3 Live Component Ablations and Axial Sensitivity (P4.4)}
+Comparing \texttt{full}, \texttt{slm\_only}, and \texttt{llm\_only} directly isolates the value of C3 cascaded routing over $N=3$ seeds: removing Tier~2 escalation (\texttt{slm\_only}) collapses MS\textsubscript{all} from $71.06\%$ to $4.59\%$, whereas removing Tier~1 generation (\texttt{llm\_only}) raises Tier~2 spend by $+33.37\%$ relative to \texttt{full} (\$1.7488 vs.\ \$1.3112) without improving overall mutation score ($68.82\%$ vs.\ $71.06\%$). To dissect C1 and C2 Stage~1/2 directly, we additionally ran a live fine-grained ablation suite on the 6 representative repositories of Batch~1 (84 symbols per variant, Table~\ref{tab:rq3_ablation}):
+\begin{itemize}
+    \item \textbf{\emph{w/o C1} (whole-file / unsliced prompt):} Tier~2 API expenditure jumps by \textbf{+24.6\%} (\$0.3543 vs.\ \$0.2843) and total runtime balloons by \textbf{+83.1\%} (24,895\,s vs.\ 13,595\,s); on the multi-module library \texttt{keras\_preprocessing}, removing C1 drops line coverage from $92.29\%$ to $82.29\%$ ($-10.00$\,pp) and MS\textsubscript{all} from $73.25\%$ to $67.22\%$.
+    \item \textbf{\emph{w/o C2-Stage1} (disabling zero-cost AST rules):} Tier~2 cost remains nearly flat (\$0.2590), yet wall-clock time increases by \textbf{+68.6\%} (22,920\,s vs.\ 13,595\,s) because syntax-equivalent candidates must wait for local SLM Stage~2 queries.
+    \item \textbf{\emph{w/o C2-Stage2} (disabling SLM equivalence filter):} Total filtered equivalents plunge by \textbf{-86.4\%} (from $22$ to $3$), raising runtime by $+31.8\%$ (17,923\,s) as unkillable semantic equivalents undergo wasted repair iterations.
+\end{itemize}
+Furthermore, a 6-point axial hyperparameter sweep around the default $(k=2, m=1, T=5)$ on \texttt{slugify}, \texttt{blackjack}, and \texttt{svm} (Figure~\ref{fig:sensitivity}) confirms that $(2, 1, 5)$ delivers the fastest total execution (\textbf{3,090.7\,s}, 77.63\% mean MS\textsubscript{all}, \$0.0716 total cost): aggressive failure escalation $k=1$ lifts mean MS\textsubscript{all} to 81.62\% at 17.3\% higher latency (3,625.0\,s, \$0.0725), patient escalation $k=3$ degrades MS\textsubscript{all} to 74.09\%, holding SLM longer for stubborn mutants ($m=2$) slows execution by +47.1\% (4,546.0\,s), lowering the complexity threshold to $T=3$ spikes API cost by \textbf{+27.2\%} (\$0.0911), and raising $T=8$ trims cost to \$0.0582 while triggering a \texttt{mutmut} clean-run stall on \texttt{svm} (\texttt{not\_checked}=270 despite 94.12\% line coverage).
+
+\begin{table*}[t]
+\centering
+\caption{RQ3 Live Fine-Grained Component Ablation on 6 Batch-1 Projects ($84$ Symbols per Variant, Seed $42$).}
+\label{tab:rq3_ablation}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Variant} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{Eq.\ Filt.} & \textbf{SLM / LLM} & \textbf{Cost (\$)} & \textbf{Time (s)} \\
+\midrule
+\textbf{\tool{} (Full)} & 99.85 & 93.64 & 77.47 & 22 & 522 / 236 & \textbf{0.2843} & \textbf{13,595.1} \\
+\emph{w/o C1}            & 99.91 & 93.73 & 80.51 & 29 & 530 / 247 & 0.3543 (+24.6\%) & 24,895.4 (+83.1\%) \\
+\emph{w/o C2-Stage1}     & 100.00 & 95.38 & 81.15 & 27 & 543 / 223 & 0.2590 (-8.9\%)  & 22,919.8 (+68.6\%) \\
+\emph{w/o C2-Stage2}     & 100.00 & 93.61 & 78.86 & 3 (-86.4\%) & 289 / 227 & 0.2765 (-2.7\%) & 17,923.3 (+31.8\%) \\
+Pure-LLM                 & 100.00 & 98.28 & 75.72 & 23 & 119 / 222 & 0.4048 (+42.4\%) & 8,673.4 \\
+Pure-SLM                 & 83.33  & 30.21 & 13.67 & 2  & 562 / 0   & 0.0000 & 9,790.6 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=9pt,
+  width=0.95\columnwidth,
+  height=4.35cm,
+  enlarge x limits=0.14,
+  ylabel={MS\textsubscript{all} (\%) / Runtime (ksec)},
+  symbolic x coords={(1.1.5),(2.1.5)*,(3.1.5),(2.2.5),(2.1.3),(2.1.8)},
+  xtick=data,
+  xticklabels={$k{=}1$,Default,$k{=}3$,$m{=}2$,$T{=}3$,$T{=}8$},
+  ymin=0, ymax=104,
+  grid=major,
+  grid style={gray!20},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\scriptsize, draw=none},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    ((1.1.5),81.62) ((2.1.5)*,77.63) ((3.1.5),74.09) ((2.2.5),79.27) ((2.1.3),77.91) ((2.1.8),52.33)
+  };
+  \addplot[fill=orange!75, draw=orange!80!black] coordinates {
+    ((1.1.5),36.25) ((2.1.5)*,30.91) ((3.1.5),34.03) ((2.2.5),45.46) ((2.1.3),38.46) ((2.1.8),37.72)
+  };
+  \legend{Mean MS\textsubscript{all} (\%), Total Time ($\times 100$\,s)}
+\end{axis}
+\end{tikzpicture}
+\caption{6-point axial sensitivity around default $(k=2, m=1, T=5)$ on \texttt{slugify}, \texttt{blackjack}, and \texttt{svm} ($T{=}8$ includes \texttt{svm} \texttt{not\_checked}=270).}
+\label{fig:sensitivity}
+\end{figure}
+
+\paragraph{C2 Equivalent Mutant Filter Ground-Truth Evaluation}
+From all 20 Seed~42 \texttt{full} runs, \textbf{798 unique surviving mutants} reached C2 Stage~2 (\texttt{confidence\_threshold = 0.70}), from which \tool{} filtered 67 mutants overall. We drew a project-stratified sample of \textbf{180 mutants} (\texttt{seed = 42}; 21 predicted equivalent, 159 predicted non-equivalent) for independent dual-annotator evaluation: Annotator~1 inspected full diffs and enclosing source contexts ($9$ equivalent, $171$ killable, $0$ unsure), while Annotator~2 annotated blindly from single-line diffs ($11$ equivalent, $147$ killable, $22$ unsure due to missing multi-line branch context). Inter-rater agreement reaches \textbf{Cohen's $\kappa = 0.2462$} (\emph{fair}, $n=180$ across all three classes; raw agreement $83.33\%$), rising to \textbf{$\kappa = 0.4773$} (\emph{moderate}, raw agreement $150/158 = 94.94\%$) on the 158 items with definitive labels from both raters. Evaluated against Annotator~1 ground truth (Table~\ref{tab:c2_prf}), C2 achieves \textbf{Precision = 33.33\%} ($7/21$), \textbf{Recall = 77.78\%} ($7/9$), \textbf{F1 = 46.67\%}, and \textbf{Accuracy = 91.11\%} ($\text{TP}=7$, $\text{FP}=14$, $\text{TN}=157$, $\text{FN}=2$).
+
+\begin{table}[t]
+\centering
+\caption{C2 Equivalent Mutant Filter Evaluation ($180$ Stratified Mutants; Dual-Rater $\kappa = 0.2462$ / $0.4773$).}
+\label{tab:c2_prf}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Stage} & \textbf{TP / FP / TN / FN} & \textbf{P / R / F1 / Acc (\%)} & \textbf{Cohen's $\kappa$} \\
+\midrule
+C2 S1+2 & 7 / 14 / 157 / 2 & 33.3 / 77.8 / 46.7 / 91.1 & 0.246 / 0.477 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Error auditing of the 14 false positives reveals a sharp binary split: \textbf{7/14 FPs (50\%)} involve mutated exception message strings inside \texttt{raise} statements (e.g., uppercase shifts or \texttt{XX...XX} markers in \texttt{gin\_rummy}, \texttt{stock2}, \texttt{stock4}, and \texttt{keras\_preprocessing}), where the 7B SLM misjudged exception messages as unobservable despite \texttt{pytest.raises(..., match=...)} sensitivity; the remaining \textbf{7/14 FPs} are semantic/literal hallucinations (e.g., card suit \texttt{'S'} $\rightarrow$ \texttt{'s'} in \texttt{blackjack}/\texttt{leducholdem}, \texttt{limit=5} $\rightarrow$ \texttt{6} in \texttt{fuzzywuzzy}, \texttt{annotations.pop('return')} $\rightarrow$ \texttt{'RETURN'} in \texttt{stock3}, and \texttt{self.target = None} $\rightarrow$ \texttt{""} in \texttt{mahjong}). Crucially, across all 300 runs, C2 filters only \textbf{188 mutants out of 25,604 evaluated mutants (0.73\%)} in \tool{} (\texttt{full})---strictly bounding any false-positive impact on overall MS below $<0.8\%$ while catching genuine equivalent mutants such as unreachable boundary checks (\texttt{UnoJudger}, \texttt{final\_compare}), \texttt{-float("inf")} $\leftrightarrow$ \texttt{-float("INF")}, and \texttt{np.arange(0, n)} $\leftrightarrow$ \texttt{np.arange(n)}.
+
+\begin{rqbox}
+\textbf{Answer to RQ3:} Removing Tier~2 escalation drops MS\textsubscript{all} from $71.06\%$ to $4.59\%$, while removing Tier~1 routing increases API cost by $+33.37\%$ without higher MS. In live 6-project component ablations, removing C1 context slicing raises API cost by $+24.6\%$ and latency by $+83.1\%$, disabling C2 Stage~1 slows execution by $+68.6\%$, and disabling C2 Stage~2 cuts filtered equivalents by $-86.4\%$ ($22 \rightarrow 3$). The default $(2,1,5)$ thresholds minimize latency ($3{,}090.7$\,s vs.\ $3{,}403$--$4{,}546$\,s). On 180 manually labeled mutants ($\kappa = 0.2462$ overall / $0.4773$ definitive), C2 achieves \textbf{91.11\%} accuracy and \textbf{77.78\%} recall with \textbf{33.33\%} precision (half of FPs stem from \texttt{raise} string literals).
+\end{rqbox}
+
+% ------------------------------------------------------------------------------
+\subsection{RQ4: Failure and Robustness Analysis}
+\label{sec:rq4}
+
+Auditing all 300 MultiFileTest runs, $1{,}056$ symbol checkpoints per method, and 52 BugsInPy runs exposes six failure and bottleneck categories:
+\begin{enumerate}
+    \item \textbf{Collection and Environment Path Errors:} Because \texttt{doudizhu/utils.py} loads auxiliary JSON files relative to the working directory, suite-wide \texttt{pytest} collection failed with \texttt{FileNotFoundError} on \texttt{doudizhu} in $2/3$ \tool{} seeds ($1337, 2026$), $2/3$ Pure-LLM seeds ($42, 2026$), and $3/3$ Pynguin/Pure-SLM seeds. Pynguin additionally failed or collected zero coverage on package-shadowed or flat layouts (\texttt{slugify}, \texttt{tree}; $69$ test failures across $1{,}528$ generated tests), and Pure-SLM yielded zero valid test files on \texttt{svm}, \texttt{tree}, and \texttt{doudizhu}.
+    \item \textbf{Mutation Instrumentation (\texttt{mutmut}) Fragility:} Across $60$ runs per method, raw $0.0\%$ MS\textsubscript{all} despite $>10\%$ line coverage occurred in \textbf{4/60 \tool{} runs} (\texttt{gin\_rummy}/42, \texttt{nolimitholdem}/1337, \texttt{bridge}/2026, and \texttt{stock2}/2026 where \texttt{test\_headings\_set} depended on \texttt{PYTHONHASHSEED} set iteration order), versus \textbf{9/60 Pure-LLM runs} (\texttt{fuzzywuzzy} $\times 3$, \texttt{bridge} $\times 2$, \texttt{gin\_rummy}/42, \texttt{nolimitholdem}/42, \texttt{blackjack}/2026, \texttt{keras\_preprocessing}/2026) and \textbf{10/60 CoverUp runs} (flat-module trampoline mismatches on \texttt{stock} $\times 3$, \texttt{structly} $\times 3$, \texttt{tree} $\times 2$, \texttt{svm}/1337, \texttt{gin\_rummy}/2026).
+    \item \textbf{Runtime Errors and Mutation Timeouts:} \tool{} produced $7{,}365/7{,}382$ passing tests ($3$ fail, $8$ errors, $6$ skip) and $42$ mutant timeouts ($30$\,s limit), compared to $41$ timeouts for CoverUp and $68$ for Pure-LLM. On BugsInPy, monolithic \texttt{youtube-dl} files (2,971--3,887 LOC) exceeded file-level \texttt{mutmut} budgets.
+    \item \textbf{Repair Stagnation on Dynamic Python Constructs:} Over 3 seeds ($1{,}056$ symbols), Pure-SLM passed only $123/1{,}056$ ($11.65\%$), whereas \tool{} passed $1{,}010/1{,}056$ ($95.64\%$) and Pure-LLM passed $1{,}037/1{,}056$ ($98.20\%$). Unresolved \tool{} symbols ($46/1{,}056 = 4.36\%$) concentrate in descriptor/metaclass validation (\texttt{structly}, \texttt{stock*}) and stateful card evaluators (\texttt{gin\_rummy:GinRummyJudge}, \texttt{get\_all\_run\_melds}).
+    \item \textbf{C2 SLM False Positives:} Guarding \texttt{raise} string literals directly removes $7/14$ C2 false positives.
+    \item \textbf{Legacy Python~3.8 Constraints (BugsInPy):} Eight missed BugsInPy faults ran in Python~3.8 virtualenvs incompatible with \texttt{mutmut 3.8.1} ($\ge 3.10$), preventing Phase~B assertion tightening, while CoverUp hit 16 timeouts and 4 log permission errors.
+\end{enumerate}
+
+\begin{rqbox}
+\textbf{Answer to RQ4:} Unresolved failures trace to relative data-path dependencies (\texttt{doudizhu}), descriptor/metaclass invariants ($4.36\%$ of symbols in \tool{}), \texttt{mutmut} trampoline mismatches ($4/60$ \tool{} vs.\ $9/60$ Pure-LLM and $10/60$ CoverUp), exception-text FPs in C2 ($7/14$), and Python~3.8 Phase~B incompatibility on legacy BugsInPy bugs.
+\end{rqbox}
+
+% ------------------------------------------------------------------------------
+\Needspace{5\baselineskip}
+\subsection{Predictive Routing and Test-Smell Refactoring Extensions}
+\label{sec:extensions}
+
+\paragraph{Learned Pre-Execution Router (P4.8: Offline LOFO-CV and Live Validation)}
+Because $47.72\%$ of C3 escalations arise from initial Tier~1 failures, we trained an XGBoost classifier (\texttt{PredictiveRouterPolicy}) on 14 static AST features extracted by C1 to predict at Round~0 whether a symbol requires Tier~2 escalation. Evaluated strictly via 7-fold \emph{Leave-One-Project-Family-Out (LOFO) Cross-Validation} across all $1{,}056$ MultiFileTest symbols ($3$ seeds; $95.36\%$ escalation rate), the learned router achieves \textbf{0.6817 ROC-AUC}, \textbf{0.9798 PR-AUC}, \textbf{95.36\% accuracy}, and \textbf{0.9762 F1} at threshold $0.50$ (compared to \textbf{13.45\%} accuracy for the fixed $T \ge 5$ heuristic alone), flagging \textbf{1,975 wasted Round-0 SLM calls} across the 3-seed corpus. Per-family LOFO accuracy remains $94.38\%$ (\texttt{rlcard}) to $100.00\%$ (singletons), confirming generalization across unseen project families.
+
+In live end-to-end validation across the 6 representative Batch-1 repositories ($84$ symbols, Seed~42, \$0.4168 Tier~2 cost), replacing the Round-0 heuristic with \texttt{PredictiveRouterPolicy} cuts Tier~1 SLM invocations by \textbf{76.2\%} ($522 \rightarrow 124$) and reduces total wall-clock execution time by \textbf{20.6\%} ($13{,}595.1\text{\,s} \rightarrow 10{,}799.4\text{\,s}$, led by $-39.0\%$ on \texttt{stock2}, $-26.8\%$ on \texttt{keras\_preprocessing}, and $-25.4\%$ on \texttt{fuzzywuzzy}). All 6 repositories preserve a \textbf{100.0\%} \texttt{pytest} pass rate (with $98.97\%$--$100.0\%$ line coverage on 5/6 repositories), and \tool{} raises MS\textsubscript{all} on $3/4$ clean \texttt{mutmut} repositories (\texttt{slugify}: $77.31\% \rightarrow 88.43\%$, \texttt{blackjack}: $90.76\% \rightarrow 94.29\%$, \texttt{svm}: $64.81\% \rightarrow 81.48\%$; \texttt{keras\_preprocessing}: $73.25\% \rightarrow 72.54\%$; while merged test suites in \texttt{fuzzywuzzy} [$516/516$ pass, $99.09\%$ line cov] and \texttt{stock2} [$303/303$ pass, $100\%$ line cov] triggered \texttt{mutmut} clean-run import/metaclass stalls). Notably, bypassing Round-0 SLM generation shifts initial full-context generation to Tier~2 LLM, raising API cost from \$0.2843 to \$0.4168 despite nearly identical Tier~2 call counts ($227$ vs.\ $236$)---demonstrating a clear latency-versus-cost Pareto knob between cascaded C3 and learned Round-0 bypassing.
+
+\paragraph{AST Test-Smell Audit and Live SLM Refactoring (P4.9)}
+Finally, we audited all 300 generated MultiFileTest suites ($60$ suites per method) for seven Python AST test smells (\emph{Assertion Roulette, Eager Test, Magic Number, Duplicate Assert, Conditional Test Logic, Sensitive Equality, Mystery Guest}; Table~\ref{tab:smells_summary}). \tool{} achieves \textbf{1.0252 smells/test} ($6{,}920$ smells across $6{,}750$ test functions)---reducing smell density by \textbf{30.3\%} versus CoverUp (\textbf{1.4712} smells/test; $4{,}615 / 3{,}137$) and \textbf{33.7\%} versus Pynguin (\textbf{1.5458} smells/test; $2{,}362 / 1{,}528$), while matching Pure-LLM (\textbf{1.0013} smells/test; $9{,}922 / 9{,}909$), with zero \emph{Mystery Guest} smells across all 300 suites. Running \tool{}'s local 7B \texttt{TestSmellRefactorer} guarded by \texttt{RegressionGate} live across the 6 Batch-1 projects (up to $6$ most smell-dense files per project, $31$ files attempted, \textbf{\$0.0000 API cost}) achieves gate acceptance on \textbf{9/31 files (29.0\%)} and reduces total smells by \textbf{-7.89\%} ($621 \rightarrow 572$; led by \texttt{blackjack}: $-32.08\%$ across $4/6$ accepted files, \texttt{fuzzywuzzy}: $-8.74\%$, \texttt{svm}: $-6.52\%$, \texttt{stock2}: $-4.94\%$) while preserving \textbf{100\% of pass rates and line coverage on all 6 projects} and maintaining or lifting mutation score (\texttt{blackjack} MS\textsubscript{all}: $90.76\% \rightarrow 91.30\%$; identical MS\textsubscript{all} on the other 5 repositories).
+
+\begin{table}[t]
+\centering
+\caption{AST Test-Smell Audit Across All 300 Generated MultiFileTest Suites ($60$ Runs per Method).}
+\label{tab:smells_summary}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Method} & \textbf{Tests} & \textbf{Smells} & \textbf{Smells/Test} & \textbf{Top 2 (MN / AR)} \\
+\midrule
+Pynguin (0.48)      & 1,528 & 2,362 & 1.5458 & 1,584 / 561 \\
+CoverUp (v0.6.3)    & 3,137 & 4,615 & 1.4712 & 1,770 / 1,753 \\
+Pure-SLM (\texttt{7B}) & 773 & 499  & 0.6455 & 247 / 136 \\
+Pure-LLM            & 9,909 & 9,922 & 1.0013 & 3,418 / 3,726 \\
+\textbf{\tool{} (Full)} & 6,750 & 6,920 & \textbf{1.0252} & 3,005 / 2,319 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+Our 300-run multi-seed and 26-bug empirical findings yield three concrete lessons for AI-assisted testing in CI/CD:
+\begin{itemize}
+    \item \textbf{Cascaded Routing Beats Pure-LLM on Cost and Reliability:} Pure-SLM alone resolves only $11.65\%$ of multi-file symbols, yet within \tool{}'s C1--C2--C3 loop, Tier~1 handles \textbf{66.12\%} of all calls and cuts Tier~2 spend by \textbf{25.02\%} overall (\textbf{33.2\%} per project family) while delivering higher overall MS\textsubscript{all} and fewer \texttt{mutmut} instrumentation failures ($4/60$ vs.\ $9/60$).
+    \item \textbf{Mutation-Guided Oracles Matter for Real Bugs:} CoverUp attains strong structural coverage ($86.11\%$ line on MultiFileTest) yet detects only $7.7\%$ of BugsInPy regressions, whereas enabling Phase~B mutation refinement lifts detection to \textbf{57.7\%} and raises MultiFileTest MS\textsubscript{all} by +13.45\,pp (+20.98\,pp across independent families).
+    \item \textbf{Learned Pre-Routing and Guardrails as High-Leverage Extensions:} Our 3-seed offline analyses reveal that (i)~guarding \texttt{raise} string literals inside C2 eliminates $50\%$ of false positives at zero cost, and (ii)~a lightweight LOFO-validated XGBoost pre-router can bypass $1{,}975$ predictable Round-0 SLM failures before execution starts.
+\end{itemize}

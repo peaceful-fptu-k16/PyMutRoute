@@ -12,6 +12,7 @@ import argparse
 import csv
 import json
 import random
+import re
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ from experiments.analysis.stats import (
     classification_metrics,
     cohens_kappa,
 )
+
+from pymutroute.mutation.stage2_slm import parse_slm_verdict_json
 
 VALID_LABELS = frozenset({"equivalent", "killable", "unsure"})
 CSV_FIELDNAMES: tuple[str, ...] = (
@@ -90,17 +93,93 @@ def _record_to_sample(rec: dict[str, Any], default_project: str) -> MutantSample
     )
 
 
-def discover_mutants(results_dir: Path) -> list[MutantSample]:
-    """Scan ``results_dir`` recursively for ``*mutants*.jsonl`` and ``*mutants*.csv`` files."""
+_EQ_PROMPT_RE = re.compile(
+    r"^File:\s*(?P<file>.+?)\s*\n"
+    r"Line:\s*(?P<line>\d+)\s*\n"
+    r"Original line:\s*(?P<orig>.*?)\n"
+    r"Mutated line:\s*(?P<mut>.*?)(?:\n(?:Operator|Diff|Context|Return ONLY)|\Z)",
+    re.DOTALL,
+)
+_TMP_PREFIX_RE = re.compile(r"^/tmp/pmr_[^/]+/")
+
+
+def _normalize_module_path(raw_file: str) -> str:
+    """Strip ephemeral `/tmp/pmr_*/` container prefixes from recorded file paths."""
+    cleaned = raw_file.strip().replace("\\", "/")
+    return _TMP_PREFIX_RE.sub("", cleaned)
+
+
+def _record_to_eq_filter_sample(
+    rec: dict[str, Any],
+    default_project: str,
+    *,
+    confidence_threshold: float = 0.70,
+) -> MutantSample | None:
+    """Convert an ``eq_filter:*`` log entry from ``llm_calls.jsonl`` into ``MutantSample``."""
+    task_id = str(rec.get("task_id", "")).strip()
+    if not task_id.startswith("eq_filter:"):
+        return None
+    mutant_id = task_id[len("eq_filter:") :].strip()
+    if not mutant_id:
+        return None
+
+    user_prompt = ""
+    messages = rec.get("messages")
+    if isinstance(messages, list):
+        for msg in messages:
+            if isinstance(msg, dict) and str(msg.get("role", "")) == "user":
+                user_prompt = str(msg.get("content", ""))
+                break
+
+    match = _EQ_PROMPT_RE.search(user_prompt)
+    if match is None:
+        return None
+
+    module = _normalize_module_path(match.group("file"))
+    line = int(match.group("line"))
+    orig = match.group("orig").strip()
+    mut = match.group("mut").strip()
+
+    # Records logged under ``eq_filter:`` only reach Stage 2 after Stage 1 AST rules
+    # returned non-equivalent on the full source context.
+    stage1 = False
+
+    parsed = parse_slm_verdict_json(str(rec.get("response", "")))
+    if parsed is not None:
+        eq_pred, conf, _ = parsed
+        stage2 = bool(eq_pred and conf >= confidence_threshold)
+    else:
+        conf = 0.0
+        stage2 = False
+
+    return MutantSample(
+        mutant_id=mutant_id,
+        project=str(rec.get("project") or default_project),
+        module=module,
+        line=line,
+        original=orig,
+        mutated=mut,
+        stage1_filtered=stage1,
+        stage2_filtered=stage2,
+        stage2_confidence=round(conf, 4),
+        predicted_equivalent=(stage1 or stage2),
+    )
+
+
+def discover_mutants(
+    results_dir: Path,
+    *,
+    confidence_threshold: float = 0.70,
+) -> list[MutantSample]:
+    """Scan ``results_dir`` for ``*mutants*.{jsonl,csv}`` and ``llm_calls.jsonl`` eq_filter logs."""
     if not results_dir.is_dir():
         raise FileNotFoundError(f"Results directory not found: {results_dir}")
 
     samples: list[MutantSample] = []
     seen_ids: set[str] = set()
+    all_files = sorted(p for p in results_dir.rglob("*") if p.is_file())
 
-    for path in sorted(results_dir.rglob("*")):
-        if not path.is_file():
-            continue
+    for path in all_files:
         name = path.name.lower()
         if "mutant" not in name:
             continue
@@ -121,7 +200,7 @@ def discover_mutants(results_dir: Path) -> list[MutantSample]:
                     seen_ids.add(sample.mutant_id)
                     samples.append(sample)
         elif path.suffix == ".csv":
-            with path.open("r", encoding="utf-8", newline="") as handle:
+            with path.open("r", encoding="utf-8-sig", newline="") as handle:
                 for row in csv.DictReader(handle):
                     if str(row.get("status", "survived")).lower() == "killed":
                         continue
@@ -129,6 +208,33 @@ def discover_mutants(results_dir: Path) -> list[MutantSample]:
                     if sample.mutant_id and sample.mutant_id not in seen_ids:
                         seen_ids.add(sample.mutant_id)
                         samples.append(sample)
+
+    for path in all_files:
+        if path.name != "llm_calls.jsonl":
+            continue
+        default_project = path.parent.name
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            eq_sample = _record_to_eq_filter_sample(
+                rec,
+                default_project,
+                confidence_threshold=confidence_threshold,
+            )
+            if (
+                eq_sample is not None
+                and eq_sample.mutant_id
+                and eq_sample.mutant_id not in seen_ids
+            ):
+                seen_ids.add(eq_sample.mutant_id)
+                samples.append(eq_sample)
 
     return samples
 
@@ -229,7 +335,7 @@ def save_labels_csv(samples: Sequence[MutantSample], csv_path: Path) -> Path:
 def load_labels_csv(csv_path: Path) -> list[MutantSample]:
     """Load mutant samples and annotations from CSV."""
     samples: list[MutantSample] = []
-    with csv_path.open("r", encoding="utf-8", newline="") as handle:
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
             samples.append(_record_to_sample(dict(row), default_project=""))
     return samples

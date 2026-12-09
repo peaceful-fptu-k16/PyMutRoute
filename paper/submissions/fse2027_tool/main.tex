@@ -1,0 +1,236 @@
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[sigconf,screen]{acmart}
+
+% ==============================================================================
+% Packages (FSE 2027 Tool Demonstrations — Single-Blind, 4+1 pages + Appendix)
+% ==============================================================================
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{flafter}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\setcopyright{none}
+\acmConference[FSE '27]{35th ACM International Conference on the Foundations of Software Engineering (Tool Demonstrations)}{2027}{TBA}
+\acmYear{2027}
+
+\newcommand{\tool}{\textsc{PyMutRoute}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\providecommand{\checkmark}{\ensuremath{\surd}}
+\emergencystretch=2.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\renewcommand{\arraystretch}{1.10}
+
+\lstdefinestyle{yamlcode}{
+  basicstyle=\ttfamily\scriptsize,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal!70!black},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false
+}
+
+\begin{document}
+
+\title{\tool{}: Interactive CLI, CI/CD, and Dashboard Tooling for Cost-Aware Mutation-Guided Python Unit Test Generation}
+
+\author{Nguyen Thanh Binh}
+\affiliation{%
+  \institution{FPT School of Business and Technology, FPT University}
+  \city{Hanoi}
+  \country{Vietnam}
+}
+\email{binh25ms13259@fsb.edu.vn}
+
+\begin{abstract}
+Software engineers adopting Large Language Models (LLMs) for automated Python unit test generation struggle with missing cross-file imports, unkillable equivalent mutants wasting repair cycles, and unconstrained frontier API spending. We present the \tool{} (\texttt{v0.1.0}) open-source toolset, packaging a synergistic three-part engine---token-budgeted cross-file AST/call-graph slicing (C1), a precision-first two-stage Python equivalent mutant filter (C2), and an execution-guided cascaded SLM$\rightarrow$LLM router with a hard USD budget guard (C3)---into three production interfaces: a Typer/Rich CLI (\texttt{pymutroute}), a Composite GitHub Action for automated Pull Request checks, and a 4-tab Streamlit Web Dashboard. Built atop six \texttt{@runtime\_checkable} protocols with isolated \texttt{pytest}/\texttt{mutmut} sandboxes, SHA-256 JSONL audit logging, and modular predictive pre-routing and test-smell refactoring extensions, \tool{} achieves 71.06\% MS\textsubscript{all} (+13.45\,pp over CoverUp) while cutting Tier~2 spend by 25.02\% across 300 MultiFileTest runs and detects 15/26 BugsInPy faults (7.5$\times$ CoverUp). Source code and replication artifacts reside at \texttt{[REPO\_URL\_PLACEHOLDER]}; the screencast walkthrough is at \texttt{[VIDEO\_URL\_PLACEHOLDER]}.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011102.10011103</concept_id>
+       <concept_desc>Software and its engineering~Software testing and debugging</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~Software testing and debugging}
+
+\keywords{Python unit testing, developer tools, mutation testing, equivalent mutant filter, SLM--LLM routing, CI/CD GitHub Action}
+
+\maketitle
+
+\section{Motivation and Artifact Overview}
+\label{sec:demo_intro}
+
+Automated Python test generators driven solely by coverage (e.g., CoverUp~\cite{pizzorno2025coverup}) often produce weak assertions that miss real bugs~\cite{wang2026mutgen,zhao2026correlation}, whereas adding mutation testing iteratively triggers costly frontier LLM turns over multi-file imports and unkillable equivalent mutants~\cite{wang2026multifiletest,papadakis2015tce}. To bridge research algorithms and everyday CI/CD engineering, we built and packaged \tool{} (\texttt{pymutroute v0.1.0}), an installable Python~3.11+ toolset (MIT license, 38 typed modules passing \texttt{mypy --strict} and \texttt{ruff}).\footnote{A companion empirical research paper evaluating the underlying algorithms in full statistical depth is under separate preparation; this tool demonstration focuses on \tool{}'s implemented software architecture, CLI/GitHub Action/Streamlit workflows, safety guardrails, and interactive walkthrough.} All source code, Dockerfiles, benchmark lockfiles, and reproduction guides (\texttt{REPRODUCE.md}, \texttt{results/MANIFEST.sha256}) are available at \texttt{[REPO\_URL\_PLACEHOLDER]}, accompanied by a live demonstration screencast at \texttt{[VIDEO\_URL\_PLACEHOLDER]}.
+
+\section{Architecture and Three User Interfaces}
+\label{sec:demo_arch}
+
+\tool{} adopts an interface-first, four-layer design sharing a single orchestrator \texttt{run\_pipeline()} (Figure~\ref{fig:tool_arch}). Every algorithmic component sits behind six \texttt{@runtime\_checkable} Python \texttt{Protocol} interfaces (\texttt{ContextSlicer}, \texttt{ModelClient}, \texttt{TestRunner}, \texttt{MutationEngine}, \texttt{EquivalenceFilter}, \texttt{RoutingPolicy}) passing immutable frozen dataclasses (\texttt{types.py}), enabling YAML-driven swaps without editing core loop logic.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=3.5mm and 3.5mm,
+  font=\sffamily\scriptsize,
+  lbox/.style={draw=navyaccent, thick, rounded corners=3pt, fill=boxbg, align=center, minimum width=22mm, minimum height=9.5mm, inner sep=2.5pt},
+  core/.style={draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg, align=center, minimum width=68mm, inner sep=3pt},
+  arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
+]
+  \node[lbox] (cli) {\textbf{Typer CLI}\\\texttt{init|estimate-cost}\\\texttt{run|report}};
+  \node[lbox, right=of cli] (gha) {\textbf{GitHub Action}\\\texttt{action.yml}\\PR comment + artifacts};
+  \node[lbox, right=of gha] (dash) {\textbf{Streamlit UI}\\4 analytical tabs\\Export \texttt{test\_*.py}};
+
+  \node[core, below=5mm of gha] (orch) {\textbf{Orchestrator} (\texttt{run\_pipeline()}) + Immutable \texttt{TaskState}\\\texttt{TestGenAgent}: Phase A (Coverage) $\rightarrow$ Phase B (\texttt{mutmut} + C2)};
+  \node[core, below=4.5mm of orch] (eng) {\textbf{Pluggable 6-Protocol Engine}\\C1 Slicer $\cdot$ C2 (AST + SLM) $\cdot$ C3 Router / XGB $\cdot$ Sandbox (\texttt{SIGKILL})};
+
+  \draw[arr] (cli.south) -- (cli.south |- orch.north);
+  \draw[arr] (gha.south) -- (orch.north);
+  \draw[arr] (dash.south) -- (dash.south |- orch.north);
+  \draw[arr, <->] (orch.south) -- (eng.north);
+\end{tikzpicture}%
+}
+\caption{Four-layer tool architecture uniting three user interfaces over a single 6-protocol engine.}
+\label{fig:tool_arch}
+\end{figure}
+
+\subsection{Command-Line Interface (\texttt{pymutroute})}
+Implemented via \texttt{typer} and \texttt{rich} in \code{src/pymutroute/cli/}, the CLI exposes four subcommands for local and CI workflows:
+\begin{itemize}
+    \item \texttt{pymutroute init}: Scaffolds a documented YAML config specifying C1 budget ($B_{\text{ctx}}=4{,}096$), C2 Stage~1/2 toggles ($\theta_{\text{conf}}=0.70$), C3 thresholds $(k=2,m=1,T=5)$, and hard USD cap.
+    \item \texttt{pymutroute estimate-cost} \code{<project_dir>}: Runs C1 call-graph slicing statically at \textbf{\$0 API cost}, forecasting token volume and spend across Pure-SLM, Cascaded, and Pure-LLM modes prior to live execution.
+    \item \texttt{pymutroute run} \code{<project_dir>} \texttt{--pkg <pkg>}: Executes Phase~A/B under Budget Guard, prints Rich KPI summaries, and emits \code{generated_tests/}, \code{metrics.json}, \code{per_symbol.csv}, redacted \code{config.yaml}, and append-only \code{llm_calls.jsonl}.
+    \item \texttt{pymutroute report} \code{<run_dir>} \texttt{--format \{html|md|json\}}: Exports zero-CDN HTML reports or PR Markdown summaries.
+\end{itemize}
+
+\subsection{Composite GitHub Action (\texttt{action.yml})}
+Teams drop \code{examples/github/pymutroute.yml} (Listing~\ref{lst:gha}) into Pull Request pipelines using CPU-only GitHub runners plus any OpenAI-compatible SLM/LLM endpoint. The Composite Action installs \tool{}, enforces \code{max-budget-usd}, publishes five \code{GITHUB_OUTPUT} metrics, updates PR summary comments idempotently via \texttt{<!--~pymutroute-pr-report~-->}, and uploads generated test suites and HTML reports as artifacts.
+
+\begin{lstlisting}[style=yamlcode,label=lst:gha,caption={Pull Request integration via \tool{} Composite GitHub Action.}]
+- uses: [REPO_OWNER]/pymutroute@v0.1.0
+  with:
+    project-dir: "."
+    source-pkg: "src/myapp"
+    routing-mode: "cascaded"
+    max-budget-usd: "1.0"
+    post-pr-comment: "true"
+  env:
+    PMR_SLM_BASE_URL: ${{ vars.SLM_ENDPOINT_URL }}
+    PMR_LLM_API_KEY:  ${{ secrets.LLM_API_KEY }}
+\end{lstlisting}
+
+\subsection{Interactive 4-Tab Streamlit Dashboard}
+Strict separation isolates data aggregation (\code{src/pymutroute/dashboard/data.py}, 97\% unit-tested) from Streamlit rendering (\code{app.py}), letting developers load any \code{results/<run_id>/} folder across four tabs: (1)~\emph{Overview \& KPIs} (pass rate, coverage, MS, filtered equivalents, savings vs.\ Pure-LLM); (2)~\emph{Cost \& Routing Analysis} (tier shares and escalation triggers); (3)~\emph{Per-Symbol \& Test Browser} (syntax-highlighted \code{test_*.py} viewer and one-click export); and (4)~\emph{Call-Graph Explorer} (Mermaid \texttt{flowchart LR} cross-file edges extracted by C1).
+
+\section{Safety, Reproducibility, and Modular Extensions}
+\label{sec:demo_safety}
+
+Because AI-generated tests are untrusted code, \code{PytestSandboxRunner} strips secrets (\code{PMR_*}, \code{*_API_KEY}, \code{*_SECRET}, \code{*_TOKEN}, \code{*_PASSWORD}), isolates child process groups (\code{start_new_session=True}), enforces \code{SIGKILL} timeouts (30\,s), masks API keys in saved configs, and decouples target Python~3.8--3.12 interpreters via \code{runner.python_executable}. Core wheel packaging (\texttt{81,114\,B} \code{.whl}) requires only \texttt{pydantic}, \texttt{pyyaml}, and \texttt{httpx}, installing cleanly on CPU-only CI runners. Two modular extensions plug behind existing protocols: an XGBoost pre-router (\code{PredictiveRouterPolicy}, cutting live SLM calls by 76.2\% and runtime by 20.6\%) and a gated local-7B AST test-smell refactorer (\code{TestSmellRefactorer} + \code{RegressionGate}, removing 7.89\% smells at \$0 API spend).
+
+\section{Empirical Highlights}
+\label{sec:demo_eval}
+
+Table~\ref{tab:demo_highlights} summarizes verified empirical results across 300 MultiFileTest runs (20 multi-file repositories $\times$ 3 seeds, controlled across 7 independent families), 26 verified BugsInPy faults, dual-rater auditing of 180 mutants, and 6-project live evaluations~\cite{lukasczyk2022pynguin,pizzorno2025coverup,wang2026multifiletest,widyasari2020bugsinpy}. Across MultiFileTest, \tool{} attains the highest mutation score (71.06\% MS\textsubscript{all}, 73.68\% by 7 families) while cutting Tier~2 API spend by 25.02\% (\$1.3112 vs.\ \$1.7488, Wilcoxon $p < 0.001$) via 66.12\% local SLM offloading, Pareto-dominating Pure-LLM. Live ablations confirm disabling C1 increases API cost +24.6\% and runtime +83.1\%, while disabling C2 Stage~2 slashes filtered equivalents by -86.4\%.
+
+\begin{table}[!htb]
+\centering
+\caption{Summary of Verified \tool{} Tool \& Empirical Highlights.}
+\label{tab:demo_highlights}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Evaluation Dimension} & \textbf{Scope / Protocol} & \textbf{Measured Result} \\
+\midrule
+MultiFileTest (vs.\ CoverUp) & 20 repos $\times$ 3 seeds (7 families) & 71.06\% MS\textsubscript{all} (+13.45\,pp; +20.98 fam.) \\
+API Cost Savings (C3) & vs.\ Pure-LLM across 300 runs & -25.02\% (\$1.3112 vs.\ \$1.7488; 66.1\% SLM) \\
+BugsInPy Real Faults & 26 verified bugs (fixed$\rightarrow$buggy) & \textbf{15/26 (57.7\%)} vs.\ 2/26 CoverUp (7.7\%) \\
+C2 Filter Audit & 180 stratified mutants (dual-rater) & 91.11\% Acc, 77.78\% Rec ($\le 0.73\%$ filt.) \\
+Live Ablation (P4.4) & 6 Batch-1 repos (84 sym/var) & w/o C1: +24.6\% cost, +83.1\% time \\
+Predictive Pre-Router & P4.8 LOFO-CV / 6-repo live & 95.36\% Acc / -20.6\% runtime (-76.2\% SLM) \\
+Smell Refactorer (P4.9) & 300-suite audit / 6-repo live & -30.3\% vs.\ CoverUp / -7.89\% smells (\$0) \\
+Offline QA \& Packaging & \texttt{make verify} + \texttt{ruff} + \texttt{mypy} & 38 strict modules; \texttt{.whl} 81,114\,B \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Conclusion}
+\tool{} turns multi-file slicing, conservative Python equivalent mutant filtering, and execution-guided SLM$\rightarrow$LLM routing into a ready-to-deploy CLI, GitHub Action, and Streamlit toolset backed by cryptographic replication logs.
+
+\begin{acks}
+The author thanks the faculty and advisors at FPT School of Business and Technology, FPT University, Vietnam, for constructive guidance, and the open-source communities behind MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and \texttt{Qwen2.5-Coder}.
+\end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\clearpage
+\appendix
+\section{Tool Demonstration Walkthrough and Screencast Plan}
+\label{app:walkthrough}
+
+Reviewers can reproduce the entire interactive demonstration locally at \textbf{\$0.00 API cost} using the bundled \code{FakeModelClient} fixture or point \code{PMR_SLM_*} / \code{PMR_LLM_*} environment variables at live OpenAI-compatible endpoints.
+
+\subsection*{A.1 Step-by-Step Live CLI \& Packaging Walkthrough}
+\begin{enumerate}
+    \item \textbf{Clean Installation:} Install from wheel (\texttt{pip install} \code{dist/pymutroute-0.1.0-py3-none-any.whl}) or editable source (\texttt{pip install -e ".[dev,dashboard]"}) and confirm \texttt{pymutroute --help} exposes \texttt{init}, \texttt{estimate-cost}, \texttt{run}, and \texttt{report}.
+    \item \textbf{Zero-Cost Pre-Run Cost Estimation:} Run:
+    \begin{lstlisting}[style=yamlcode]
+pymutroute estimate-cost \
+  tests/fixtures/sample_projects/mini_calc
+    \end{lstlisting}
+    C1 indexes \textbf{3 modules} and \textbf{6 symbols} at \textbf{174.3 mean tokens/context} (\texttt{18,438} projected tokens over 3 rounds) and prints side-by-side cost forecasts (\textbf{\$0.0000} Pure-SLM, \textbf{\$0.0318} Cascaded at 25\% escalation [75.0\% savings], vs.\ \textbf{\$0.1271} Pure-LLM).
+    \item \textbf{Pipeline Execution \& Escalation Telemetry:} Scaffold a YAML config via \texttt{pymutroute init}, run the end-to-end Phase~A/B pipeline under Budget Guard:
+    \begin{lstlisting}[style=yamlcode]
+pymutroute run \
+  tests/fixtures/sample_projects/mini_calc \
+  --pkg mini_calc --max-budget 0.50
+    \end{lstlisting}
+    Inspect the generated directory \code{results/<run_id>/}: verified suites (\code{generated_tests/test_*.py}), redacted \code{config.yaml} (\code{api_key:} \texttt{"***"}), append-only \code{llm_calls.jsonl} with SHA-256 prompt hashes, \code{metrics.json}, and \code{per_symbol.csv}.
+    \item \textbf{Self-Contained HTML \& PR Markdown Reports:}
+    \begin{lstlisting}[style=yamlcode]
+pymutroute report results/<run_id> \
+  --format html --out report.html
+pymutroute report results/<run_id> \
+  --format markdown --out pr.md
+    \end{lstlisting}
+    Open \code{report.html} offline in any browser (zero external CDN calls) and verify \texttt{<!--~pymutroute-pr-report~-->} in \code{pr.md}.
+\end{enumerate}
+
+\subsection*{A.2 GitHub Action \& 4-Tab Streamlit Dashboard Walkthrough}
+\begin{enumerate}
+    \item \textbf{CI/CD Pull Request Automation:} Show \code{.github/workflows/} referencing \code{action.yml} (\code{examples/github/pymutroute.yml}); highlight budget capping (\code{max-budget-usd}), \code{GITHUB_OUTPUT} variables, idempotent PR comment updates, and downloadable artifacts.
+    \item \textbf{Launch Web Dashboard:} Run \texttt{streamlit run} \code{src/pymutroute/dashboard/app.py}, select any completed \code{results/<run_id>/} run (including archived MultiFileTest runs), and demonstrate:
+    \begin{itemize}
+        \item \emph{Tab 1 (Overview):} Pass rate, coverage, MS\textsubscript{all}/MS\textsubscript{cov}, filtered equivalent count, SLM share, and USD savings vs.\ Pure-LLM.
+        \item \emph{Tab 2 (Cost \& Routing):} SLM vs.\ LLM call/token bar charts and chronological escalation logs showing \code{fail_rounds_exceeded}, \code{stubborn_mutant}, and \code{cross_file_complexity}.
+        \item \emph{Tab 3 (Per-Symbol Browser):} Filter by \emph{Passed / Failed / Escalated}, inspect syntax-highlighted \code{test_*.py}, and download suites.
+        \item \emph{Tab 4 (Call-Graph Explorer):} Render interactive Mermaid cross-file call graphs and dependency edge tables computed by C1.
+    \end{itemize}
+\end{enumerate}
+
+\subsection*{A.3 Screencast Plan (\texttt{[VIDEO\_URL\_PLACEHOLDER]}, ~4.5 min)}
+\begin{itemize}
+    \item \textbf{0:00--0:45} Problem demo on multi-file re-exports and equivalent debug-string mutants.
+    \item \textbf{0:45--1:45} Live CLI demo: \code{estimate-cost}, \texttt{run --max-budget}, and inspection of SHA-256 \code{llm_calls.jsonl} + redacted \code{config.yaml}.
+    \item \textbf{1:45--2:45} GitHub Action PR workflow \& generated \texttt{<!--~pymutroute-pr-report~-->} PR table + standalone HTML report.
+    \item \textbf{2:45--4:00} 4-tab Streamlit Dashboard walkthrough on live MultiFileTest logs (KPIs, escalations, Mermaid call graph).
+    \item \textbf{4:00--4:30} Recap of empirical gains (71.06\% MS\textsubscript{all}, -25.02\% cost, 57.7\% BugsInPy) and repository quick-start.
+\end{itemize}
+
+\end{document}

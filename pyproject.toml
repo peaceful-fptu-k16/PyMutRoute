@@ -32,6 +32,10 @@ dev = [
 dashboard = [
   "streamlit>=1.38",
 ]
+ml = [
+  "xgboost>=2.0",
+  "scikit-learn>=1.4",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pymutroute"]

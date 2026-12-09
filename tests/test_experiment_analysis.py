@@ -372,3 +372,210 @@ def test_label_mutants_sampling_interactive_and_eval(tmp_path: Path) -> None:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 1
     assert rows[0]["cohens_kappa"] == "1.0000"
+
+
+def test_p4_4_spec_builders_dry_run_and_svg_heatmap(tmp_path: Path) -> None:
+    from experiments.scripts.run_p4_4 import (
+        build_ablation_specs,
+        build_sensitivity_specs,
+        render_sensitivity_heatmap_svg,
+    )
+    from experiments.scripts.run_p4_4 import (
+        main as p44_main,
+    )
+
+    ab_specs = build_ablation_specs(
+        projects=["slugify", "blackjack"],
+        variants=["wo_c1", "wo_c2_s1", "wo_c2_s2"],
+        seeds=[42],
+        output_root=tmp_path,
+    )
+    assert len(ab_specs) == 6
+    sens_specs = build_sensitivity_specs(
+        projects=["slugify"],
+        k_values=[1, 2, 3],
+        m_values=[1, 2],
+        t_values=[3, 5, 8],
+        seeds=[42],
+        output_root=tmp_path,
+    )
+    assert len(sens_specs) == 18
+
+    svg = render_sensitivity_heatmap_svg(
+        [
+            {"k": 1, "m": 1, "T": 3, "mut_score_all_pct": 72.5, "cost_usd": 0.04},
+            {"k": 2, "m": 1, "T": 5, "mut_score_all_pct": 85.0, "cost_usd": 0.05},
+        ],
+        tmp_path / "heatmap.svg",
+    )
+    svg_text = svg.read_text(encoding="utf-8")
+    assert "<svg" in svg_text
+    assert "72.5%" in svg_text
+    assert "85.0%" in svg_text
+
+    assert p44_main(["--mode", "all", "--dry-run", "--output-root", str(tmp_path)]) == 0
+
+
+def test_p4_3_multiseed_and_family_aggregation(tmp_path: Path) -> None:
+    from experiments.analysis.run_p4_3 import run_analysis
+
+    summary_dir = tmp_path / "summary"
+    summary_dir.mkdir(parents=True, exist_ok=True)
+    rq1_csv = summary_dir / "rq1.csv"
+    with rq1_csv.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(
+            [
+                "project",
+                "method",
+                "seed",
+                "symbols_total",
+                "symbols_passed",
+                "pass_rate_pct",
+                "line_cov_pct",
+                "branch_cov_pct",
+                "mut_score_all_pct",
+                "mut_score_cov_pct",
+                "eq_filtered",
+                "slm_calls",
+                "llm_calls",
+                "escalations",
+                "cost_usd",
+                "elapsed_s",
+            ]
+        )
+        for seed in (42, 1337):
+            for proj, fam_offset in (("stock", 0.0), ("stock2", 2.0), ("slugify", 5.0)):
+                for meth, ms, cost in (
+                    ("pynguin", 10.0, 0.0),
+                    ("slm_only", 12.0, 0.0),
+                    ("coverup", 60.0, 0.05),
+                    ("full", 80.0 + fam_offset, 0.03),
+                    ("llm_only", 82.0 + fam_offset, 0.06),
+                ):
+                    writer.writerow(
+                        [
+                            proj,
+                            meth,
+                            seed,
+                            10,
+                            9,
+                            99.0,
+                            90.0,
+                            85.0,
+                            ms,
+                            ms + 3.0,
+                            2,
+                            10,
+                            3,
+                            2,
+                            cost,
+                            20.0,
+                        ]
+                    )
+
+    res = run_analysis(
+        summary_dir=summary_dir,
+        rq1_csv=rq1_csv,
+        paper_tables=tmp_path / "paper_tables",
+        paper_figures=tmp_path / "paper_figures",
+        thesis_tables=tmp_path / "thesis_tables",
+        locks_path=REPO_ROOT / "experiments" / "benchmarks.lock",
+    )
+    assert res["projects"] == 3
+    # stock + stock2 collapse into 1 family + slugify singleton = 2 family units
+    assert res["families"] == 2
+    assert res["seeds"] == [42, 1337]
+    assert (summary_dir / "rq1_summary.csv").is_file()
+    assert (summary_dir / "rq1_rq2_stats.csv").is_file()
+    assert (tmp_path / "paper_figures" / "pareto.svg").is_file()
+
+
+def test_discover_mutants_from_llm_calls_jsonl(tmp_path: Path) -> None:
+    """discover_mutants should parse eq_filter:* entries from llm_calls.jsonl logs."""
+    proj_dir = tmp_path / "seed_42" / "slugify"
+    proj_dir.mkdir(parents=True)
+    records = [
+        {
+            "task_id": "gen:slugify.x",
+            "messages": [{"role": "user", "content": "ignore me"}],
+            "response": "def test_x(): pass",
+        },
+        {
+            "task_id": "eq_filter:slugify.slugify.m1",
+            "messages": [
+                {"role": "system", "content": "sys"},
+                {
+                    "role": "user",
+                    "content": (
+                        "File: /tmp/pmr_p41_full_slugify_abc/slugify/slugify.py\n"
+                        "Line: 10\n"
+                        "Original line: x = a + 0\n"
+                        "Mutated line:  x = a - 0\n"
+                        "Operator: binop\n"
+                    ),
+                },
+            ],
+            "response": (
+                '```json\n{"equivalent": true, "confidence": 0.9, "reason": "add zero"}\n```'
+            ),
+        },
+        {
+            "task_id": "eq_filter:slugify.slugify.m2",
+            "messages": [
+                {"role": "system", "content": "sys"},
+                {
+                    "role": "user",
+                    "content": (
+                        "File: /tmp/pmr_p41_full_slugify_abc/slugify/slugify.py\n"
+                        "Line: 20\n"
+                        "Original line: if len(s) < n:\n"
+                        "Mutated line:  if len(s) <= n:\n"
+                    ),
+                },
+            ],
+            "response": '{"equivalent": false, "confidence": 0.95, "reason": "boundary differs"}',
+        },
+    ]
+    (proj_dir / "llm_calls.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in records) + "\n",
+        encoding="utf-8",
+    )
+
+    samples = discover_mutants(tmp_path)
+    assert len(samples) == 2
+    by_id = {s.mutant_id: s for s in samples}
+    assert by_id["slugify.slugify.m1"].module == "slugify/slugify.py"
+    assert by_id["slugify.slugify.m1"].stage2_filtered is True
+    assert by_id["slugify.slugify.m1"].predicted_equivalent is True
+    assert by_id["slugify.slugify.m2"].stage2_filtered is False
+    assert by_id["slugify.slugify.m2"].predicted_equivalent is False
+
+
+def test_load_labels_csv_handles_utf8_bom(tmp_path: Path) -> None:
+    """load_labels_csv should strip UTF-8 BOM from Excel-saved label CSVs."""
+    from experiments.labels.label_mutants import CSV_FIELDNAMES, load_labels_csv
+
+    csv_path = tmp_path / "bom.csv"
+    header = ",".join(CSV_FIELDNAMES)
+    row = "m_bom_1,proj,mod.py,1,x=1,x=2,false,false,0.9,false,killable,reason,rater2"
+    csv_path.write_bytes(b"\xef\xbb\xbf" + f"{header}\n{row}\n".encode())
+
+    loaded = load_labels_csv(csv_path)
+    assert len(loaded) == 1
+    assert loaded[0].mutant_id == "m_bom_1"
+    assert loaded[0].label == "killable"
+
+
+def test_load_project_locs_from_benchmarks_lock() -> None:
+    """load_project_locs parses all 20 pinned ProjectTest repositories and LOC totals."""
+    from experiments.analysis.run_p4_3 import load_project_locs
+
+    locs = load_project_locs(REPO_ROOT / "experiments" / "benchmarks.lock")
+    assert len(locs) == 20
+    assert locs["blackjack"] == 401
+    assert locs["nolimitholdem"] == 1562
+    assert sum(locs.values()) == 13092
+
+
+

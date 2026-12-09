@@ -12,6 +12,11 @@ Với mỗi biểu tượng mục tiêu $s$ (hàm hoặc phương thức) thuộ
 - **Pha A — Sinh kiểm thử, sửa lỗi và lấp đầy độ phủ:** Lặp tối đa `max_rounds` vòng (mặc định 6). Tại mỗi vòng, bộ định tuyến C3 chọn `Tier.SLM` hoặc `Tier.LLM` dựa trên trạng thái hiện thời `TaskState`. Sau khi trích xuất mã Python và kiểm tra cú pháp tĩnh `ast.parse`, bộ kiểm thử được chạy trong hộp cát `PytestSandboxRunner`. Nếu xảy ra lỗi (`SYNTAX`, `IMPORT`, `ASSERTION`, `RUNTIME`, `TIMEOUT`), bộ đếm `consecutive_failures` tăng lên và thông báo lỗi được phản hồi vào câu lệnh nhắc sửa lỗi (*repair prompt*). Khi kiểm thử chạy xanh, hệ thống cập nhật phiên bản tốt nhất `best_test_code` theo thứ hạng `(symbol_line_cov, pkg_line_cov, pkg_branch_cov)`, đặt lại `consecutive_failures = 0`, và dừng sớm Pha A nếu độ phủ dòng cục bộ của $s$ đạt ngưỡng `target_coverage_pct` (90%).
 - **Pha B — Kiểm thử đột biến, lọc tương đương C2 và diệt đột biến:** Nếu Pha A tạo được bộ kiểm thử chạy xanh, `MutmutEngine` chạy `mutmut` với cờ tầng hạ tầng `covered_only = True` để sinh thể đột biến trên các dòng đã được phủ. Các đột biến còn sống thuộc phạm vi dòng của $s$ đi qua `TwoStageEquivalenceFilter` (**C2**). Chỉ những đột biến không tương đương (*actionable mutants*) mới được đưa vào vòng lặp diệt đột biến (tối đa $\max(2, m+1)$ lượt cho mỗi đột biến). Một bộ kiểm thử ứng viên $t'$ chỉ được chấp nhận thay thế $t^\star$ khi thỏa đồng thời ba điều kiện: (i) chạy xanh toàn bộ trên `pytest`, (ii) tiêu diệt được đột biến mục tiêu và làm giảm thực sự tổng số đột biến còn sống, và (iii) không gây thoái lui độ phủ (*no coverage regression*).
 
+```mermaid
+flowchart LR
+    C1 --> PhaseA --> PhaseB
+```
+
 ---
 
 ## 3.2. Đóng góp C1: Cắt lát ngữ cảnh AST và Đồ thị lời gọi liên tệp

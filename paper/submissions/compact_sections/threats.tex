@@ -1,0 +1,14 @@
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Internal Validity}
+Remote API serving and GPU scheduling introduce stochasticity; we mitigate this via fixed decoding (\texttt{temperature=0.2} generation, \texttt{0.0} C2 classification), $N=3$ independent seeds (\texttt{\{42, 1337, 2026\}}), and SHA-256 prompt logs in \texttt{llm\_calls.jsonl}. Absolute USD savings under \texttt{deepseek-v4-pro} may vary with pricing tiers, though per-tier call shares are price-independent. Manual labeling of 180 surviving mutants is inherently subjective; two independent raters followed written observability guidelines, marking doubtful mutants non-equivalent and reporting $\kappa$. Nondeterministic code and unannotated dynamic dispatch (\texttt{getattr}, \texttt{eval}, monkey-patching) are bounded by \texttt{--network=none} sandboxes with 30\,s \texttt{SIGKILL} timeouts, safe callee omission in C1, and YAML-toggleable Stage~1 AST rules (e.g., if tests assert exact \texttt{logger.debug} strings via \texttt{caplog}).
+
+\paragraph{External Validity}
+\tool{}'s Stage~1 AST rules and relative/re-export resolution target Python specifically, though the C1--C2--C3 architecture transfers conceptually to JavaScript/TypeScript. Because 9 of 20 MultiFileTest repositories come from \texttt{rlcard}, 5 from \texttt{stock}/\texttt{structly}, and \texttt{thefuzz} from \texttt{fuzzywuzzy}, we report both 20-project and \textbf{7-family} statistics (where \tool{} widens its edge over CoverUp to \textbf{73.68\%} vs.\ \textbf{52.70\%}, $\hat{A}_{12}=0.755$) alongside 26 BugsInPy bugs across 6 distinct repositories and 6-project live ablations/extensions.
+
+\paragraph{Construct Validity}
+Synthetic \texttt{mutmut} operators omit some real-fault classes, and \texttt{mutmut 3.8.1} occasionally exhibits trampoline stalls (\texttt{not\_checked}, yielding raw 0\% MS on 4/60 \texttt{full}, 9/60 \texttt{llm\_only}, and 10/60 \texttt{coverup}) alongside \texttt{doudizhu} path errors and Python~3.8 Phase~B bounds. We preserve all raw zeros in reported means, pair MultiFileTest with real-bug BugsInPy detection~\cite{zhao2026correlation}, and audit test smells~\cite{ouedraogo2026testsmells}. Tier~1 is priced at \$0 marginal API cost while transparently reporting wall-clock runtime and call counts for hardware amortization.
+
+\paragraph{Data Contamination}
+Pretraining of \texttt{Qwen2.5-Coder-7B-Instruct} (2024) and \texttt{deepseek-v4-pro} may overlap BugsInPy (2020) or MultiFileTest (2025) sources; we mitigate this because all baselines share identical underlying model checkpoints, developer test files are excluded from C1 slices, and commit hashes are locked.

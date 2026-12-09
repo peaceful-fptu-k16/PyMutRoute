@@ -1,0 +1,578 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ==============================================================================
+% Packages & Unicode Font Support (XeTeX / Tectonic)
+% ==============================================================================
+\usepackage{fontspec}
+\setmainfont[
+  Path=/winfonts/,
+  BoldFont=timesbd.ttf,
+  ItalicFont=timesi.ttf,
+  BoldItalicFont=timesbi.ttf
+]{times.ttf}
+\setsansfont[
+  Path=/winfonts/,
+  BoldFont=arialbd.ttf,
+  ItalicFont=ariali.ttf,
+  BoldItalicFont=arialbi.ttf
+]{arial.ttf}
+\setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}
+
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+% Vietnamese IEEE headings
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\floatname{algorithm}{Thuật toán}
+
+\newcommand{\tool}{PyMutRoute}
+\AtBeginDocument{\renewcommand{\scshape}{\upshape}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\emergencystretch=1.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\renewcommand{\arraystretch}{1.15}
+\makeatletter
+\newsavebox{\pmr@rqbox}
+\newenvironment{rqbox}{%
+  \par\smallskip\noindent
+  \begin{lrbox}{\pmr@rqbox}%
+    \begin{minipage}[c]{\dimexpr\columnwidth-18pt\relax}\footnotesize\setlength{\parskip}{2pt}%
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \colorbox{boxbg}{%
+    \textcolor{navyaccent}{\rule[\dimexpr-\dp\pmr@rqbox-5pt\relax]{2.5pt}{\dimexpr\ht\pmr@rqbox+\dp\pmr@rqbox+10pt\relax}}%
+    \hspace{5pt}\usebox{\pmr@rqbox}\hspace{6pt}%
+  }%
+  \endgroup
+  \par\smallskip
+}
+\makeatother
+
+\lstdefinestyle{pycode}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal!70!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+% ==============================================================================
+% Tiêu đề & Tác giả
+% ==============================================================================
+\title{Sinh Ca Kiểm Thử Đơn Vị Python Đa Tệp Tối Ưu Chi Phí Bằng Cắt Lát Đồ Thị Lời Gọi, Lọc Đột Biến Tương Đương Và Định Tuyến Phân Tầng SLM--LLM}
+
+\author{
+  \IEEEauthorblockN{Nguyễn Thanh Bình}
+  \IEEEauthorblockA{\textit{FPT School of Business and Technology}\\
+  FPT University, Vietnam\\
+  Email: binh25ms13259@fsb.edu.vn}
+}
+
+\maketitle
+
+% ==============================================================================
+% Tóm tắt
+% ==============================================================================
+\begin{abstract}
+Việc sinh ca kiểm thử đơn vị tự động bằng Mô hình Ngôn ngữ Lớn (LLM) đã cải thiện đáng kể độ phủ mã nguồn cấu trúc trên các chương trình Python. Tuy nhiên, khi triển khai các bộ sinh kiểm thử dựa trên LLM trên các kho mã nguồn Python đa tệp thực tế, hệ thống vẫn vấp phải ba rào cản gắn chặt với nhau: (1) lỗi import chéo và lỗi dây chuyền khi thiếu ngữ cảnh liên tệp, đối lập với sự phình to token khi nạp toàn bộ tệp; (2) khoảng cách giữa độ phủ cấu trúc và năng lực phát hiện lỗi, trong đó việc tích hợp kiểm thử đột biến làm xuất hiện các đột biến tương đương không thể bị tiêu diệt gây lãng phí lượt sửa lỗi; và (3) chi phí API và độ trễ quá cao khi mọi vòng sinh, sửa và diệt đột biến đều gọi trực tiếp LLM tiên tiến.
+
+Chúng tôi giới thiệu \tool{}, một khung sinh kiểm thử đơn vị mã nguồn mở tối ưu chi phí cho các dự án Python đa tệp dựa trên ba đóng góp kỹ thuật hiệp đồng: (C1) bộ cắt lát AST và đồ thị lời gọi liên tệp có giới hạn ngân sách token, tự động phân giải \texttt{relative import} và tái xuất qua \texttt{\_\_init\_\_.py}, đồng thời tính chỉ số cấu trúc \texttt{cross\_file\_complexity}; (C2) bộ lọc đột biến tương đương hai tầng chuyên biệt cho Python đặt độ chính xác lên hàng đầu, kết hợp 5 luật AST tĩnh bảo toàn kiểu với bộ phân loại SLM cục bộ bảo thủ---tách bạch hoàn toàn khỏi cơ chế chỉ đột biến dòng đã phủ ở tầng hạ tầng; và (C3) bộ định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng theo tín hiệu thực thi không cần huấn luyện trước, mặc định dùng SLM 7B cục bộ (\texttt{Qwen2.5-Coder-7B-Instruct}) và chỉ leo thang lên LLM tiên tiến khi có tín hiệu xác định từ \texttt{pytest}/\texttt{mutmut} ($k$ lần lỗi liên tiếp, $m$ vòng đột biến cứng đầu, hoặc độ phức tạp $T$), được bảo vệ bởi ngưỡng trần chi phí USD tuyệt đối.
+
+Chúng tôi đánh giá \tool{} so với Pynguin, CoverUp, Pure-SLM và Pure-LLM trên 20 kho mã nguồn Python đa tệp thuộc MultiFileTest ($3$ seed, $300$ lượt chạy, kiểm soát theo $7$ họ dự án độc lập nhằm loại bỏ thiên lệch đồng nhất) và 26 lỗi thực tế đã xác minh từ BugsInPy theo giao thức kiểm thử hồi quy. Trên MultiFileTest, \tool{} đạt điểm đột biến tổng thể cao nhất (\textbf{71,06\%} MS\textsubscript{all}, \textbf{79,80\%} MS\textsubscript{cov}; \textbf{73,68\%} MS\textsubscript{all} theo 7 họ độc lập)---vượt CoverUp \textbf{+13,45 đpt} MS\textsubscript{all} (+20,98 đpt theo họ) và Pure-LLM \textbf{+2,24 đpt}---đồng thời giảm chi phí API Tầng~2 tới \textbf{25,02\%} (\$1,3112 so với \$1,7488 mỗi lượt 20 dự án; Wilcoxon $p < 0,001$) nhờ xử lý \textbf{66,12\%} tổng lượt gọi trên SLM 7B cục bộ miễn phí và thống trị Pareto trước Pure-LLM. Trên 26 lỗi BugsInPy, \tool{} phát hiện \textbf{15/26 lỗi (57,7\%)} so với \textbf{2/26 (7,7\%)} của CoverUp. Kiểm định hai người chấm độc lập trên 180 đột biến còn sống xác nhận độ chính xác \textbf{91,11\%} (Recall \textbf{77,78\%}, Precision \textbf{33,33\%}, $\kappa = 0,4773$ trên nhãn dứt khoát) cho C2. Các thực nghiệm \emph{live} bổ sung trên 6 dự án khẳng định giá trị từng thành phần (\emph{w/o C1} tăng chi phí +24,6\% và độ trễ +83,1\%, \emph{w/o C2-Stage2} giảm 86,4\% số đột biến tương đương được lọc), bộ định tuyến XGBoost giúp giảm \textbf{20,6\%} thời gian chạy thực tế (95,36\% LOFO-CV trên 1.056 symbol), và bộ tái cấu trúc test smell dưới \texttt{RegressionGate} giảm \textbf{7,89\%} mùi mã ở chi phí API \$0.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sinh kiểm thử đơn vị tự động, Python, kiểm thử đột biến, phát hiện đột biến tương đương, định tuyến mô hình ngôn ngữ, mô hình ngôn ngữ cỡ nhỏ, cắt lát đồ thị lời gọi.
+\end{IEEEkeywords}
+
+% ==============================================================================
+% I. Giới thiệu
+% ==============================================================================
+\section{Giới thiệu}
+\label{sec:intro_vi}
+
+Kiểm thử đơn vị là tuyến phòng thủ đầu tiên và tiết kiệm chi phí nhất chống lại lỗi hồi quy trong quy trình tích hợp liên tục (CI/CD). Việc tự viết và bảo trì thủ công các bộ kiểm thử đơn vị chất lượng cao tiêu tốn nhiều nhân lực, dễ bỏ sót các nhánh biên và tương tác liên mô-đun. Trong những năm gần đây, các Mô hình Ngôn ngữ Lớn (LLMs) đã thay đổi mạnh mẽ bài toán sinh kiểm thử tự động, vượt qua các công cụ SBST truyền thống như Pynguin~\cite{lukasczyk2022pynguin} cả về tính dễ đọc lẫn độ phủ cấu trúc~\cite{lemieux2023codamosa,schafer2024testpilot,pizzorno2025coverup}.
+
+Tuy nhiên, khi áp dụng LLM vào \emph{dự án Python đa tệp thực tế}, vẫn tồn tại ba thách thức gắn kết chặt chẽ:
+\begin{enumerate}
+    \item \textbf{Ngữ cảnh liên tệp đối lập với phình to token:} Phần lớn nghiên cứu trước tập trung vào hàm đơn lẻ hoặc lớp Java độc lập~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. Trong gói Python đa tệp, kiểu động, \texttt{relative import} và chuỗi tái xuất qua \texttt{\_\_init\_\_.py} khiến LLM thường xuyên sinh ra lỗi \texttt{ImportError} và lỗi dây chuyền khi thiếu định nghĩa liên tệp~\cite{wang2026multifiletest}; ngược lại, nạp toàn bộ tệp làm tăng mạnh chi phí token và nhiễu ngữ cảnh.
+    \item \textbf{Ảo giác độ phủ và đột biến tương đương:} CoverUp~\cite{pizzorno2025coverup} hay SymPrompt~\cite{ryan2024symprompt} tối ưu độ phủ dòng/nhánh, nhưng độ phủ 100\% vẫn có thể chỉ đạt 4\% điểm đột biến~\cite{wang2026mutgen,alahmad2026classevalpython}. Tích hợp kiểm thử đột biến giúp tăng cường \emph{assertion}~\cite{dakhel2024mutap,straubinger2025mutation}, nhưng làm nảy sinh các \emph{đột biến tương đương} mà không bộ kiểm thử hợp lệ nào diệt được. Khác với C/C++ có Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce}, Python thông dịch không có tầng tối ưu mã máy để loại bỏ chúng.
+    \item \textbf{Chi phí LLM tiên tiến quá cao:} Vòng lặp sinh--chạy--sửa và diệt đột biến tiêu tốn nhiều lượt gọi mô hình~\cite{straubinger2025mutation,chang2026advertest}, trong khi các mô hình SLM mã nguồn mở như \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} có thể chạy cục bộ với chi phí API gần bằng 0.
+\end{enumerate}
+
+Listing~\ref{lst:motivating_vi} minh họa cả ba rào cản trên cùng một gói định giá đa tệp Python: hàm \texttt{final\_price} phụ thuộc vào \texttt{apply\_discount} được tái xuất qua \texttt{billing/\_\_init\_\_.py} đồng thời ghi log \texttt{logger.debug}. Thiếu C1 sẽ thiếu điều kiện biên \texttt{rate > 0.5}; chỉ tối ưu độ phủ dễ bỏ qua điều kiện biên \texttt{amount <= 0}; và nếu không lọc được đột biến chuỗi log ở C2, bộ định tuyến C3 sẽ leo thang sai sang LLM đắt tiền.
+
+\begin{lstlisting}[style=pycode,label=lst:motivating_vi,caption={Ví dụ minh họa gói Python đa tệp thể hiện phụ thuộc tái xuất liên tệp và đột biến tương đương trên chuỗi debug log.}]
+# billing/rules.py
+def apply_discount(amount: float, rate: float) -> float:
+    if rate < 0.0 or rate > 0.5:
+        raise ValueError("invalid discount rate")
+    return round(amount * (1.0 - rate), 2)
+
+# billing/__init__.py
+from .rules import apply_discount
+
+# billing/invoice.py
+import logging
+from . import apply_discount
+logger = logging.getLogger(__name__)
+
+def final_price(amount: float, rate: float) -> float:
+    logger.debug("Applying rate %.2f", rate)
+    if amount <= 0:
+        return 0.0
+    return apply_discount(amount, rate)
+\end{lstlisting}
+
+Để giải quyết đồng thời ba nút thắt trên, chúng tôi đề xuất \tool{} với ba đóng góp chính: \textbf{C1} (cắt lát AST và đồ thị lời gọi liên tệp theo ngân sách token và tính chỉ số \texttt{cross\_file\_complexity}), \textbf{C2} (bộ lọc đột biến tương đương hai tầng AST + SLM đặt độ chính xác lên trước), và \textbf{C3} (định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng thực thi theo $(k, m, T)$ và bộ bảo vệ ngân sách USD). Chúng tôi trả lời bốn câu hỏi nghiên cứu: \textbf{RQ1} (Hiệu quả \& phát hiện lỗi thật), \textbf{RQ2} (Hiệu quả chi phí \& biên Pareto), \textbf{RQ3} (Phân tích thành phần \& độ nhạy), và \textbf{RQ4} (Phân tích nguyên nhân lỗi).
+
+% ==============================================================================
+% II. Phương pháp tiếp cận
+% ==============================================================================
+\section{Phương pháp tiếp cận}
+\label{sec:approach_vi}
+
+Hệ thống \tool{} vận hành theo kiến trúc mô-đun hai pha cho từng hàm/lớp mục tiêu $s$ trong kho mã $R$ (Hình~\ref{fig:arch_vi}): Pha~A sinh và sửa lỗi kiểm thử dựa trên độ phủ nhánh \texttt{coverage.py}; Pha~B thực thi \texttt{mutmut} trên các dòng đã phủ, lọc đột biến tương đương bằng C2 và tiêu diệt các đột biến còn sống dưới sự điều phối của C3. Thuật toán~\ref{alg:pymutroute_vi} tóm tắt chu trình xử lý trọn vẹn cho một ký hiệu mục tiêu.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  font=\sffamily\scriptsize,
+  box/.style={draw=navyaccent!75, rounded corners=3pt, fill=boxbg, align=center, minimum height=10.5mm, inner sep=4pt},
+  core/.style={draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg, align=center, minimum height=11.5mm, inner sep=4pt},
+  tier1/.style={draw=teal!70!black, thick, rounded corners=3pt, fill=teal!8, align=center, minimum height=9.5mm, inner sep=4pt},
+  tier2/.style={draw=orange!75!black, thick, rounded corners=3pt, fill=orange!10, align=center, minimum height=9.5mm, inner sep=4pt},
+  arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
+]
+  \node[box, minimum width=24mm] (repo) {\textbf{Kho mã đa tệp}\\Python AST +\\Đồ thị lời gọi};
+  \node[core, right=of repo, minimum width=34mm] (c1) {\textbf{C1: Bộ cắt lát ngữ cảnh}\\Phân giải import/re-export\\Ngân sách $B_{\text{ctx}}$, độ phức tạp $\sigma$};
+  \node[box, right=of c1, minimum width=30mm] (phaseA) {\textbf{Pha A: Sinh \& Sửa}\\Độ phủ dòng/nhánh\\(\texttt{pytest} + \texttt{coverage.py})};
+  \node[core, right=of phaseA, minimum width=37mm] (c2) {\textbf{Pha B + Bộ lọc C2}\\\texttt{mutmut} (dòng đã phủ)\\Tầng 1 (AST) $\rightarrow$ Tầng 2 (SLM)};
+  \node[box, right=of c2, minimum width=26mm] (out) {\textbf{Bộ test đã xác minh}\\Pass 100\% +\\Nhật ký JSONL};
+
+  \node[core, below=14mm of phaseA, xshift=14mm, minimum width=54mm] (c3) {\textbf{C3: Bộ định tuyến phân tầng \& Bảo vệ ngân sách}\\Kích hoạt: $f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Trần $c < C_{\max}$};
+  \node[tier1, left=10mm of c3, minimum width=36mm] (slm) {\textbf{Tầng 1: SLM 7B cục bộ}\\\texttt{Qwen2.5-Coder-7B}\\(\$0,00 API, \texttt{temp=0.2/0.0})};
+  \node[tier2, right=10mm of c3, minimum width=36mm] (llm) {\textbf{Tầng 2: LLM tiên tiến}\\\texttt{deepseek-v4-pro}\\Chỉ gọi khi leo thang};
+
+  \draw[arr] (repo) -- (c1);
+  \draw[arr] (c1) -- (phaseA);
+  \draw[arr] (phaseA) -- (c2);
+  \draw[arr] (c2) -- (out);
+  \draw[arr] (c1.south) -- ++(0,-4.8mm) -| node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$} ([xshift=-20mm]c3.north);
+  \draw[arr, <->] (phaseA.south) -- (phaseA.south |- c3.north);
+  \draw[arr, <->] (c2.south) -- ++(0,-4.8mm) -| ([xshift=18mm]c3.north);
+  \draw[arr, <->] (c3.west) -- (slm.east);
+  \draw[arr, <->] (c3.east) -- (llm.west);
+\end{tikzpicture}%
+}
+\caption{Kiến trúc hiệp đồng đầu-cuối của \tool{} kết hợp cắt lát liên tệp C1, Pha~A tối ưu độ phủ, Pha~B diệt đột biến có bộ lọc hai tầng C2, và định tuyến phân tầng SLM$\rightarrow$LLM C3.}
+\label{fig:arch_vi}
+\end{figure*}
+
+\begin{algorithm}[t]
+\caption{Vòng lặp tác tử theo từng ký hiệu của \tool{}}
+\label{alg:pymutroute_vi}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Ký hiệu $s$, kho mã $R$, ngân sách ngữ cảnh $B_{\text{ctx}}$, ngưỡng $(k, m, T)$, trần USD $C_{\max}$
+\Ensure Bộ kiểm thử tốt nhất $t^\star$ và chi phí $c$
+\State $\mathcal{X} \gets \Call{SliceContext}{R, s, B_{\text{ctx}}}$; $\sigma \gets \mathcal{X}.\text{cross\_file\_complexity}$ \Comment{\textbf{C1}}
+\State $t^\star \gets \varnothing$, $f_{\text{fail}} \gets 0$
+\For{$r \gets 0$ \textbf{to} $R_{\max} - 1$} \Comment{\textbf{Pha A: Sinh \& sửa theo độ phủ}}
+    \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
+    \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, 0, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
+    \State $t \gets \Call{GenerateOrRepair}{d.\text{tier}, \mathcal{X}, t^\star, \text{last\_err}}$; cập nhật $c$
+    \State $\text{res} \gets \Call{RunSandbox}{R, t}$
+    \If{$\text{res.passed}$} cập nhật $t^\star$; $f_{\text{fail}} \gets 0$; thoát nếu đủ $\tau_{\text{cov}}$
+    \Else\ $f_{\text{fail}} \gets f_{\text{fail}} + 1$
+    \EndIf
+\EndFor
+\If{$t^\star \neq \varnothing$} \Comment{\textbf{Pha B: Đột biến + Bộ lọc C2 + Diệt mutant}}
+    \State $M_{\text{surv}} \gets \Call{RunMutmut}{R, t^\star, \text{covered\_only}=\text{True}} \cap \text{span}(s)$
+    \State Lọc $M_{\text{act}} \subseteq M_{\text{surv}}$ qua AST Tầng~1 (\$0) rồi SLM Tầng~2 ($T=0$) \Comment{\textbf{C2}}
+    \ForAll{$\mu \in M_{\text{act}}$}
+        \State $r_{\text{mut}} \gets 0$; thử tối đa $\max(2, m+1)$ lượt định tuyến qua C3
+        \State Cập nhật $t^\star \gets t'$ nếu pass, diệt $\mu$ và không tụt độ phủ
+    \EndFor
+\EndIf
+\State \Return $t^\star, c$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{C1: Cắt lát ngữ cảnh AST \& Đồ thị lời gọi liên tệp}
+\texttt{RepoSymbolIndex} và \texttt{CallGraphSlicer} quét toàn bộ tệp Python (hỗ trợ cả bố cục phẳng và \texttt{src/}), phân giải các lệnh nhập tương đối (mức $\ell > 0$), truy vết tái xuất qua \texttt{\_\_init\_\_.py} kèm tập đã thăm để tránh vòng lặp, và mở rộng BFS tối đa $2$ bước gọi hàm. Với bộ ước lượng token $\widehat{\text{tok}}(x) = \max(1, \lfloor |x| / 4 \rfloor)$ và ngân sách $B_{\text{ctx}} = 4{,}096$ token, ngữ cảnh được đóng gói theo thứ tự ưu tiên: (1)~mã mục tiêu $s$, (2)~câu lệnh \texttt{import} liên quan, (3)~hàm được gọi ($\le 12$ dòng giữ nguyên văn; dài hơn rút gọn còn chữ ký, docstring và \texttt{...}). Trước khi cắt bớt, C1 tính độ phức tạp liên tệp:
+\begin{equation}
+\text{cross\_file\_complexity}(s) = \left|\mathcal{C}_{\text{cross}}(s)\right| + \left|\mathcal{E}_{\text{ext}}(s)\right|,
+\end{equation}
+trong đó $\mathcal{C}_{\text{cross}}(s)$ là tập hàm được gọi ở tệp khác và $\mathcal{E}_{\text{ext}}(s)$ là các phụ thuộc ngoài hoặc thư viện chuẩn có I/O/ngẫu nhiên.
+
+\subsection{C2: Bộ lọc đột biến tương đương hai tầng}
+Chúng tôi tách biệt cơ chế hạ tầng \texttt{mutate\_only\_covered\_lines = true} khỏi bài toán lọc ngữ nghĩa. \textbf{Tầng~1} (\texttt{AstEquivalenceFilter}, \$0 chi phí) áp dụng 5 luật chuẩn hóa AST bảo toàn kiểu dữ liệu Python: (1)~\texttt{docstring\_or\_comment\_only}; (2)~\texttt{type\_annotation\_only}; (3)~\texttt{dead\_code\_branch} (sau \texttt{return}/\texttt{raise}, \texttt{if TYPE\_CHECKING:}); (4)~\texttt{logging\_or\_debug\_string} (\texttt{logger.debug}); và (5)~\texttt{algebraic\_identity} an toàn kiểu Python (như \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} với số nguyên, \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}; cố ý loại trừ \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} vì phép chia \texttt{/} ép \texttt{int} thành \texttt{float}). Chỉ các đột biến không khớp Tầng~1 mới sang \textbf{Tầng~2} để SLM phân loại ở \texttt{temperature = 0,0} và chỉ lọc khi \texttt{equivalent == true} với độ tin cậy $\ge 0,70$.
+
+\subsection{C3: Định tuyến phân tầng SLM$\rightarrow$LLM và Bảo vệ Ngân sách}
+Ở mỗi lượt, hàm định tuyến thuần $\pi(\text{state})$ nhận trạng thái $(f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$ và giữ yêu cầu ở Tầng~1 (\texttt{SLM}) trừ khi kích hoạt theo thứ tự ưu tiên:
+\begin{equation}
+\label{eq:routing_vi}
+\small
+\text{tier}^{\star}(\text{state}) =
+\begin{cases}
+\text{LLM}\;(\text{\texttt{fail\_exceeded}}), & \text{nếu } f_{\text{fail}} \ge k \\
+\text{LLM}\;(\text{\texttt{stubborn\_mut}}),  & \text{nếu } r_{\text{mut}} \ge m \\
+\text{LLM}\;(\text{\texttt{complexity}}),     & \text{nếu } \sigma \ge T \\
+\text{SLM}\;(\text{\texttt{default\_slm}}),   & \text{ngược lại}
+\end{cases}
+\end{equation}
+với ngưỡng mặc định $(k, m, T) = (2, 1, 5)$. Bộ bảo vệ ngân sách hạ cấp hoặc dừng sạch khi lũy kế chạm trần USD $C_{\max}$.
+
+% ==============================================================================
+% III. Thiết lập thực nghiệm
+% ==============================================================================
+\section{Thiết lập thực nghiệm}
+\label{sec:setup_vi}
+
+\begin{enumerate}
+    \item \textbf{MultiFileTest (ProjectTest) Python~\cite{wang2026multifiletest}:} Toàn bộ 20 kho mã đa tệp (122 tệp, 13.092 LOC), chạy đủ 5 phương pháp (\texttt{Pynguin 0.48.0}, \texttt{CoverUp v0.6.3}, \texttt{Pure-SLM}, \texttt{Pure-LLM}, \texttt{\tool{ Full}}) qua 3 seed $\{42, 1337, 2026\}$ ($300$ lượt chạy; $1.056$ lượt symbol mỗi cấu hình \tool{}). Để loại trừ thiên lệch khi 9 dự án xuất phát từ \texttt{rlcard} và 5 từ \texttt{stock}/\texttt{structly}, chúng tôi báo cáo song song theo cả 20 dự án lẫn \textbf{7 họ dự án độc lập}.
+    \item \textbf{BugsInPy~\cite{widyasari2020bugsinpy}:} 26 lỗi thực tế đã kiểm chứng thuộc 6 dự án (\texttt{PySnooper}, \texttt{black}, \texttt{httpie}, \texttt{thefuck}, \texttt{tqdm}, \texttt{youtube-dl}) theo giao thức kiểm thử hồi quy (sinh test trên bản \texttt{fixed}, kiểm chứng pass trên \texttt{fixed} và fail trên \texttt{buggy}).
+    \item \textbf{Hạ tầng \& Kiểm định thống kê:} Tầng~1 dùng \texttt{Qwen2.5-Coder-7B-Instruct} (\$0 API); Tầng~2 dùng \texttt{deepseek-v4-pro} (\$0,27/\$1,10 per 1M token), tổng chi phí toàn bộ chuỗi thực nghiệm (300 lượt + 52 lượt BugsInPy + ablation/sensitivity + P4.8 live) đạt \textbf{\$14,9636 / \$50,00}. Đo lường chạy trong Docker cô lập \texttt{--network=none}. So sánh thống kê dùng kiểm định Wilcoxon hai phía có hiệu chỉnh Holm--Bonferroni ($p_{\text{adj}}$) và kích thước hiệu ứng Vargha--Delaney $\hat{A}_{12}$.
+\end{enumerate}
+
+% ==============================================================================
+% IV. Kết quả thực nghiệm
+% ==============================================================================
+\section{Kết quả thực nghiệm}
+\label{sec:results_vi}
+
+\subsection{RQ1: Hiệu quả sinh kiểm thử và phát hiện lỗi thực tế}
+Bảng~\ref{tab:rq1_mft_vi} tổng hợp kết quả 300 lượt chạy MultiFileTest và Bảng~\ref{tab:rq1_stats_vi} trình bày các kiểm định thống kê cặp. Trên cả 20 dự án, \tool{} đạt điểm đột biến cao nhất (\textbf{71,06\% $\pm$ 20,35\%} MS\textsubscript{all} và \textbf{79,80\% $\pm$ 17,70\%} MS\textsubscript{cov}; vượt CoverUp \textbf{+13,45 đpt} và Pure-LLM \textbf{+2,24 đpt}). Khi gom theo 7 họ độc lập, \tool{} dẫn đầu mọi chỉ số phát hiện lỗi: \textbf{98,88\%} tỷ lệ pass, \textbf{73,68\%} MS\textsubscript{all} (vượt CoverUp \textbf{+20,98 đpt}, $\hat{A}_{12}=0,755$ mức \emph{lớn}) và \textbf{82,33\%} MS\textsubscript{cov}. Trên 26 lỗi BugsInPy (Bảng~\ref{tab:rq1_bugs_vi}), \tool{} phát hiện \textbf{15/26 lỗi (57,7\%)} với chi phí \$0,2451 so với chỉ \textbf{2/26 (7,7\%)} của CoverUp (do 16/26 lượt CoverUp chạm timeout 300\,s hoặc lỗi quyền container Python 3.8).
+
+\begin{table*}[t]
+\centering
+\caption{Hiệu quả RQ1 đa seed ($N=3$) trên MultiFileTest ($20$ dự án và $7$ họ độc lập).}
+\label{tab:rq1_mft_vi}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Phương pháp} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{MS\textsubscript{cov} (\%)} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Toàn bộ 20 dự án MultiFileTest ($N=3$ seed, 300 lượt)}} \\
+Pynguin (0.48.0)        & 46,11$\pm$25,80 & 56,34$\pm$29,88 & 41,82$\pm$32,21 &  8,77$\pm$13,47 & 18,70$\pm$20,06 \\
+Pure-SLM (\texttt{7B})  & 73,33$\pm$33,51 & 21,76$\pm$12,92 &  9,16$\pm$14,89 &  4,59$\pm$3,90  & 45,71$\pm$24,87 \\
+CoverUp (v0.6.3)        & \textbf{98,02$\pm$7,44} & 86,11$\pm$14,80 & 78,94$\pm$20,73 & 57,61$\pm$31,74 & 69,27$\pm$31,95 \\
+Pure-LLM                & 94,92$\pm$16,29 & \textbf{91,27$\pm$17,87} & \textbf{86,90$\pm$17,91} & 68,82$\pm$28,56 & 73,81$\pm$28,46 \\
+\textbf{\tool{} (Full)} & 96,57$\pm$14,89 & 89,04$\pm$16,48 & 82,27$\pm$19,08 & \textbf{71,06$\pm$20,35} & \textbf{79,80$\pm$17,70} \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Tổng hợp theo 7 họ dự án độc lập ($N=3$ seed)}} \\
+Pynguin (0.48.0)        & 29,14$\pm$25,73 & 52,61$\pm$36,40 & 43,55$\pm$35,53 &  8,70$\pm$15,37 & 13,80$\pm$20,37 \\
+Pure-SLM (\texttt{7B})  & 59,63$\pm$25,92 & 20,31$\pm$12,57 & 11,87$\pm$12,81 &  5,91$\pm$4,54  & 38,96$\pm$19,17 \\
+CoverUp (v0.6.3)        & 95,10$\pm$12,54 & 84,53$\pm$13,41 & 79,79$\pm$13,15 & 52,70$\pm$27,60 & 63,41$\pm$31,05 \\
+Pure-LLM                & 97,96$\pm$3,49  & \textbf{92,07$\pm$11,46} & \textbf{87,34$\pm$14,24} & 66,87$\pm$17,07 & 74,57$\pm$14,75 \\
+\textbf{\tool{} (Full)} & \textbf{98,88$\pm$2,85} & 91,50$\pm$7,54  & 85,51$\pm$10,30 & \textbf{73,68$\pm$11,74} & \textbf{82,33$\pm$7,54} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Kiểm định thống kê Wilcoxon và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$ của \tool{} (\texttt{full}) qua $N=3$ seed ($p_{\text{adj}}$ = Holm--Bonferroni).}
+\label{tab:rq1_stats_vi}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{So sánh với} & \textbf{Chỉ số} & \textbf{Phạm vi} & \textbf{$\Delta$} & \textbf{$p$ ($p_{\text{adj}}$)} & \textbf{$\hat{A}_{12}$ (Mức độ)} \\
+\midrule
+Pynguin   & MS\textsubscript{all} & 20 / 7 & +62,29 / +64,98 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 0,990 / 1,000 (Lớn) \\
+Pure-SLM  & MS\textsubscript{all} & 20 / 7 & +66,47 / +67,77 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 1,000 / 1,000 (Lớn) \\
+CoverUp   & MS\textsubscript{all} & 20 / 7 & +13,45 / +20,98 & 0,154 (0,307) / 0,219 (0,438)       & 0,615 (Nhỏ) / 0,755 (Lớn) \\
+Pure-LLM  & Line Cov              & 20 / 7 & -2,23 / -0,57   & 0,029 (0,058) / 0,688 (0,750)       & 0,355 (TB) / 0,388 (Nhỏ) \\
+Pure-LLM  & Chi phí (USD)         & 20 / 7 & -0,022 / -0,024 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 0,363 (Nhỏ) / 0,306 (TB) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Phát hiện lỗi thực tế trên 26 bug BugsInPy đã kiểm chứng.}
+\label{tab:rq1_bugs_vi}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Dự án} & \textbf{Số bug} & \textbf{\tool{} (Full)} & \textbf{CoverUp (v0.6.3)} & \textbf{Nguyên nhân bỏ sót chính} \\
+\midrule
+\texttt{PySnooper}  & 1  & 1 / 1 & 1 / 1 & --- / --- \\
+\texttt{black}      & 6  & 4 / 6 & 0 / 6 & Oracle yếu Pha A (2) / timeout + lỗi quyền (6) \\
+\texttt{httpie}     & 3  & 2 / 3 & 0 / 3 & Pha A py3.8 (1) / timeout (3) \\
+\texttt{thefuck}    & 4  & 2 / 4 & 0 / 4 & Pha A py3.8 (2) / timeout + môi trường (4) \\
+\texttt{tqdm}       & 6  & 4 / 6 & 1 / 6 & Pha A py3.8 (2) / timeout + TypeError (5) \\
+\texttt{youtube-dl} & 6  & 2 / 6 & 0 / 6 & Tệp đơn khối quá ngưỡng (3) / timeout (6) \\
+\midrule
+\textbf{Tổng}       & \textbf{26} & \textbf{15 / 26 (57,7\%)} & \textbf{2 / 26 (7,7\%)} & Chi phí: \$0,2451 so với \$0,1417 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{rqbox}
+\textbf{Trả lời RQ1:} Qua 300 lượt chạy MultiFileTest, \tool{} đạt tỷ lệ pass \textbf{96,57\%}, độ phủ dòng \textbf{89,04\%} và điểm đột biến cao nhất (\textbf{71,06\% / 79,80\%} all/cov; \textbf{73,68\%} trên 7 họ độc lập, $\hat{A}_{12}=0,755$ trước CoverUp). Trên 26 lỗi BugsInPy, \tool{} phát hiện \textbf{57,7\%} so với \textbf{7,7\%} của CoverUp.
+\end{rqbox}
+
+\subsection{RQ2: Hiệu quả chi phí và Biên tối ưu Pareto}
+Định tuyến C3 giảm chi phí API Tầng~2 trung bình từ \textbf{\$1,7488} (Pure-LLM: \$0,01336/100\,LOC) xuống \textbf{\$1,3112} (\$0,01002/100\,LOC)---tiết kiệm \textbf{25,02\%} có ý nghĩa thống kê ($p_{\text{adj}} < 0,001$; \textbf{33,2\%} theo 7 họ độc lập, rẻ hơn trên 20/20 dự án). Trên 1.056 lượt symbol qua 3 seed, \tool{} gọi SLM 5.197 lần và LLM 2.663 lần (\textbf{66,12\%} tổng lượt gọi chạy cục bộ miễn phí), giải quyết dứt điểm 76 symbol chỉ bằng SLM. Trong Bảng~\ref{tab:rq2_pareto_vi} và Hình~\ref{fig:pareto_vi}, \textbf{Pynguin}, \textbf{CoverUp} và \textbf{\tool{} (Full)} là ba điểm tối ưu Pareto, còn \textbf{Pure-LLM} bị thống trị hoàn toàn.
+
+\begin{table*}[t]
+\centering
+\caption{Chi phí, độ trễ (trung bình mỗi đợt 20 dự án) và Biên Pareto.}
+\label{tab:rq2_pareto_vi}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lrrrrrc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Phương pháp} & \textbf{SLM / LLM} & \textbf{SLM\%} & \textbf{Chi phí (\$)} & \textbf{\$/100\,LOC} & \textbf{Thời gian (s)} & \textbf{Pareto} \\
+\midrule
+Pynguin (0.48)         & 0 / 0           & 0,0\%   & 0,0000 & 0,00000 & 5.769  & Tối ưu \\
+Pure-SLM (\texttt{7B}) & 1.615,7 / 0     & 100,0\% & 0,0000 & 0,00000 & 44.326 & Bị trị \\
+CoverUp (v0.6.3)       & 0 / 1.965,0     & 0,0\%   & 0,9758 & 0,00745 & 10.437 & Tối ưu \\
+\textbf{\tool{} (Full)} & 1.732,3 / 887,7 & \textbf{66,1\%} & \textbf{1,3112} & \textbf{0,01002} & 75.868 & \textbf{Tối ưu} \\
+Pure-LLM               & 405,0 / 883,7   & 31,4\%  & 1,7488 & 0,01336 & 43.031 & Bị trị \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.95\columnwidth,
+  height=5.4cm,
+  xlabel={Chi phí API Tầng~2 trung bình mỗi đợt 20 dự án (USD)},
+  ylabel={Điểm đột biến TB MS\textsubscript{all} (\%)},
+  xmin=-0.15, xmax=2.14,
+  ymin=-6, ymax=90,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+]
+  \addplot[dashed, thick, color=navyaccent] coordinates {(0.0, 8.77) (0.9758, 57.61) (1.3112, 71.06)};
+  \addplot[only marks, mark=*, mark size=2.8pt, color=navyaccent] coordinates {
+    (0.0, 8.77)
+    (0.9758, 57.61)
+    (1.3112, 71.06)
+  };
+  \addplot[only marks, mark=triangle*, mark size=3pt, color=red!75!black] coordinates {
+    (0.0, 4.59)
+    (1.7488, 68.82)
+  };
+  \draw[thin, navyaccent!60] (axis cs:0.0,8.77) -- (axis cs:0.34,14.5);
+  \node[anchor=west, font=\scriptsize] at (axis cs:0.36,14.5) {Pynguin (\$0,00; 8,8\%)};
+  \draw[thin, red!60] (axis cs:0.0,4.59) -- (axis cs:0.34,1.5);
+  \node[anchor=west, font=\scriptsize, text=red!75!black] at (axis cs:0.36,1.5) {Pure-SLM (Bị trị)};
+  \draw[thin, navyaccent!60] (axis cs:0.9758,57.61) -- (axis cs:0.86,61.0);
+  \node[anchor=east, align=center, font=\scriptsize] at (axis cs:0.85,62.5) {CoverUp\\(\$0,98; 57,6\%)};
+  \node[anchor=south, font=\scriptsize\bfseries, text=navyaccent] at (axis cs:1.30,77.0) {\tool{} Full (\$1,31; 71,1\%)};
+  \draw[thin, red!60] (axis cs:1.7488,68.82) -- (axis cs:1.74,51.0);
+  \node[anchor=north east, align=center, font=\scriptsize, text=red!75!black] at (axis cs:2.08,50.5) {Pure-LLM\\(\$1,75; 68,8\%; Bị trị)};
+\end{axis}
+\end{tikzpicture}
+\caption{Biên tối ưu Pareto giữa Chi phí API và Điểm đột biến qua $300$ lượt chạy MultiFileTest.}
+\label{fig:pareto_vi}
+\end{figure}
+
+\begin{rqbox}
+\textbf{Trả lời RQ2:} Định tuyến phân tầng cắt giảm \textbf{25,02\%} chi phí API so với Pure-LLM trên 20 dự án (\$1,3112 so với \$1,7488; $p_{\text{adj}} < 0,001$) và \textbf{33,2\%} theo họ độc lập, chuyển \textbf{66,12\%} lượt gọi sang SLM cục bộ miễn phí và thống trị Pareto trước Pure-LLM.
+\end{rqbox}
+
+\subsection{RQ3: Kiểm chứng thành phần (Ablation), Độ nhạy \& Bộ lọc C2}
+Trên 6 dự án tiêu biểu Đợt 1 (84 symbol/biến thể, Bảng~\ref{tab:rq3_ablation_vi}), khi tắt cắt lát ngữ cảnh (\emph{w/o C1}), chi phí API tăng \textbf{+24,6\%} (\$0,3543 so với \$0,2843) và thời gian chạy tăng vọt \textbf{+83,1\%} (24.895\,s so với 13.595\,s), riêng \texttt{keras\_preprocessing} rớt 10,00 đpt độ phủ dòng ($92,29\% \rightarrow 82,29\%$). Khi tắt Tầng~1 AST (\emph{w/o C2-Stage1}), thời gian chạy tăng \textbf{+68,6\%} (22.920\,s) do mọi ứng viên phải qua SLM; khi tắt Tầng~2 SLM (\emph{w/o C2-Stage2}), số đột biến tương đương lọc được sụt \textbf{-86,4\%} ($22 \rightarrow 3$). Quét 6 điểm theo từng trục quanh $(k=2, m=1, T=5)$ (Hình~\ref{fig:sensitivity_vi}) xác nhận cấu hình mặc định đạt tốc độ nhanh nhất (\textbf{3.090,7\,s}, 77,63\% MS\textsubscript{all}, \$0,0716), trong khi $m=2$ chậm hơn +47,1\% (4.546\,s) và $T=3$ làm tăng chi phí +27,2\% (\$0,0911). Trên 180 đột biến gán nhãn bởi 2 người chấm (Bảng~\ref{tab:c2_prf_vi}, $\kappa = 0,2462$ toàn phần / $0,4773$ dứt khoát), C2 đạt \textbf{Accuracy = 91,11\%}, \textbf{Recall = 77,78\%} và \textbf{Precision = 33,33\%} (7/14 FP rơi vào chuỗi thông báo trong \texttt{raise}).
+
+\begin{table*}[t]
+\centering
+\caption{Kiểm chứng thành phần \emph{live} RQ3 trên 6 dự án Đợt 1 ($84$ symbol/cấu hình, Seed $42$).}
+\label{tab:rq3_ablation_vi}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Cấu hình} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{Eq.\ Lọc} & \textbf{SLM / LLM} & \textbf{Chi phí (\$)} & \textbf{Thời gian (s)} \\
+\midrule
+\textbf{\tool{} (Full)} & 99,85 & 93,64 & 77,47 & 22 & 522 / 236 & \textbf{0,2843} & \textbf{13.595,1} \\
+\emph{w/o C1}             & 99,91 & 93,73 & 80,51 & 29 & 530 / 247 & 0,3543 (+24,6\%) & 24.895,4 (+83,1\%) \\
+\emph{w/o C2-Stage1}      & 100,00 & 95,38 & 81,15 & 27 & 543 / 223 & 0,2590 (-8,9\%)  & 22.919,8 (+68,6\%) \\
+\emph{w/o C2-Stage2}      & 100,00 & 93,61 & 78,86 & 3 (-86,4\%) & 289 / 227 & 0,2765 (-2,7\%) & 17.923,3 (+31,8\%) \\
+Pure-LLM                  & 100,00 & 98,28 & 75,72 & 23 & 119 / 222 & 0,4048 (+42,4\%) & 8.673,4 \\
+Pure-SLM                  & 83,33  & 30,21 & 13,67 & 2  & 562 / 0   & 0,0000 & 9.790,6 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Độ chính xác bộ lọc C2 trên 180 đột biến có nhãn chuẩn ($\kappa = 0,2462$ / $0,4773$).}
+\label{tab:c2_prf_vi}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Cấu hình} & \textbf{TP / FP / TN / FN} & \textbf{P / R / F1 / Acc (\%)} & \textbf{Cohen's $\kappa$} \\
+\midrule
+C2 S1+2 & 7 / 14 / 157 / 2 & 33,3 / 77,8 / 46,7 / 91,1 & 0,246 / 0,477 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=9pt,
+  width=0.95\columnwidth,
+  height=4.8cm,
+  enlarge x limits=0.14,
+  ylabel={MS\textsubscript{all} TB (\%) / Thời gian ($\times 100$\,s)},
+  symbolic x coords={(1.1.5),(2.1.5)*,(3.1.5),(2.2.5),(2.1.3),(2.1.8)},
+  xtick=data,
+  xticklabels={$k{=}1$,Mặc định,$k{=}3$,$m{=}2$,$T{=}3$,$T{=}8$},
+  ymin=0, ymax=104,
+  grid=major,
+  grid style={gray!20},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\scriptsize, draw=none},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    ((1.1.5),81.62) ((2.1.5)*,77.63) ((3.1.5),74.09) ((2.2.5),79.27) ((2.1.3),77.91) ((2.1.8),52.33)
+  };
+  \addplot[fill=orange!75, draw=orange!80!black] coordinates {
+    ((1.1.5),36.25) ((2.1.5)*,30.91) ((3.1.5),34.03) ((2.2.5),45.46) ((2.1.3),38.46) ((2.1.8),37.72)
+  };
+  \legend{MS\textsubscript{all} TB (\%), Tổng thời gian ($\times 100$\,s)}
+\end{axis}
+\end{tikzpicture}
+\caption{Quét độ nhạy 6 điểm theo trục quanh $(k=2, m=1, T=5)$ trên \texttt{slugify}, \texttt{blackjack} và \texttt{svm}.}
+\label{fig:sensitivity_vi}
+\end{figure}
+
+\subsection{RQ4 \& Mở rộng trực tuyến P4.8 / P4.9}
+Phân tích RQ4 cho thấy 4 nhóm nút thắt chính: phụ thuộc đường dẫn dữ liệu tương đối trên \texttt{doudizhu}, gãy trampoline \texttt{mutmut} trên bộ test ghép ($4/60$ ở \tool{} thấp hơn $9/60$ Pure-LLM và $10/60$ CoverUp), các lớp ràng buộc \texttt{metaclass}/\texttt{descriptor} ($4,36\%$ symbol chưa pass), và giới hạn Python $\ge 3.10$ của \texttt{mutmut 3.8.1} trên BugsInPy.
+
+Ở hai mở rộng P4.8 và P4.9: (1)~Kiểm chứng chéo LOFO-CV 7 họ trên 1.056 symbol cho thấy bộ định tuyến XGBoost đạt \textbf{95,36\% độ chính xác} (PR-AUC \textbf{0,9798}); khi chạy \emph{live} trên 6 dự án, \texttt{PredictiveRouterPolicy} cắt giảm \textbf{76,2\%} số lượt gọi SLM ($522 \rightarrow 124$) và giảm \textbf{20,6\%} tổng thời gian thực thi ($13.595\text{\,s} \rightarrow 10.799\text{\,s}$), đạt 100\% pass rate và tăng MS trên 3/4 dự án sạch \texttt{mutmut} (\texttt{slugify}: 88,43\%, \texttt{blackjack}: 94,29\%, \texttt{svm}: 81,48\%) với đánh đổi tăng chi phí LLM (\$0,4168 so với \$0,2843) do bỏ qua sinh nháp ở Vòng 0. (2)~Kiểm toán AST trên 300 bộ test P4.1 ghi nhận mật độ mùi mã của \tool{} là \textbf{1,0252 smell/test} (Bảng~\ref{tab:smells_summary_vi}, thấp hơn \textbf{30,3\%} so với CoverUp và 33,7\% so với Pynguin, $0$ \emph{Mystery Guest}); chạy \emph{live} \texttt{TestSmellRefactorer} dưới \texttt{RegressionGate} bằng SLM cục bộ (\$0,0000 API) giúp giảm thực tế \textbf{7,89\%} tổng số mùi ($621 \rightarrow 572$ trên $9/31$ tệp được Gate chấp nhận) mà bảo toàn \textbf{100\% tỷ lệ pass và độ phủ dòng trên cả 6 dự án}, đồng thời giữ nguyên hoặc nâng nhẹ điểm đột biến (\texttt{blackjack} MS\textsubscript{all}: $90,76\% \rightarrow 91,30\%$).
+
+\begin{table}[t]
+\centering
+\caption{Kiểm toán mùi mã kiểm thử AST qua toàn bộ 300 bộ test MultiFileTest.}
+\label{tab:smells_summary_vi}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Phương pháp} & \textbf{Tests} & \textbf{Smells} & \textbf{Smells/Test} & \textbf{Top 2 (MN / AR)} \\
+\midrule
+Pynguin (0.48)         & 1.528 & 2.362 & 1,5458 & 1.584 / 561 \\
+CoverUp (v0.6.3)       & 3.137 & 4.615 & 1,4712 & 1.770 / 1.753 \\
+Pure-SLM (\texttt{7B}) & 773   & 499   & 0,6455 & 247 / 136 \\
+Pure-LLM               & 9.909 & 9.922 & 1,0013 & 3.418 / 3.726 \\
+\textbf{\tool{} (Full)} & 6.750 & 6.920 & \textbf{1,0252} & 3.005 / 2.319 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+% V. Đe dọa tính hợp lệ & Nghiên cứu liên quan
+% ==============================================================================
+\section{Đe dọa tính hợp lệ và Đối sánh công trình}
+\label{sec:threats_vi}
+Tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature = 0,2} (sinh test) và $0,0$ (C2 Stage~2), lặp qua $N=3$ seed độc lập và ghi nhật ký băm SHA-256 đầy đủ trong \texttt{llm\_calls.jsonl}. Thiên lệch đồng nhất bộ chuẩn MultiFileTest (9/20 dự án cùng nguồn \texttt{rlcard}) được khử bằng báo cáo theo 7 họ độc lập và bộ 26 lỗi BugsInPy khác biệt. Các ngoại lệ gãy nền \texttt{mutmut} (báo $0\%$ MS dù độ phủ dòng đạt 80--100\%) được giữ nguyên hoàn toàn trong dữ liệu thô. Bảng~\ref{tab:sota_vi} đối sánh vị trí của \tool{} với các công trình gần nhất (Pynguin~\cite{lukasczyk2022pynguin}, CoverUp~\cite{pizzorno2025coverup}, MuTAP~\cite{dakhel2024mutap}, MutGen~\cite{wang2026mutgen}, Meta ACH~\cite{foster2025ach}, và SWE-Router~\cite{son2026swerouter}).
+
+\begin{table*}[t]
+\centering
+\caption{So sánh định tính \tool{} với các hệ thống sinh test, kiểm thử đột biến và định tuyến mô hình gần nhất.}
+\label{tab:sota_vi}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Hệ thống} & \textbf{Python đa tệp} & \textbf{Hướng đột biến} & \textbf{Lọc đột biến TĐ} & \textbf{Định tuyến SLM--LLM} \\
+\midrule
+Pynguin~\cite{lukasczyk2022pynguin}        & Một phần & --- & --- & --- \\
+CoverUp~\cite{pizzorno2025coverup}         & \checkmark & --- & --- & --- \\
+MuTAP~\cite{dakhel2024mutap}               & --- & \checkmark & --- & --- \\
+MutGen~\cite{wang2026mutgen}               & (Java) & \checkmark & --- & --- \\
+Meta ACH~\cite{foster2025ach}              & (Kotlin) & \checkmark & LLM & --- \\
+SWE-Router~\cite{son2026swerouter}         & (Sửa issue) & --- & --- & Học giám sát \\
+\textbf{\tool{}}                           & \textbf{\checkmark (C1)} & \textbf{\checkmark (Pha B)} & \textbf{\checkmark (C2: AST+SLM)} & \textbf{\checkmark (C3)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==============================================================================
+% VI. Kết luận và Lời cảm ơn
+% ==============================================================================
+\section{Kết luận và Tài nguyên mở}
+\label{sec:conclusion_vi}
+
+\tool{} chứng minh rằng việc kết hợp chặt chẽ cắt lát đồ thị lời gọi liên tệp (C1), lọc đột biến tương đương hai tầng (C2) và định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng thực thi (C3) tạo ra lời giải hiệu quả cả về chất lượng phát hiện lỗi lẫn chi phí kinh tế cho kiểm thử đơn vị Python đa tệp: đạt điểm đột biến cao nhất trên 300 lượt MultiFileTest (\textbf{71,06\%} MS\textsubscript{all}; \textbf{73,68\%} theo 7 họ độc lập), giảm \textbf{25,02\%} chi phí API so với Pure-LLM với \textbf{66,12\%} lượt gọi trên SLM 7B miễn phí, và phát hiện \textbf{57,7\%} lỗi thật BugsInPy gấp 7,5 lần CoverUp. Các hướng phát triển tiếp theo gồm bổ sung luật AST bảo vệ chuỗi ngoại lệ \texttt{raise} để khử 50\% FP ở C2 và khoanh vùng đột biến theo từng hàm cho các tệp đơn khối lớn. Toàn bộ mã nguồn (\texttt{pymutroute v0.1.0}), kịch bản benchmark và gói tái lập kiểm chứng bằng SHA-256 (\texttt{results/MANIFEST.sha256}) được công bố kèm đề án.
+
+\Needspace{4\baselineskip}
+\section*{Lời cảm ơn}
+Tác giả xin gửi lời cảm ơn chân thành tới quý Thầy, Cô giảng viên và cố vấn học thuật tại FPT School of Business and Technology, FPT University, Vietnam đã tận tình góp ý và hỗ trợ học thuật trong suốt quá trình nghiên cứu. Tác giả cũng trân trọng cảm ơn các cộng đồng mã nguồn mở đứng sau MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut} và \texttt{Qwen2.5-Coder} đã cung cấp các bộ chuẩn, công cụ đối chứng và mô hình nền tảng cho nghiên cứu thực nghiệm này.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

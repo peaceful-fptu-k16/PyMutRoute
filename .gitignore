@@ -9,6 +9,7 @@ results/*
 !results/.gitkeep
 !results/summary/
 !results/summary/**
+!results/MANIFEST.sha256
 mutants/
 *.egg-info/
 third_party/

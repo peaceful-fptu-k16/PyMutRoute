@@ -136,7 +136,7 @@ Từ Bảng 1.1 và phân tích ở Mục 1.3, có thể khẳng định **kho�
 - **C1 là điều kiện tiên quyết cho cả C3 và C2:** Không có ngữ cảnh đa tệp được nén tối thiểu từ C1, SLM 7B sẽ nhanh chóng bị loãng ngữ cảnh, gặp lỗi nhập/mocking ở tầng 1 (buộc C3 leo thang quá sớm lên LLM đắt tiền) và suy giảm độ chính xác khi phân loại đột biến tương đương ở Tầng 2 của C2; đồng thời, đồ thị lời gọi của C1 cung cấp trực tiếp chỉ số độ phức tạp phụ thuộc liên tệp làm tín hiệu cấu trúc cho ngưỡng leo thang $T$ của C3.
 - **C2 bảo vệ hiệu quả chi phí của C3:** Nếu thiếu bộ lọc đột biến tương đương C2, các đột biến tương đương (về bản chất không bao giờ bị tiêu diệt được) sẽ chắc chắn sống vượt quá $m$ vòng lặp, liên tục kích hoạt leo thang sai sang LLM tiên tiến ở C3 và làm sụp đổ hoàn toàn lợi ích tiết kiệm chi phí của cơ chế định tuyến theo tầng.
 
-*(Ghi chú tài liệu tham khảo: `[TODO: cập nhật DOI chính thức bản xuất bản FSE 2025 Industry Track trên ACM DL cho Meta ACH (foster2025ach); hiện đã xác minh đầy đủ qua arXiv:2501.12862]`.)*
+*(Ghi chú tài liệu tham khảo: đối với Meta ACH `[cite: foster2025ach]`, nghiên cứu sử dụng thông tin thư mục đã xác minh từ bản tiền xuất bản `arXiv:2501.12862` [FSE 2025 Industry Track].)*
 
 ---
 

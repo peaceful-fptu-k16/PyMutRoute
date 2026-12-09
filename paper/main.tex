@@ -10,19 +10,57 @@
 \usepackage{algpseudocode}
 \usepackage{graphicx}
 \usepackage{textcomp}
-\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[table]{xcolor}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{listings}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{balance}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
 
 % ==============================================================================
 % Macros & Listings Styling
 % ==============================================================================
 \newcommand{\tool}{\textsc{PyMutRoute}}
-\newcommand{\pmrtodo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\emergencystretch=1.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\renewcommand{\arraystretch}{1.15}
+\makeatletter
+\newsavebox{\pmr@rqbox}
+\newenvironment{rqbox}{%
+  \par\smallskip\noindent
+  \begin{lrbox}{\pmr@rqbox}%
+    \begin{minipage}[c]{\dimexpr\columnwidth-18pt\relax}\footnotesize\setlength{\parskip}{2pt}%
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \colorbox{boxbg}{%
+    \textcolor{navyaccent}{\rule[\dimexpr-\dp\pmr@rqbox-5pt\relax]{2.5pt}{\dimexpr\ht\pmr@rqbox+\dp\pmr@rqbox+10pt\relax}}%
+    \hspace{5pt}\usebox{\pmr@rqbox}\hspace{6pt}%
+  }%
+  \endgroup
+  \par\smallskip
+}
+\makeatother
 
 \lstdefinestyle{pycode}{
   language=Python,
@@ -42,13 +80,15 @@
 \begin{document}
 
 % ==============================================================================
-% Title & Authors (Double-Blind Ready)
+% Title & Authors
 % ==============================================================================
 \title{Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing, Equivalent Mutant Filtering, and Cascaded SLM--LLM Routing}
 
 \author{
-  \IEEEauthorblockN{Anonymous Author(s)}
-  \IEEEauthorblockA{Double-Blind Submission --- Venue: APSEC / ASE / SANER}
+  \IEEEauthorblockN{Nguyen Thanh Binh}
+  \IEEEauthorblockA{\textit{FPT School of Business and Technology}\\
+  FPT University, Vietnam\\
+  Email: binh25ms13259@fsb.edu.vn}
 }
 
 \maketitle
@@ -61,7 +101,7 @@ Automated unit test generation with Large Language Models (LLMs) has substantial
 
 We present \tool{}, an open-source, cost-aware unit test generation framework for multi-file Python projects built around three tightly synergistic components: (C1) token-budgeted cross-file AST and call-graph context slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports while computing a structural \texttt{cross\_file\_complexity} score; (C2) a Python-specific, precision-first two-stage equivalent mutant filter combining five type-preserving static AST rules with a conservative local Small Language Model (SLM) classifier---explicitly decoupled from infrastructure-level coverage-masked mutation; and (C3) a training-free, execution-guided cascaded SLM$\rightarrow$LLM router that defaults to a local 7B SLM (\texttt{Qwen2.5-Coder-7B-Instruct}) and escalates to a frontier LLM only upon deterministic \texttt{pytest}/\texttt{mutmut} signals ($k$ consecutive failures, $m$ stubborn mutant rounds, or cross-file complexity $T$), bounded by a hard USD budget guard.
 
-We evaluate \tool{} against Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines across 20 multi-file Python projects from MultiFileTest (with project-family aggregation to control homogeneity bias), a CoverUp benchmark subset, and 26 verified real-world bugs from BugsInPy under a regression-testing protocol. \pmrtodo{số liệu P4.1--P4.5: key quantitative results for pass rate, line/branch coverage, mutation score, real-bug detection rate, USD cost reduction, SLM self-resolution rate, and C2 filter P/R/F1.} Our tool, CLI, GitHub Action, dashboard, and replication package are publicly available at \pmrtodo{Zenodo DOI / anonymous artifact URL}.
+We evaluate \tool{} against Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines across 20 multi-file Python repositories from MultiFileTest ($3$ seeds, $300$ project runs, controlled by $7$ independent project families to eliminate homogeneity bias) and 26 verified real-world bugs from BugsInPy under a regression-testing protocol. Across MultiFileTest, \tool{} attains the highest overall mutation score (\textbf{71.06\%} MS\textsubscript{all}, \textbf{79.80\%} MS\textsubscript{cov}; \textbf{73.68\%} MS\textsubscript{all} across independent families)---outperforming CoverUp by \textbf{+13.45\,pp} MS\textsubscript{all} (+20.98\,pp by family) and Pure-LLM by \textbf{+2.24\,pp}---while reducing Tier~2 API expenditure by \textbf{25.02\%} (\$1.3112 vs.\ \$1.7488 per 20-project run; Wilcoxon $p < 0.001$) by offloading \textbf{66.12\%} of all model calls to the free local 7B SLM and Pareto-dominating Pure-LLM. On 26 real BugsInPy faults, \tool{} detects \textbf{15/26 bugs (57.7\%)} versus \textbf{2/26 (7.7\%)} for CoverUp. Dual-rater auditing of 180 surviving mutants yields \textbf{91.11\%} classification accuracy (\textbf{77.78\%} recall, \textbf{33.33\%} precision, $\kappa = 0.4773$ on definitive labels) for C2, while live 6-project ablations confirm that removing C1 increases cost by \textbf{+24.6\%} and latency by \textbf{+83.1\%} and disabling C2 Stage~2 cuts filtered equivalents by \textbf{-86.4\%}. Extensions demonstrate \textbf{95.36\%} LOFO-CV accuracy (\textbf{0.9798} PR-AUC) and \textbf{20.6\%} lower live wall-clock runtime (\textbf{76.2\%} fewer SLM calls) for an XGBoost predictive router, alongside \textbf{30.3\%} lower test-smell density than CoverUp (\textbf{1.03} vs.\ \textbf{1.47} smells/test) and \textbf{-7.89\%} live smell reduction ($621 \rightarrow 572$) under zero-regression gating at \$0.0000 API cost. Our tool, CLI, GitHub Action, Streamlit dashboard, benchmark lockfiles, and full replication package (\texttt{REPRODUCE.md}, SHA-256 manifest) are released as open-source replication artifacts.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -74,41 +114,16 @@ Automated unit test generation, Python, mutation testing, equivalent mutant dete
 \input{sections/introduction}
 \input{sections/approach}
 \input{sections/setup}
-
-% ==============================================================================
-% Placeholder Sections (To be populated after Phase 4 experiments)
-% ==============================================================================
-\section{Experimental Results}
-\label{sec:results}
-
-\pmrtodo{số liệu P4.1--P4.7: Populate Section~\ref{sec:results} from generated tables in \texttt{results/} via \texttt{experiments/make\_tables.py}.}
-
-\subsection{RQ1: Test Effectiveness and Real-Bug Detection}
-\label{sec:rq1}
-\pmrtodo{số liệu P4.1, P4.2: Report pass rate, line/branch coverage, mutation score on MultiFileTest (both all 20 projects and project-family aggregated) and CoverUp subset, plus real-bug detection rate on 26 BugsInPy bugs, with Wilcoxon signed-rank $p$-values and Vargha--Delaney $\hat{A}_{12}$ effect sizes. End with a framed \textbf{Answer to RQ1} box.}
-
-\subsection{RQ2: Cost Efficiency and Pareto Frontier}
-\label{sec:rq2}
-\pmrtodo{số liệu P4.3: Report total API tokens, USD per 100 LOC, wall-clock latency, SLM self-resolution rate (\%), escalation trigger breakdown (\texttt{fail\_rounds\_exceeded}, \texttt{stubborn\_mutant}, \texttt{cross\_file\_complexity}, \texttt{budget\_cap\_downgrade}), and Pareto frontier plot (USD vs.\ Mutation Score). End with \textbf{Answer to RQ2}.}
-
-\subsection{RQ3: Ablation Study, C2 Filter Precision/Recall, and Sensitivity Analysis}
-\label{sec:rq3}
-\pmrtodo{số liệu P4.4, P4.5: Report ablation variants (\emph{w/o C1}, \emph{w/o C2-Stage1}, \emph{w/o C2-Stage2}, \emph{w/o C2}, \emph{w/o C3}), confusion matrix (Precision, Recall, F1) of C2 on 150--200 manually labeled surviving mutants, and sensitivity grid over $k \in \{1,2,3\}$, $m \in \{1,2\}$, $T \in \{3,5,8\}$. End with \textbf{Answer to RQ3}.}
-
-\subsection{RQ4: Failure and Robustness Analysis}
-\label{sec:rq4}
-\pmrtodo{số liệu P4.6: Categorize remaining failures and unkilled non-equivalent mutants across both SLM and frontier LLM tiers (e.g., async I/O, dynamic typing/dispatch, external state mocking, complex invariants). End with \textbf{Answer to RQ4}.}
-
-\section{Discussion}
-\label{sec:discussion}
-\pmrtodo{số liệu P4.1--P4.6: Synthesize practical implications for SE practitioners (when a local 7B SLM suffices vs.\ when frontier escalation pays off, CI/CD budget guidelines, and integration via CLI/GitHub Action/Dashboard).}
-
+\input{sections/results}
 \input{sections/threats}
 \input{sections/related_work}
+\input{sections/conclusion}
 
-\section{Conclusion and Data Availability}
-\label{sec:conclusion}
-We presented \tool{}, a cost-aware unit test generation framework for multi-file Python projects that couples token-budgeted cross-file call-graph slicing (C1), a Python-specific two-stage equivalent mutant filter (C2), and a training-free execution-guided cascaded SLM$\rightarrow$LLM router with a hard budget guard (C3). \pmrtodo{số liệu P4.1--P4.5: Summarize headline empirical takeaways and future work (e.g., predictive routing, test-smell refactoring).} All source code, benchmark lockfiles, raw JSONL call logs, and evaluation scripts will be archived upon publication at \pmrtodo{Zenodo DOI / GitHub URL}.
+% ==============================================================================
+% Acknowledgment
+% ==============================================================================
+\section*{Acknowledgment}
+The author would like to thank the faculty and advisors at the FPT School of Business and Technology, FPT University, Vietnam, for their constructive feedback and academic support throughout this research. The author also acknowledges the open-source communities behind MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and \texttt{Qwen2.5-Coder} for providing the benchmarks, baselines, and foundational tooling that made this empirical evaluation possible.
 
 % ==============================================================================
 % Bibliography

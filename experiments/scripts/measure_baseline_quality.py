@@ -85,14 +85,38 @@ def test_process_and_utils():
 }
 
 
-def _build_env(workdir: Path, project: str, for_mutmut: bool = False) -> dict[str, str]:
+def _detect_qualified_package_imports(tests_dir: Path, project: str, proj_dir: Path) -> bool:
+    """Return True if tests import ``<project>.<child>`` for a known module/subpackage."""
+    children = {p.stem for p in proj_dir.glob("*.py") if p.name != "__init__.py"} | {
+        p.name for p in proj_dir.iterdir() if p.is_dir() and (p / "__init__.py").is_file()
+    }
+    if not children:
+        return False
+    pattern = re.compile(
+        rf"(?m)^\s*(?:from\s+{re.escape(project)}\.(\w+)|import\s+{re.escape(project)}\.(\w+))"
+    )
+    for tf in tests_dir.glob("test_*.py"):
+        text = tf.read_text(encoding="utf-8", errors="replace")
+        for m in pattern.finditer(text):
+            child = m.group(1) or m.group(2)
+            if child in children:
+                return True
+    return False
+
+
+def _build_env(
+    workdir: Path,
+    project: str,
+    for_mutmut: bool = False,
+    include_proj_dir: bool = True,
+) -> dict[str, str]:
     env = os.environ.copy()
     if for_mutmut:
         # Let mutmut control sys.path via cwd=mutants/ and tests/conftest.py
         env.pop("PYTHONPATH", None)
         return env
     proj_dir = workdir / project
-    pythonpath_parts = [str(workdir), str(proj_dir)]
+    pythonpath_parts = [str(workdir), str(proj_dir)] if include_proj_dir else [str(workdir)]
     if env.get("PYTHONPATH"):
         pythonpath_parts.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(pythonpath_parts)
@@ -341,19 +365,10 @@ def evaluate_project(
 
     with tempfile.TemporaryDirectory(prefix=f"pmr_{project}_") as tmp:
         workdir = Path(tmp)
-        shutil.copytree(src_dir, workdir / project)
+        proj_dir = workdir / project
+        shutil.copytree(src_dir, proj_dir)
         tests_dir = workdir / "tests"
         tests_dir.mkdir(parents=True, exist_ok=True)
-        (tests_dir / "conftest.py").write_text(
-            "import pathlib, sys\n"
-            "_cwd = pathlib.Path.cwd()\n"
-            "if str(_cwd) not in sys.path:\n"
-            "    sys.path.insert(0, str(_cwd))\n"
-            f"_sub = _cwd / {project!r}\n"
-            "if _sub.is_dir() and str(_sub) not in sys.path:\n"
-            "    sys.path.append(str(_sub))\n",
-            encoding="utf-8",
-        )
 
         test_source = "built-in-smoke"
         if tests_root is not None:
@@ -369,8 +384,43 @@ def evaluate_project(
                 SMOKE_TESTS[project], encoding="utf-8"
             )
 
+        self_shadowing = not (proj_dir / "__init__.py").is_file() and (
+            (proj_dir / f"{project}.py").is_file()
+            or (proj_dir / project / "__init__.py").is_file()
+        )
+        uses_qualified = _detect_qualified_package_imports(tests_dir, project, proj_dir)
+        avoid_sub_path = self_shadowing and uses_qualified
+
+        if avoid_sub_path:
+            (tests_dir / "conftest.py").write_text(
+                "import pathlib, sys\n"
+                "_cwd = pathlib.Path.cwd()\n"
+                "if str(_cwd) not in sys.path:\n"
+                "    sys.path.insert(0, str(_cwd))\n",
+                encoding="utf-8",
+            )
+            if not (proj_dir / project / "__init__.py").is_file():
+                (proj_dir / "__init__.py").write_text(
+                    "import pathlib as _pmr_pathlib, sys as _pmr_sys\n"
+                    "_pmr_pkg_dir = str(_pmr_pathlib.Path(__file__).resolve().parent)\n"
+                    "if _pmr_pkg_dir not in _pmr_sys.path:\n"
+                    "    _pmr_sys.path.append(_pmr_pkg_dir)\n",
+                    encoding="utf-8",
+                )
+        else:
+            (tests_dir / "conftest.py").write_text(
+                "import pathlib, sys\n"
+                "_cwd = pathlib.Path.cwd()\n"
+                "if str(_cwd) not in sys.path:\n"
+                "    sys.path.insert(0, str(_cwd))\n"
+                f"_sub = _cwd / {project!r}\n"
+                "if _sub.is_dir() and str(_sub) not in sys.path:\n"
+                "    sys.path.append(str(_sub))\n",
+                encoding="utf-8",
+            )
+
         test_files = sorted(f.name for f in tests_dir.glob("test_*.py"))
-        env = _build_env(workdir, project)
+        env = _build_env(workdir, project, include_proj_dir=not avoid_sub_path)
         cov_res = _run_pytest_cov(workdir, project, env, pytest_timeout_s)
 
         # Determine clean passing test selection for mutmut

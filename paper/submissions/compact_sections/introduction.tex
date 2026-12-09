@@ -1,0 +1,41 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Unit testing is the primary defense against regressions in CI/CD pipelines, yet manually writing suites with high structural coverage and strong assertions is labor-intensive. While Large Language Models (LLMs) outperform Search-Based Software Testing (SBST) tools such as Pynguin~\cite{lukasczyk2022pynguin} in readability and coverage~\cite{lemieux2023codamosa,schafer2024testpilot,pizzorno2025coverup}, deploying LLM test generators on real-world \emph{multi-file Python repositories} remains hindered by three coupled barriers:
+\begin{enumerate}
+    \item \textbf{Cross-file context vs.\ token inflation.} Prior work mainly targets standalone functions or single Java classes~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. In multi-file Python packages, dynamic typing, relative imports, and \texttt{\_\_init\_\_.py} re-exports trigger frequent \texttt{ImportError} and cascade failures when cross-file definitions are omitted~\cite{wang2026multifiletest}; dumping whole files inflates API cost and dilutes reasoning in smaller models.
+    \item \textbf{Coverage illusion and equivalent mutants.} Coverage-driven Python tools like CoverUp~\cite{pizzorno2025coverup} and SymPrompt~\cite{ryan2024symprompt} optimize line/branch coverage, yet a 100\%-coverage suite can exhibit a 4\% mutation score~\cite{wang2026mutgen}, and coverage often saturates near ceiling~\cite{alahmad2026classevalpython}. Embedding mutation testing strengthens oracles~\cite{dakhel2024mutap,straubinger2025mutation}, but produces \emph{equivalent mutants}---semantically identical syntactic variants impossible to kill---while interpreted Python lacks the compiler optimizations behind C/C++ Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce}.
+    \item \textbf{Prohibitive frontier LLM cost.} Iterative repair and mutant-killing loops consume many LLM calls per symbol~\cite{straubinger2025mutation,chang2026advertest}, making frontier-only execution expensive even though local 7B code Small Language Models (SLMs) such as \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} run at zero marginal API cost.
+\end{enumerate}
+
+\paragraph{Motivating Example}
+Listing~\ref{lst:motivating} illustrates all three failure modes. \texttt{final\_price} imports \texttt{apply\_discount} relatively via \texttt{billing/\_\_init\_\_.py} from \texttt{billing/rules.py} and logs a debug string. Evaluating only \texttt{invoice.py} misses the \texttt{rate > 0.5} guard in \texttt{rules.py}. Weak coverage-only assertions (\texttt{assert res >= 0} on \texttt{100.0, 0.1} and \texttt{0.0, 0.1}) hit 100\% coverage yet leave boundary mutants (\texttt{amount <= 0} $\rightarrow$ \texttt{<}) alive, while \texttt{mutmut} also mutates the unobservable \texttt{logger.debug} literal. Running a 7B SLM handles initial coverage cheaply, whereas an unfiltered equivalent debug-string mutant would trigger false escalation to a frontier LLM.
+
+\begin{lstlisting}[style=pycode,label=lst:motivating,caption={Multi-file Python motivating example with re-export, weak oracle, and equivalent debug-string mutant.}]
+# billing/rules.py
+def apply_discount(amt: float, rate: float) -> float:
+    if rate < 0.0 or rate > 0.5:
+        raise ValueError("invalid rate")
+    return round(amt * (1.0 - rate), 2)
+# billing/__init__.py
+from .rules import apply_discount
+# billing/invoice.py
+import logging
+from . import apply_discount
+logger = logging.getLogger(__name__)
+def final_price(amt: float, rate: float) -> float:
+    logger.debug("Rate %.2f", rate)
+    return 0.0 if amt <= 0 else apply_discount(amt, rate)
+\end{lstlisting}
+
+\paragraph{Contributions and Synergy}
+We present \tool{}, an open-source framework uniting three synergistic contributions:
+\begin{itemize}
+    \item \textbf{C1 (Cross-File AST \& Call-Graph Slicing):} Resolves Python imports, relative imports, and cycle-guarded \texttt{\_\_init\_\_.py} re-exports; packs target, relevant imports, and 1--2 hop callees under a token budget; and computes \texttt{cross\_file\_complexity} ($\sigma$) prior to truncation.
+    \item \textbf{C2 (Two-Stage Equivalent Mutant Filter):} Explicitly decoupled from \texttt{mutmut}'s infrastructure-level \code{mutate_only_covered_lines}, Stage~1 applies five \$0 type-preserving Python AST rules and short-circuits before a conservative Stage~2 local 7B SLM classifier (\texttt{temp=0.0}).
+    \item \textbf{C3 (Execution-Guided Cascaded Routing):} Unlike fuzzy self-verification~\cite{aggarwal2024automix} or trained trajectory value models~\cite{son2026swerouter}, C3 routes deterministically from a 7B SLM to a frontier LLM only on $k$ consecutive \texttt{pytest} failures, $m$ stubborn mutant rounds, or complexity $\sigma \ge T$, bounded by a hard USD Budget Guard.
+\end{itemize}
+Critically, \textbf{C1 enables C3 and C2} (supplying compact, import-resolved context for 7B SLM self-resolution and $\sigma$ for $T$), while \textbf{C2 protects C3} (preventing unkillable equivalent mutants from exhausting $m$ rounds and collapsing Tier~2 savings).
+
+\paragraph{Research Questions}
+We evaluate: \textbf{RQ1 (Effectiveness)}---pass rate, coverage, mutation score, and real BugsInPy bug detection vs.\ baselines; \textbf{RQ2 (Cost Efficiency)}---API spend, calls offloaded to Tier~1 SLM, latency, and Pareto optimality vs.\ Pure-LLM; \textbf{RQ3 (Ablation \& C2 Audit)}---individual contributions of C1/C2/C3, dual-rater C2 accuracy, and $(k,m,T)$ sensitivity; \textbf{RQ4 (Failures)}---remaining bottlenecks even after LLM escalation.

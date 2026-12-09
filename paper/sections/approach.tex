@@ -1,7 +1,44 @@
 \section{Approach}
 \label{sec:approach}
 
-\tool{} is organized as a modular, interface-first pipeline over multi-file Python repositories. Given a repository $R$ and target package $P$, the system indexes all symbols in $P$, slices minimal cross-file context for each target symbol $s$ (Section~\ref{sec:c1}), executes an iterative two-phase generation loop (Phase~A for compilation/coverage and Phase~B for mutation killing) with two-stage equivalent mutant filtering (Section~\ref{sec:c2}), and governs every model call through a deterministic cascaded SLM$\rightarrow$LLM router with a global budget guard (Section~\ref{sec:c3}). Algorithm~\ref{alg:pymutroute} summarizes the end-to-end per-symbol agent loop.
+\tool{} is organized as a modular, interface-first pipeline over multi-file Python repositories (Figure~\ref{fig:arch}). Given a repository $R$ and target package $P$, the system indexes all symbols in $P$, slices minimal cross-file context for each target symbol $s$ (Section~\ref{sec:c1}), executes an iterative two-phase generation loop (Phase~A for compilation/coverage and Phase~B for mutation killing) with two-stage equivalent mutant filtering (Section~\ref{sec:c2}), and governs every model call through a deterministic cascaded SLM$\rightarrow$LLM router with a global budget guard (Section~\ref{sec:c3}). Algorithm~\ref{alg:pymutroute} summarizes the end-to-end per-symbol agent loop.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  font=\sffamily\scriptsize,
+  box/.style={draw=navyaccent!75, rounded corners=3pt, fill=boxbg, align=center, minimum height=10.5mm, inner sep=4pt},
+  core/.style={draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg, align=center, minimum height=11.5mm, inner sep=4pt},
+  tier1/.style={draw=teal!70!black, thick, rounded corners=3pt, fill=teal!8, align=center, minimum height=9.5mm, inner sep=4pt},
+  tier2/.style={draw=orange!75!black, thick, rounded corners=3pt, fill=orange!10, align=center, minimum height=9.5mm, inner sep=4pt},
+  arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
+]
+  \node[box, minimum width=24mm] (repo) {\textbf{Multi-File Repo}\\Python AST +\\Call Graph};
+  \node[core, right=of repo, minimum width=33mm] (c1) {\textbf{C1: Context Slicer}\\Relative/re-export resolution\\Token budget $B_{\text{ctx}}$, score $\sigma$};
+  \node[box, right=of c1, minimum width=30mm] (phaseA) {\textbf{Phase A: Coverage}\\Generate \& repair\\(\texttt{pytest} + \texttt{coverage.py})};
+  \node[core, right=of phaseA, minimum width=36mm] (c2) {\textbf{Phase B + C2 Filter}\\\texttt{mutmut} (covered lines)\\Stage 1 (AST) $\rightarrow$ Stage 2 (SLM)};
+  \node[box, right=of c2, minimum width=25mm] (out) {\textbf{Verified Suite}\\Passing tests +\\Audit JSONL};
+
+  \node[core, below=14mm of phaseA, xshift=14mm, minimum width=52mm] (c3) {\textbf{C3: Cascaded Router \& Budget Guard}\\Triggers: $f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Cap $c < C_{\max}$};
+  \node[tier1, left=10mm of c3, minimum width=36mm] (slm) {\textbf{Tier 1: Local 7B SLM}\\\texttt{Qwen2.5-Coder-7B}\\(\$0.00 API, \texttt{temp=0.2/0.0})};
+  \node[tier2, right=10mm of c3, minimum width=36mm] (llm) {\textbf{Tier 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Escalated turns only};
+
+  \draw[arr] (repo) -- (c1);
+  \draw[arr] (c1) -- (phaseA);
+  \draw[arr] (phaseA) -- (c2);
+  \draw[arr] (c2) -- (out);
+  \draw[arr] (c1.south) -- ++(0,-4.8mm) -| node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$} ([xshift=-20mm]c3.north);
+  \draw[arr, <->] (phaseA.south) -- (phaseA.south |- c3.north);
+  \draw[arr, <->] (c2.south) -- ++(0,-4.8mm) -| ([xshift=18mm]c3.north);
+  \draw[arr, <->] (c3.west) -- (slm.east);
+  \draw[arr, <->] (c3.east) -- (llm.west);
+\end{tikzpicture}%
+}
+\caption{End-to-end synergistic architecture of \tool{} combining C1 cross-file call-graph slicing, Phase~A coverage repair, Phase~B \texttt{mutmut} refinement with C2 two-stage equivalent mutant filtering, and C3 cascaded SLM$\rightarrow$LLM routing.}
+\label{fig:arch}
+\end{figure*}
 
 \begin{algorithm}[t]
 \caption{\tool{} Per-Symbol Execution-Guided Agent Loop}
@@ -107,12 +144,13 @@ Stage~1 short-circuits on match. Only surviving mutants not classified by Stage~
 By default, $\pi$ selects Tier~1 (\texttt{SLM}, trigger \texttt{default\_slm}). Escalation to Tier~2 (\texttt{LLM}) is proposed when any of three deterministic triggers fires, evaluated in strict priority order:
 \begin{equation}
 \label{eq:routing_policy}
+\small
 \text{tier}^{\star}(\text{state}) =
 \begin{cases}
-\text{LLM}\;\text{(\texttt{fail\_rounds\_exceeded})}, & \text{if } f_{\text{fail}} \ge k \\
-\text{LLM}\;\text{(\texttt{stubborn\_mutant})},     & \text{else if } r_{\text{mut}} \ge m \\
-\text{LLM}\;\text{(\texttt{cross\_file\_complexity})}, & \text{else if } \sigma \ge T \\
-\text{SLM}\;\text{(\texttt{default\_slm})},        & \text{otherwise}
+\text{LLM}\;(\text{\texttt{fail\_exceeded}}), & \text{if } f_{\text{fail}} \ge k \\
+\text{LLM}\;(\text{\texttt{stubborn\_mut}}),  & \text{else if } r_{\text{mut}} \ge m \\
+\text{LLM}\;(\text{\texttt{complexity}}),     & \text{else if } \sigma \ge T \\
+\text{SLM}\;(\text{\texttt{default\_slm}}),   & \text{otherwise}
 \end{cases}
 \end{equation}
 with default thresholds $(k, m, T) = (2, 1, 5)$. Consecutive failures ($k$) take highest priority because non-executable tests block all coverage and mutation feedback; stubborn mutants ($m$) take second priority as dynamic execution evidence after a suite passes; static complexity ($T$) enables proactive single-turn escalation on heavily coupled functions.

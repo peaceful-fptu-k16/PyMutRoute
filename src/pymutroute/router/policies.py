@@ -176,6 +176,26 @@ def build_router(
         return SlmOnlyPolicy()
     if cfg.mode == "llm_only":
         return LlmOnlyPolicy(max_budget_usd=max_budget_usd)
+    if cfg.mode == "predictive":
+        from pymutroute.router.predictive import JsonTreeEnsemble, PredictiveRouterPolicy
+
+        model = (
+            JsonTreeEnsemble.from_json_file(cfg.predictive_model_path)
+            if cfg.predictive_model_path is not None
+            else None
+        )
+        fallback = CascadedPolicy(
+            max_fail_rounds=cfg.max_fail_rounds,
+            max_mutant_rounds=cfg.max_mutant_rounds,
+            complexity_threshold=cfg.complexity_threshold,
+            max_budget_usd=max_budget_usd,
+        )
+        return PredictiveRouterPolicy(
+            model=model,
+            threshold=cfg.predictive_threshold,
+            max_budget_usd=max_budget_usd,
+            fallback=fallback,
+        )
 
     raise ValueError(f"Unsupported routing mode: {cfg.mode!r}")
 

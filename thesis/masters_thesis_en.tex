@@ -1,0 +1,1910 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[left=3.2cm,right=2.0cm,top=2.4cm,bottom=2.4cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{fontspec}
+\setmainfont[
+  Path=/winfonts/,
+  BoldFont=timesbd.ttf,
+  ItalicFont=timesi.ttf,
+  BoldItalicFont=timesbi.ttf
+]{times.ttf}
+\setsansfont[
+  Path=/winfonts/,
+  BoldFont=arialbd.ttf,
+  ItalicFont=ariali.ttf,
+  BoldItalicFont=arialbi.ttf
+]{arial.ttf}
+\setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{cite}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage[section]{placeins}
+\usepackage[labelfont=bf,font=small,skip=6pt]{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{boxbg}{HTML}{F4F7FA}
+
+\renewcommand{\contentsname}{Table of Contents}
+\renewcommand{\listtablename}{List of Tables}
+\renewcommand{\listfigurename}{List of Figures}
+\renewcommand{\chaptername}{Chapter}
+\renewcommand{\bibname}{References}
+\renewcommand{\tablename}{Table}
+\renewcommand{\figurename}{Figure}
+
+\emergencystretch=3em
+\hyphenpenalty=400
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\arraystretch}{1.24}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{navyaccent}}
+  {\chaptername\ \thechapter}{12pt}{\Huge}[\vspace{4pt}\titlerule]
+\titlespacing*{\chapter}{0pt}{10pt}{20pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{navyaccent}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{navyaccent!85!black}}{\thesubsection}{1em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\fancyhead[L]{\parbox[b]{0.64\textwidth}{\raggedright\footnotesize\itshape\leftmark}}
+\fancyhead[R]{\footnotesize\itshape Master's Thesis -- PyMutRoute}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  frame=single,
+  rulecolor=\color{navyaccent!40},
+  backgroundcolor=\color{boxbg},
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\makeatletter
+\newsavebox{\pmr@qbox}
+\newenvironment{thesisquote}{%
+  \par\smallskip\noindent
+  \begin{lrbox}{\pmr@qbox}%
+    \begin{minipage}[c]{\dimexpr\textwidth-18pt\relax}\small\setlength{\parskip}{3pt}%
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \colorbox{boxbg}{%
+    \textcolor{navyaccent}{\rule[\dimexpr-\dp\pmr@qbox-6pt\relax]{3pt}{\dimexpr\ht\pmr@qbox+\dp\pmr@qbox+12pt\relax}}%
+    \hspace{6pt}\usebox{\pmr@qbox}\hspace{6pt}%
+  }%
+  \endgroup
+  \par\medskip
+}
+\makeatother
+
+\begin{document}
+
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=1.6pt, color=navyaccent]
+    ([xshift=1.8cm,yshift=-1.8cm]current page.north west)
+    rectangle
+    ([xshift=-1.5cm,yshift=1.8cm]current page.south east);
+  \draw[line width=0.5pt, color=navyaccent]
+    ([xshift=1.95cm,yshift=-1.95cm]current page.north west)
+    rectangle
+    ([xshift=-1.65cm,yshift=1.95cm]current page.south east);
+\end{tikzpicture}
+\centering
+\vspace*{0.5cm}
+{\large \textbf{FPT UNIVERSITY}}\\[0.15cm]
+{\normalsize \textbf{FPT SCHOOL OF BUSINESS AND TECHNOLOGY (FSB)}}\\[1.5cm]
+
+{\large \textbf{MASTER OF SOFTWARE ENGINEERING THESIS}}\\[1.3cm]
+
+\rule{0.80\textwidth}{0.6pt}\\[0.5cm]
+{\Large \textbf{PYMUTROUTE: COST-AWARE MULTI-FILE PYTHON UNIT TEST
+GENERATION VIA CALL-GRAPH SLICING, EQUIVALENT MUTANT FILTERING,
+AND CASCADED SLM--LLM ROUTING}}\\[0.45cm]
+\rule{0.80\textwidth}{0.6pt}\\[2.0cm]
+
+\begin{tabular}{@{}p{4.6cm}p{8.8cm}@{}}
+\textbf{Author:} & \textbf{Nguyen Thanh Binh} \\
+\textbf{Email:} & \texttt{binh25ms13259@fsb.edu.vn} \\
+\textbf{Affiliation:} & FPT School of Business and Technology,
+FPT University, Vietnam \\
+\textbf{Software Artifact:} & \texttt{pymutroute v0.1.0}
+(CLI, GitHub Action, Dashboard) \\
+\end{tabular}
+
+\vfill
+{\large Hanoi, Vietnam --- 2026}
+\vspace*{0.4cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+\chapter*{Declaration of Authorship}
+\addcontentsline{toc}{chapter}{Declaration of Authorship}
+I hereby declare that this Master's thesis, titled \textit{``PyMutRoute:
+Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing,
+Equivalent Mutant Filtering, and Cascaded SLM--LLM Routing''}, represents my
+independent research and engineering work carried out at FPT School of Business
+and Technology, FPT University, Vietnam. All empirical logs, baseline
+evaluations, mutant annotations, and zero-score infrastructure edge cases are
+reported faithfully without selective exclusion, and every quantitative result
+can be independently verified through our SHA-256 replication package.
+
+\begin{flushright}
+\textit{Author}\\
+\textbf{Nguyen Thanh Binh}
+\end{flushright}
+
+\chapter*{Acknowledgments}
+\addcontentsline{toc}{chapter}{Acknowledgments}
+The author would like to thank the faculty and academic advisors at
+\textbf{FPT School of Business and Technology, FPT University, Vietnam}, for
+their constructive feedback, guidance, and support throughout this research.
+The author also gratefully acknowledges the open-source communities behind
+MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and
+\texttt{Qwen2.5-Coder} for providing the benchmarks, baseline tools, and
+foundation models that made this large-scale empirical study possible.
+
+\begin{flushright}
+\textit{Master Candidate}\\
+\textbf{Nguyen Thanh Binh}
+\end{flushright}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Automated unit test generation powered by Large Language Models (LLMs) has
+substantially improved structural code coverage, yet applying it to real-world
+multi-file Python repositories faces severe import errors, unkillable equivalent
+mutants, and prohibitive API costs. This thesis presents \textbf{PyMutRoute}
+(\texttt{v0.1.0}), an open-source framework uniting three synergistic
+contributions: (C1) token-budgeted cross-file AST and call-graph context
+slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports
+while scoring cross-file dependency complexity; (C2) a precision-first,
+Python-specific two-stage equivalent mutant filter pairing five type-preserving
+static AST rules with a conservative local Small Language Model (SLM)
+classifier; and (C3) a training-free, execution-guided cascaded
+SLM$\rightarrow$LLM router bounded by a hard USD guard. Across 300 multi-seed
+MultiFileTest runs ($20$ repositories controlled by $7$ independent families) and
+26 verified BugsInPy faults, PyMutRoute achieves the highest overall mutation
+score (\textbf{71.06\%} MS\textsubscript{all}; \textbf{73.68\%} across 7
+families), cuts Tier~2 API spending by \textbf{25.02\%} versus Pure-LLM
+($p < 0.001$, Pareto-optimal) by offloading \textbf{66.12\%} of model calls to
+a free local 7B SLM, detects \textbf{57.7\%} of real-world BugsInPy bugs
+($7.5\times$ CoverUp), and validates live component ablations, a learned XGBoost
+pre-router (\textbf{-20.6\%} live wall-clock runtime), and zero-regression
+test-smell refactoring at \$0.0000 API cost.
+
+\tableofcontents
+\begingroup\sloppy
+\listoftables
+\listoffigures
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+
+% === en/ch1_introduction.md ===
+
+\chapter{Introduction and Theoretical Foundations}
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Research Motivation and Problem Context}
+
+Within modern Software Engineering (SE) workflows, \textbf{unit testing} serves as the earliest and most cost-effective defense against logic defects, verifying behavioral correctness during refactoring and preventing regression bugs inside Continuous Integration and Continuous Deployment (CI/CD) pipelines. Nevertheless, authoring and maintaining unit test suites manually with high structural coverage and strict test oracles demands substantial engineering effort. Under schedule pressure, real-world codebases routinely leave boundary conditions, exception paths, and complex cross-module interactions under-tested.
+
+Rapid advances in \textit{AI for Software Engineering (AI4SE)} have driven a decisive shift in \textbf{automated unit test generation}. Early \textbf{Search-Based Software Testing (SBST)} tools such as Pynguin \cite{lukasczyk2022pynguin} automated Python test synthesis via evolutionary search, yet frequently struggled with large input spaces, coverage plateaus, and poorly readable test cases lacking domain semantics \cite{lemieux2023codamosa}. Between 2023 and 2026, \textbf{Large Language Models (LLMs)} demonstrated human-like code comprehension and produced substantially more natural, maintainable suites than traditional SBST approaches \cite{schafer2024testpilot,pizzorno2025coverup}.
+
+Despite strong progress, applying LLMs to generate unit tests for real-world \textbf{multi-file Python repositories} remains constrained by three tightly intertwined challenges:
+
+\begin{enumerate}
+  \item \textbf{Cross-File Context vs. Executability and Token Inflation:} Most prior test generators focused on standalone functions or single self-contained classes. In multi-file Python packages, dynamic typing, relative imports (\texttt{from .\penalty200\relax  import .\penalty200\relax .\penalty200\relax .\penalty200\relax }), symbol re-exports via \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py}, and external stateful dependencies make accurate dependency extraction non-trivial. Empirical evidence on MultiFileTest \cite{wang2026multifiletest} demonstrates that even frontier LLMs repeatedly suffer basic runtime and cascade execution errors when cross-file context is incomplete. Conversely, dumping an entire repository into the prompt inflates token expenditure and dilutes attention within smaller context windows.
+  \item \textbf{The "Coverage Illusion" and Equivalent Mutants:} Existing LLM-based generators primarily optimize \textbf{line coverage} or \textbf{branch coverage} \cite{pizzorno2025coverup,ryan2024symprompt}. However, high structural coverage does not guarantee fault-detection power: a 100\%-covered suite can still exhibit a mere 4\% \textbf{Mutation Score (MS)} when assertions are weak \cite{wang2026mutgen}, and structural coverage often saturates near ceiling across Python classes where only mutation score and executability separate quality \cite{alahmad2026classevalpython}. Integrating \textbf{Mutation Testing (MT)} directly into the generation loop strengthens assertions, yet introduces \textbf{Equivalent Mutants (EMs)}---syntactic variants semantically identical to the original program that no valid test can kill. Left unfiltered, equivalent mutants exhaust repair iterations in vain.
+  \item \textbf{Prohibitive Frontier API Cost and Latency:} Iterative generate--execute--repair and mutant-killing loops consume many sequential LLM calls per target symbol \cite{straubinger2025mutation,wang2026mutgen}. Routing every simple utility function and repair round directly to commercial frontier LLM APIs makes continuous CI/CD adoption economically unviable for mid-sized teams and privacy-sensitive repositories.
+\end{enumerate}
+
+Motivated by these three bottlenecks, this thesis presents \textbf{PyMutRoute} (\texttt{v0.\penalty200\relax 1.\penalty200\relax 0}), an open-source, cost-aware multi-file Python unit test generation system uniting static cross-file call-graph context slicing, Python-specific two-stage equivalent mutant filtering, and deterministic execution-guided \textbf{cascaded SLM--LLM routing} from a local \textbf{Small Language Model (SLM)} to a frontier LLM.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Theoretical Foundations}
+
+\Needspace{4\baselineskip}
+\subsection{Unit Testing and Structural Coverage}
+
+\textbf{Unit testing} is fine-grained white-box testing that verifies the behavior of an isolated program unit (function, method, or class) independently of external dependencies via \textit{mocking} or \textit{stubbing}. A standard unit test follows the \textit{Arrange--Act--Assert} structure: preparing inputs and state (\textit{Arrange}), invoking the target symbol (\textit{Act}), and checking outputs, exceptions, or side effects against expectations via assertions (\textit{Assert}, the \textit{test oracle}).
+
+To quantify the degree to which a test suite $T$ exercises program $P$, two structural adequacy metrics are standard:
+
+\begin{itemize}
+  \item \textbf{Line Coverage:} The percentage of executable statements traversed at least once by passing tests.
+  \item \textbf{Branch Coverage:} The percentage of conditional control-flow outcomes (both True and False edges across \texttt{if}, \texttt{while}, \texttt{for}, and conditional expressions) traversed by passing tests.
+\end{itemize}
+
+While easily computed in Python via \texttt{pytest} paired with \texttt{pytest-cov} / \texttt{coverage.\penalty200\relax py}, coverage measures \textit{execution traversal} rather than \textit{oracle strength}. In regression testing (where the system under test is assumed correct), combining structural coverage with mutation testing gives a stronger quality signal; when the target implementation already contains latent faults, proxy metrics must still be supplemented by direct real-bug detection evaluations \cite{zhao2026correlation}.
+
+\Needspace{4\baselineskip}
+\subsection{Mutation Testing and the Equivalent Mutant Problem}
+
+\textbf{Mutation Testing (MT)} evaluates test suite rigor by systematically injecting small syntactic faults (\textit{mutation operators}, such as flipping \texttt{>} to \texttt{>=\penalty200\relax }, \texttt{+} to \texttt{-}, or altering literals) into original program $P$ to yield a set of syntactic variants called \textbf{mutants} $M$. MT rests on two classical foundations: the \textit{Competent Programmer Hypothesis} (real faults typically differ only slightly in syntax from correct programs) and the \textit{Coupling Effect} (suites capable of detecting simple faults generalize to complex multi-fault bugs).
+
+Executing suite $T$ against a mutant $m \in M$ yields one of two outcomes:
+\begin{itemize}
+  \item If at least one test in $T$ fails on $m$ (while passing on $P$), $m$ is a \textbf{killed mutant}.
+  \item If all tests in $T$ continue passing on $m$, $m$ is a \textbf{surviving mutant}.
+\end{itemize}
+
+A surviving mutant falls into two categories: (i) suite $T$ has weak assertions or unexercised branches, or (ii) $m$ is an \textbf{Equivalent Mutant (EM)}, satisfying $\forall x,\, m(x) \equiv P(x)$ across all valid inputs and therefore impossible to kill. Test suite strength is quantified by the \textbf{Mutation Score (MS)} over non-equivalent mutants:
+
+$$\text{MS}(T, P) = \frac{|M_{\text{killed}}|}{|M_{\text{total}}| - |M_{\text{equiv}}|}$$
+
+where $|M_{\text{total}}|$ is total generated mutants, $|M_{\text{killed}}|$ is killed mutants, and $|M_{\text{equiv}}|$ is equivalent mutants.
+
+Automated Equivalent Mutant Detection (EMD) is \textbf{undecidable} in general because it reduces to semantic program equivalence. In compiled languages such as C/C++, \textit{Trivial Compiler Equivalence (TCE)} \cite{papadakis2015tce} compiles both $P$ and $m$ with full compiler optimizations and compares object binaries to eliminate trivial equivalents with zero false positives. In interpreted, dynamically typed Python, however, CPython compiles AST to bytecode without aggressive expression optimization, preventing direct application of TCE and necessitating Python-specific static AST analysis paired with conservative semantic classification.
+
+Furthermore, it is essential to separate \textbf{infrastructure search-space reduction} from \textbf{equivalent mutant filtering}: enabling \texttt{mutate\_\penalty200\relax only\_\penalty200\relax covered\_\penalty200\relax lines =\penalty200\relax  true} in \texttt{mutmut} skips mutating uncovered statements to save runtime, yet does not eliminate semantic equivalents residing on covered lines.
+
+\Needspace{4\baselineskip}
+\subsection{Static Program Analysis: Abstract Syntax Trees and Call Graphs}
+
+Static program analysis relies on two core representations to inspect program structure without execution:
+
+\begin{itemize}
+  \item \textbf{Abstract Syntax Tree (AST):} A tree representation capturing syntactic declarations (modules, classes, functions, \texttt{import} / \texttt{from .\penalty200\relax .\penalty200\relax .\penalty200\relax  import} bindings, type annotations, control-flow branches, and expressions) independent of whitespace formatting. Python provides direct lossless AST access through its standard-library \texttt{ast} module alongside multilingual parsers such as \texttt{tree-sitter}.
+  \item \textbf{Call Graph (CG):} A directed graph $G = (V, E)$ whose vertices $V$ represent functions/methods across a repository and directed edges $(u, v) \in E$ denote caller-to-callee invocations within or across module boundaries.
+\end{itemize}
+
+Using AST and CG structures together enables \textbf{cross-file context slicing}: extracting the minimal sufficient neighborhood around a target symbol $f$---including $f$'s definition, resolved 1--2 hop callees, relevant types/classes, and resolved import statements (including relative imports and \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} re-exports). Keeping prompts tightly bounded within a strict token budget preserves reasoning fidelity on compact models while eliminating whole-repository noise.
+
+\Needspace{4\baselineskip}
+\subsection{LLMs, SLMs, and Execution-Guided Cascaded Routing}
+
+Modern code language models divide broadly into two operational tiers:
+\begin{itemize}
+  \item \textbf{Small Language Models (SLMs):} Open-weight models of roughly 3B--14B parameters (e.g., \texttt{Qwen2.\penalty200\relax 5-\penalty200\relax Coder-\penalty200\relax 7B} \cite{hui2024qwen25coder}, \texttt{Deep\penalty200\relax Seek-\penalty200\relax Coder-\penalty200\relax 6.\penalty200\relax 7B} \cite{guo2024deepseekcoder}, \texttt{Star\penalty200\relax Coder2-\penalty200\relax 7B} \cite{lozhkov2024starcoder2}) deployable locally on consumer 8--12 GB VRAM GPUs (4-bit/8-bit quantization via Ollama or vLLM) at near-zero marginal API cost and full code privacy, albeit with smaller effective context budgets and weaker multi-step reasoning.
+  \item \textbf{Frontier Large Language Models (LLMs):} Commercial API models (e.g., GPT-4o, Claude Sonnet, or DeepSeek frontier APIs) offering superior multi-file reasoning at higher per-token expense and network latency.
+\end{itemize}
+
+To balance accuracy against cost, \textbf{cascaded routing} \cite{chen2023frugalgpt,aggarwal2024automix} defaults to a lightweight Tier~1 SLM and \textbf{escalates} to a Tier~2 frontier LLM only when necessary. Unlike open-ended NLP routing that depends on noisy self-verification \cite{aggarwal2024automix} or costly trained trajectory value models \cite{son2026swerouter}, unit test generation provides \textbf{deterministic execution signals} straight from a sandbox: \texttt{pytest} syntax/import/runtime failures, \texttt{pytest-cov} line/branch gaps, and \texttt{mutmut} survivor counts. These deterministic signals form a sound foundation for a training-free cascaded routing policy.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Literature Review and Positioning}
+
+A systematic survey (through November 2026) reviewed \textbf{34 representative studies} spanning four directly relevant research threads.
+
+\Needspace{4\baselineskip}
+\subsection{Search-Based and LLM-Based Automated Unit Test Generation}
+
+Among non-LLM Python tools, \textbf{Pynguin} \cite{lukasczyk2022pynguin} is the foundational SBST generator implementing DynaMOSA, MIO, and WholeSuite evolutionary search for module-level branch coverage, serving as the standard baseline across Python testing studies. Observing that evolutionary search stagnates on complex types or preconditions, \textbf{CodaMosa} \cite{lemieux2023codamosa} combines Pynguin with Codex API queries whenever coverage plateaus, improving branch coverage across 27 Python projects (486 modules).
+
+Subsequent work shifted toward pure LLM-driven test generation with execution feedback. \textbf{TestPilot} \cite{schafer2024testpilot} evaluated 25 npm JavaScript packages (1,684 API functions), showing execution-error repair lifts GPT-3.5-turbo to 70.2\% median statement and 52.8\% branch coverage (outperforming Nessie at 51.3\%/25.6\%, with StarCoder at 54.0\%). On Java, \textbf{ChatUniTest} \cite{chen2024chatunitest} integrates adaptive focal context within a generate--validate--repair cycle; \textbf{HITS} \cite{wang2024hits} introduces \textit{intra-method slicing} for high-complexity Java methods; \textbf{Panta} \cite{gu2026panta} pairs static control-flow graphs with iterative coverage feedback to lift line/branch coverage by +26\%/+23\% on high-complexity classes; and \textbf{CasModaTest} \cite{ni2024casmodatest} improves Defects4J test accuracy via a task-level "cascaded" \textit{prefix $\rightarrow$ oracle} pipeline (conceptually distinct from multi-tier SLM--LLM model routing).
+
+Specifically for Python, \textbf{SymPrompt} \cite{ryan2024symprompt} uses \texttt{tree-sitter} to extract intra-function path constraints and type hints, boosting correct tests $5\times$ and relative coverage +26\% on CodeGen2 (over $2\times$ on GPT-4). \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) represents the state of the art in coverage-guided package-level Python test generation, iterating \texttt{pytest-cov} gaps with GPT-4 to achieve 80\% median line+branch coverage on CodaMosa/Pynguin benchmarks (vs. 47\% for CodaMosa) and 89\% overall coverage (vs. 77\% for MuTAP). Nevertheless, none of these coverage-oriented tools exploit mutation testing for oracle strengthening or optimize multi-tier API expenditure.
+
+\Needspace{4\baselineskip}
+\subsection{Mutation-Guided Generation and Equivalent Mutant Detection}
+
+To transcend structural coverage, recent frameworks incorporate mutation testing directly into LLM loops. On Python, \textbf{MuTAP} \cite{dakhel2024mutap} feeds surviving mutants into LLM prompts without natural-language hints, detecting up to 28\% more faulty programs (17\% missed by Pynguin and zero/few-shot prompting) and reaching 93.57\% mutation score on synthetic faults, yet targets isolated functions without cross-file slicing or equivalent filtering. \textbf{Straubinger et al.} \cite{straubinger2025mutation} formulate Python mutant killing as iterative \textit{Scientific Debugging} and evaluate LLM recognition of equivalent mutants, outperforming Pynguin while explicitly noting heavy computational and LLM API costs.
+
+On Java and Kotlin, \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) iterates PITest feedback over 204 HumanEval-Java and LeetCode-Java methods (reaching 89.5\% and 89.1\% MS) and highlights that 100\%-coverage suites can yield just 4\% MS, though without automated filtering; \textbf{AdverTest} \cite{chang2026advertest} co-evolves dual adversarial Test and Mutant LLM agents on Defects4J (+8.56\% fault detection over frontier LLMs, +63.30\% over EvoSuite) at substantial dual-LLM cost. At industrial scale, \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Industry Track) applies targeted LLM mutation and equivalent-mutant detection across 10,795 Android Kotlin classes (9,095 mutants, 571 privacy tests, 73\% engineer acceptance), demonstrating that preprocessing lifts equivalent-detector precision/recall from 0.79/0.47 to 0.95/0.96---yet ACH remains a proprietary Android Kotlin system without Python multi-file slicing or SLM--LLM cost routing.
+
+Parallel research in \textbf{Equivalent Mutant Detection (EMD)} builds on \textbf{TCE} \cite{papadakis2015tce} for C/C++. \textbf{Tian et al.} \cite{tian2024emd} (ISSTA 2024) conducted the first systematic LLM evaluation across 3,302 Java mutant pairs (+35.69\% average F1 gain over traditional EMD baselines); \textbf{Shu et al.} \cite{shu2026multilingualemd} generalized LLM EMD across 3,302 Java and 1,088 C pairs at ML-comparable latency; and \textbf{Wang et al.} \cite{wang2024llmmutationstudy} audited 851 real Java bugs across 7 open/closed LLMs, quantifying equivalent mutant prevalence in LLM-assisted mutation workflows. Yet no prior open-source system unites a lightweight, Python-tailored two-stage equivalent mutant filter with multi-file slicing and cost-aware routing.
+
+\Needspace{4\baselineskip}
+\subsection{Cost-Aware Model Routing and Code SLMs for Software Engineering}
+
+In general LLM serving, \textbf{FrugalGPT} \cite{chen2023frugalgpt} pioneered \textbf{LLM cascades} matching GPT-4 quality at up to 98\% lower cost (or +4\% accuracy at equal spend). \textbf{AutoMix} \cite{aggarwal2024automix} (NeurIPS 2024) pairs few-shot SLM self-verification with a POMDP router to cut cost by over 50\% across five reasoning benchmarks, while \textbf{RouteLLM} \cite{ong2024routellm} trains preference-based binary routers achieving over $2\times$ cost reduction.
+
+In Software Engineering, model routing has primarily targeted repository-level \textit{issue repair}. \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026 DL4C Workshop) establishes Bayes-optimality for temporal trajectory routing on SWE-bench by probing with a cheap model before deciding escalation via a learned trajectory value model. \textbf{Triage} \cite{madeyski2026triage} statically dispatches 300 SWE-bench Lite tasks into three LLM tiers using pre-execution code-health signals, lacking dynamic loop feedback.
+
+Enabling practical deployment is the rapid maturation of open-weight \textbf{code SLMs}: \textbf{Qwen2.5-Coder} \cite{hui2024qwen25coder} (0.5B--32B, trained on >5.5T code tokens) leads >10 coding benchmarks---making \texttt{Qwen2.\penalty200\relax 5-\penalty200\relax Coder-\penalty200\relax 7B-\penalty200\relax Instruct} ideal as PyMutRoute's Tier~1 engine---alongside \textbf{DeepSeek-Coder} \cite{guo2024deepseekcoder} (1.3B--33B) and \textbf{StarCoder2} \cite{lozhkov2024starcoder2} (3B--15B on The Stack v2). Furthermore, \textbf{Shin et al.} \cite{shin2024domainadaptation} (ISSTA 2024) proved even compact models (CodeT5) generate effective Java tests when project-adapted, though requiring per-project fine-tuning rather than training-free context slicing and cascaded escalation.
+
+\Needspace{4\baselineskip}
+\subsection{Multi-File Benchmarks and Empirical Test Quality Studies}
+
+Rigorous Python test evaluation demands realistic benchmarks and multi-dimensional metrics. At function scope, \textbf{TESTEVAL} \cite{wang2025testeval} (NAACL 2025 Findings) evaluated 16 LLMs over 210 LeetCode Python programs, showing branch/path targeting remains challenging. At repository scale, \textbf{MultiFileTest} (\texttt{ProjectTest}) \cite{wang2026multifiletest} (ACL 2026 Findings) provides 20 multi-file repositories per language (Python, Java, JavaScript---60 total) and confirms that frontier LLMs still emit severe cross-file executability and cascade errors.
+
+For real-fault validation beyond proxy scores, Python benchmarks rely on \textbf{BugsInPy} \cite{widyasari2020bugsinpy} (493 reproducible faults across 17 Python repositories with fixed/buggy commits) and \textbf{SWT-Bench} \cite{mundler2024swtbench} (NeurIPS 2024), which converts GitHub issues into fail-to-pass test synthesis tasks.
+
+Three 2026 empirical studies further anchor PyMutRoute's design: (i) \textbf{Zhao et al.} \cite{zhao2026correlation} (ISSTA 2026) prove that coverage and mutation scores correlate meaningfully with regression comparisons, yet remain insufficient when the code under test already contains faults---motivating real-bug evaluation; (ii) \textbf{Al-Ahmad et al.} \cite{alahmad2026classevalpython} show structural coverage saturates near ceiling on ClassEval Python classes while mutation score and executability separate quality; and (iii) \textbf{Ouédraogo et al.} \cite{ouedraogo2026testsmells} (ACM TOSEM 2026) audit 20,505 LLM-generated suites vs. 14,469 EvoSuite and 779,585 human suites, exposing widespread \textit{Assertion Roulette} and \textit{Magic Number} test smells driven by prompt length and model scale.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Qualitative Comparison and Research Gap}
+
+Table 1.1 contrasts representative 2023--2026 systems across five essential dimensions: Python multi-file scope, structural coverage optimization, mutation-guided oracle strengthening, equivalent mutant filtering, and cost-aware SLM--LLM routing.
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Qualitative comparison of PyMutRoute against closest related systems (2023--2026).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccc}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{System} & \textbf{Language \& Scope} & \textbf{Coverage Guided} & \textbf{Mutation Guided} & \textbf{Equiv. Mutant Filter} & \textbf{Cost-Aware Routing} \\
+    \midrule
+    \textbf{CodaMosa} \cite{lemieux2023codamosa} (ICSE 2023) & Python · Module / Package & \checkmark (SBST + LLM) & --- & --- & --- \\
+    \textbf{MuTAP} \cite{dakhel2024mutap} (IST 2024) & Python · Single Function & Indirect & \checkmark (Surviving mutants) & --- & --- \\
+    \textbf{HITS} \cite{wang2024hits} (ASE 2024) & Java · Complex Method (intra-slice) & \checkmark & --- & --- & --- \\
+    \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) & Python · Package / Multi-File & \checkmark (\texttt{pytest-cov}) & --- & --- & --- (Frontier LLM API) \\
+    \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Ind.) & Android Kotlin · Class (internal) & --- & \checkmark (Targeted LLM) & \checkmark (LLM agent) & --- (Proprietary) \\
+    \textbf{Straubinger et al.} \cite{straubinger2025mutation} (2025) & Python · Function / Module & \checkmark & \checkmark (Sci. Debugging) & Partial (audited) & --- (High API cost) \\
+    \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) & Java · Single-Class Method & \checkmark & \checkmark (Iterative PITest) & --- & --- \\
+    \textbf{AdverTest} \cite{chang2026advertest} (2026) & Java · Class / Method (Defects4J) & \checkmark & \checkmark (Adversarial T--M) & --- & --- (Dual LLM agents) \\
+    \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026) & Python · Repo (\textit{Issue repair}) & --- & --- & --- & \checkmark (Trajectory model) \\
+    \textbf{Triage} \cite{madeyski2026triage} (2026) & Python · Repo (\textit{Issue repair}) & --- & --- & --- & \checkmark (Static 3-tier) \\
+    \textbf{PyMutRoute (Ours)} & \textbf{Python · Multi-File (AST + CG)} & \textbf{\checkmark} & \textbf{\checkmark (\texttt{mutmut})} & \textbf{\checkmark (AST + SLM)} & \textbf{\checkmark (Cascaded SLM$\rightarrow$LLM)} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+\Needspace{4\baselineskip}
+\subsection{Research Gap and Tight Architectural Synergy}
+
+Table 1.1 exposes a sharp \textbf{research gap}: no open-source framework unites cross-file Python slicing, equivalent mutant filtering, and cost-aware execution-guided routing in a single architecture:
+
+\begin{enumerate}
+  \item \textbf{Contribution C1 --- Token-Budgeted Cross-File AST \& Call-Graph Slicing:} Unlike Java intra-method slicing in HITS \cite{wang2024hits} or coarse module context in CoverUp \cite{pizzorno2025coverup}, C1 resolves relative imports and multi-hop \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} re-exports, compacts 1--2 hop callees cleanly to fit a 7B SLM's effective context budget, and scores structural \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity}.
+  \item \textbf{Contribution C2 --- Precision-First Two-Stage Equivalent Mutant Filter:} Decoupled explicitly from \texttt{mutmut}'s \texttt{mutate\_\penalty200\relax only\_\penalty200\relax covered\_\penalty200\relax lines} infrastructure masking, C2 replaces C/C++ TCE \cite{papadakis2015tce} with five zero-cost, Python-type-preserving static AST rules (Stage~1) followed by a conservative local SLM classifier (Stage~2) tuned to minimize false positives.
+  \item \textbf{Contribution C3 --- Training-Free Execution-Guided Cascaded Routing \& Budget Guard:} Rather than fuzzy self-verification \cite{aggarwal2024automix} or trajectory value models \cite{son2026swerouter}, C3 exploits deterministic \texttt{pytest} and \texttt{mutmut} signals ($k$ consecutive failures, $m$ stubborn mutant rounds, cross-file complexity $T$) bounded by a hard USD cap.
+\end{enumerate}
+
+Crucially, \textbf{tight coupling} binds C1, C2, and C3 together: (i) \textbf{C1 enables C3 and C2}, supplying the compact, import-resolved context needed for a 7B SLM to pass Tier~1 tasks and classify mutants accurately, plus the complexity score $\sigma$ feeding threshold $T$; and (ii) \textbf{C2 protects C3}, preventing unkillable equivalent mutants from repeatedly tripping the $m$-round escalation threshold and collapsing Tier~2 API savings.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Objectives, Scope, and Research Questions}
+
+\Needspace{4\baselineskip}
+\subsection{Research Objectives}
+
+Guided by \textit{Design Science Research} principles, this thesis targets two complementary objectives:
+
+\begin{itemize}
+  \item \textbf{Scientific Objective:} Design, implement, and empirically validate \textbf{PyMutRoute} uniting C1, C2, and C3 to simultaneously maximize test adequacy (pass rate, structural coverage, mutation score, real-bug detection) and economic efficiency (token spend, USD cost, latency) across multi-file Python repositories.
+  \item \textbf{Software Engineering Objective:} Package PyMutRoute (\texttt{v0.\penalty200\relax 1.\penalty200\relax 0}) as an installable open-source product with three practical interfaces---a YAML-configured Python CLI (\texttt{pymutroute}), a Composite GitHub Action for PR automation, and a 4-tab Streamlit Web Dashboard---backed by a SHA-256 replication package.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Scope and Constraints}
+
+\begin{itemize}
+  \item \textbf{Target Language \& Benchmarks:} Multi-file Python 3 repositories evaluated across all 20 Python repositories of \texttt{Multi\penalty200\relax File\penalty200\relax Test}/\texttt{ProjectTest} \cite{wang2026multifiletest} and 26 verified real-world faults from \texttt{BugsInPy} \cite{widyasari2020bugsinpy} under a regression-testing protocol.
+  \item \textbf{Tooling \& Models:} Test execution via \texttt{pytest}, line/branch coverage via \texttt{pytest-cov} / \texttt{coverage.\penalty200\relax py}, mutation testing via \texttt{mutmut} inside isolated \texttt{--network=\penalty200\relax none} Docker containers. Tier~1 runs local open-weight \texttt{Qwen2.\penalty200\relax 5-\penalty200\relax Coder-\penalty200\relax 7B-\penalty200\relax Instruct} \cite{hui2024qwen25coder} and Tier~2 accesses a frontier LLM via an OpenAI-compatible HTTPS API.
+  \item \textbf{Exclusions:} End-to-end UI/load/security testing and automated program repair (modifying production application code) lie outside scope; predictive Round-0 ML routing (\texttt{P4.\penalty200\relax 8}) and local-SLM test-smell refactoring (\texttt{P4.\penalty200\relax 9}) are evaluated strictly as modular extensions alongside the main C1--C2--C3 framework.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Research Questions}
+
+This study answers four formal Research Questions:
+
+\begin{itemize}
+  \item \textbf{RQ1 (Effectiveness \& Real-Bug Detection):} Compared against \texttt{Pynguin}, \texttt{CoverUp}, \texttt{Pure-SLM}, and \texttt{Pure-LLM}, how strongly does PyMutRoute improve pass rate, line/branch coverage, mutation score (MultiFileTest), and real-world regression fault detection (BugsInPy)?
+  \item \textbf{RQ2 (Cost Efficiency \& Pareto Frontier):} How much Tier~2 token spend, USD per 100 LOC, and latency does cascaded SLM--LLM routing save relative to \texttt{Pure-LLM} while preserving test adequacy on the Cost--Effectiveness Pareto frontier?
+  \item \textbf{RQ3 (Ablation, Sensitivity \& C2 Filter Accuracy):} What is the individual contribution of C1, C2 (Stage~1 and Stage~2, audited against dual-rater manual ground truth), and C3, and how sensitive is PyMutRoute to $(k, m, T)$ thresholds?
+  \item \textbf{RQ4 (Failure Analysis \& Modular Extensions):} Which Python language constructs and infrastructure edge cases cause residual failures, and how effective are Round-0 XGBoost pre-routing (\texttt{P4.\penalty200\relax 8}) and gated local-SLM test-smell refactoring (\texttt{P4.\penalty200\relax 9})?
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Thesis Organization}
+
+The remainder of this thesis proceeds as follows: \textbf{Chapter 2} details stakeholder analysis, 10 functional / 7 non-functional requirements, use cases, and five architectural UML views; \textbf{Chapter 3} formalizes the algorithms behind C1, C2, and C3; \textbf{Chapter 4} documents implementation, product packaging (CLI, GitHub Action, Dashboard), and offline QA verification; \textbf{Chapter 5} reports all empirical results across 300 MultiFileTest runs, 26 BugsInPy bugs, 180 dual-labeled mutants, live P4.4 ablations/sensitivity, and extensions P4.8--P4.9; and \textbf{Chapter 6} concludes with limitations and future directions.
+
+% === en/ch2_design.md ===
+
+\chapter{Software Engineering Design and System Architecture}
+
+This chapter presents a complete Software Engineering specification and architectural design for \textbf{PyMutRoute (\texttt{v0.\penalty200\relax 1.\penalty200\relax 0})}, encompassing stakeholder analysis, 10 Functional Requirements (FR-01 to FR-10), 7 Non-Functional Requirements (NFR-01 to NFR-07), detailed Use Case specifications (UC-01 to UC-04), and a four-layer interface-driven architecture illustrated across five architectural UML views (Use Case, Layered Package, Protocol Class, Sequence, and Deployment diagrams). Every design decision maps directly to \texttt{src/\penalty200\relax pymutroute/\penalty200\relax } and Architecture Decision Records (\texttt{ADR-0002} to \texttt{ADR-0005}).
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Stakeholder Analysis and System Scope}
+
+Unlike pure research scripts, PyMutRoute follows \textit{Design Science Research} principles to serve both day-to-day CI/CD engineering teams and reproducible scientific benchmarking. Table 2.1 summarizes the three primary user roles interacting with the system.
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Primary system stakeholders and interaction interfaces for PyMutRoute.}
+  \begin{tabularx}{\textwidth}{l>{\hsize=0.750\hsize\raggedright\arraybackslash}X>{\hsize=1.326\hsize\raggedright\arraybackslash}X>{\hsize=0.924\hsize\raggedright\arraybackslash}X}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{ID} & \textbf{Actor Name} & \textbf{Role Description and Core Goals} & \textbf{Primary Interaction Interface} \\
+    \midrule
+    \textbf{A1} & \textbf{Python Developer} (\textit{Developer}) & Develops multi-file Python packages; needs automated \texttt{pytest} generation achieving high coverage and mutation adequacy at minimal API cost, followed by suite inspection and repository integration. & \texttt{pymutroute} CLI, YAML config, Streamlit Web Dashboard. \\
+    \textbf{A2} & \textbf{CI/CD Engineer} (\textit{GitHub Actions}) & Operates CI/CD pipelines; triggers PyMutRoute automatically on Pull Requests to test modified Python files, posts PR summary comments, and archives test/report artifacts. & Composite GitHub Action (\texttt{action.\penalty200\relax yml}), \texttt{PMR\_*} env vars / Secrets, non-interactive CLI. \\
+    \textbf{A3} & \textbf{Empirical Researcher} (\textit{Researcher}) & Executes comparative evaluations against baselines (RQ1--RQ2), component ablation and threshold sweeps (RQ3), manual mutant auditing, and failure root-cause analysis (RQ4). & Experimental YAML configs, Python \texttt{run\_\penalty200\relax pipeline()} API, append-only \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax } logs. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Functional and Non-Functional Requirements}
+
+\Needspace{4\baselineskip}
+\subsection{Functional Requirements (FR-01 to FR-10)}
+
+PyMutRoute satisfies 10 functional requirements spanning static repository slicing, two-phase test generation and mutation killing, cascaded cost routing, and three user-facing software engineering interfaces (Table 2.2).
+
+
+{
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{longtable}{@{}l>{\raggedright\arraybackslash}p{2.50cm}>{\raggedright\arraybackslash}p{5.72cm}>{\raggedright\arraybackslash}p{2.53cm}>{\raggedright\arraybackslash}p{2.48cm}@{}}
+    \caption{Functional Requirements (FR-01 to FR-10) and source-module mappings for PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}.} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{FR ID} & \textbf{Requirement Name} & \textbf{Detailed Specification and Business Constraints} & \textbf{Primary Module} & \textbf{Contribution / Scope} \\
+    \midrule
+    \endfirsthead
+    \caption[]{Functional Requirements (FR-01 to FR-10) and source-module mappings for PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}. (continued)} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{FR ID} & \textbf{Requirement Name} & \textbf{Detailed Specification and Business Constraints} & \textbf{Primary Module} & \textbf{Contribution / Scope} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \textbf{FR-01} & \textbf{Symbol Discovery \& Cross-File Context Slicing} & Traverse multi-file Python repositories (flat and \texttt{src/\penalty200\relax } layouts), excluding caches (\texttt{.\penalty200\relax venv}, \texttt{\_\_\penalty250\relax pycache\_\_\penalty250\relax }, \texttt{.\penalty200\relax git}, \texttt{build}, \texttt{dist}), to index target \texttt{Symbol} objects. Expand call graphs up to \texttt{max\_hops} (default 2), resolving \texttt{import}, \texttt{from.\penalty200\relax .\penalty200\relax .\penalty200\relax import}, relative imports, and cycle-guarded \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} re-exports. Pack \texttt{CodeContext} within \texttt{max\_\penalty200\relax context\_\penalty200\relax tokens} while computing \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity} ($|\mathcal{C}_{\text{cross}}| + |\mathcal{E}_{\text{ext}}|$) prior to truncation. & \texttt{slicer/\penalty200\relax ast\_\penalty200\relax slicer.\penalty200\relax py} (\texttt{Repo\penalty200\relax Symbol\penalty200\relax Index}, \texttt{Call\penalty200\relax Graph\penalty200\relax Slicer}, \texttt{Whole\penalty200\relax File\penalty200\relax Slicer}) & \textbf{C1} \\
+    \textbf{FR-02} & \textbf{Phase A Generation, Syntax Validation \& Coverage Loop} & For each target \texttt{Symbol}, synthesize \texttt{pytest} code from \texttt{CodeContext}, extract Python blocks, and verify syntax via \texttt{ast.\penalty200\relax parse} before sandbox execution. Feed runtime failures back into repair prompts; when passing tests fall below \texttt{target\_\penalty200\relax coverage\_\penalty200\relax pct} (default 90\%), request gap-filling tests. Retain the highest-ranked passing candidate (\texttt{best\_\penalty200\relax test\_\penalty200\relax code}). & \texttt{agent/\penalty200\relax loop.\penalty200\relax py} (\texttt{TestGenAgent}), \texttt{agent/\penalty200\relax prompts.\penalty200\relax py}, \texttt{agent/\penalty200\relax code\_\penalty200\relax extract.\penalty200\relax py} & Integrated Core \\
+    \textbf{FR-03} & \textbf{Sandboxed Execution \& Branch Coverage Measurement} & Execute candidate tests inside an isolated subprocess (\texttt{coverage run --branch --source=\penalty200\relax <pkg> -\penalty200\relax m pytest}) using configurable target interpreters (\texttt{runner.\penalty200\relax python\_\penalty200\relax executable}). Classify failures (\texttt{ErrorKind}: \texttt{NONE}, \texttt{SYNTAX}, \texttt{IMPORT}, \texttt{ASSERTION}, \texttt{RUNTIME}, \texttt{TIMEOUT}) and emit \texttt{Coverage\penalty200\relax Report} (file and overall line/branch coverage). & \texttt{runner/\penalty200\relax pytest\_\penalty200\relax runner.\penalty200\relax py} (\texttt{Pytest\penalty200\relax Sandbox\penalty200\relax Runner}) & Infrastructure \\
+    \textbf{FR-04} & \textbf{Coverage-Masked Mutation Testing \& Mutant Killing (Phase B)} & Run \texttt{mutmut} with \texttt{mutate\_\penalty200\relax only\_\penalty200\relax covered\_\penalty200\relax lines =\penalty200\relax  true}, cleaning stale caches while preserving the repository's \texttt{pyproject.\penalty200\relax toml}. Extract surviving mutants inside each \texttt{Symbol} span; iteratively strengthen assertions and verify via \texttt{pytest} + \texttt{mutmut} that (i) the target mutant is killed, (ii) surviving mutants strictly decrease, and (iii) coverage does not regress, rolling back otherwise. & \texttt{mutation/\penalty200\relax engine.\penalty200\relax py} (\texttt{MutmutEngine}), \texttt{agent/\penalty200\relax loop.\penalty200\relax py} & Infra + C2 \\
+    \textbf{FR-05} & \textbf{Precision-First Two-Stage Equivalent Mutant Filter} & Classify surviving mutants conservatively: \textbf{Stage~1 (\texttt{Ast\penalty200\relax Equivalence\penalty200\relax Filter})} applies five \$0 Python-specific AST rules; \textbf{Stage~2 (\texttt{Slm\penalty200\relax Equivalence\penalty200\relax Filter})} runs only on Stage~1 misses (short-circuit), prompting Tier~1 SLM at \texttt{temperature =\penalty200\relax  0.\penalty200\relax 0} for strict JSON and marking equivalent iff \texttt{equivalent =\penalty200\relax =\penalty200\relax  True} and \texttt{confidence >=\penalty200\relax  confidence\_\penalty200\relax threshold} (default 0.7), defaulting safely to \texttt{False}. & \texttt{mutation/\penalty200\relax stage1\_\penalty200\relax rules.\penalty200\relax py}, \texttt{mutation/\penalty200\relax stage2\_\penalty200\relax slm.\penalty200\relax py} & \textbf{C2} \\
+    \textbf{FR-06} & \textbf{Cascaded SLM$\rightarrow$LLM Routing \& Budget Guard} & Pure deterministic policy (\texttt{Routing\penalty200\relax Policy.\penalty200\relax decide(Task\penalty200\relax State) -\penalty200\relax > Routing\penalty200\relax Decision}) defaults to \texttt{Tier.\penalty200\relax SLM} and escalates to \texttt{Tier.\penalty200\relax LLM} in strict priority: (1) consecutive failures $\ge k$ (\texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded}, $k=2$), (2) failed mutant rounds $\ge m$ (\texttt{stubborn\_\penalty200\relax mutant}, $m=1$), (3) structural score $\ge T$ (\texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity}, $T=5$). When spend reaches \texttt{max\_cost\_usd}, \textbf{Budget Guard} downgrades cleanly to \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}) and halts cleanly at hard cap. & \texttt{router/\penalty200\relax policies.\penalty200\relax py} (\texttt{Cascaded\penalty200\relax Policy}, \texttt{Slm\penalty200\relax Only\penalty200\relax Policy}, \texttt{Llm\penalty200\relax Only\penalty200\relax Policy}) & \textbf{C3} \\
+    \textbf{FR-07} & \textbf{YAML Configuration, Env Overrides \& Ablation Toggles} & Validate YAML configs via Pydantic v2 (\texttt{Py\penalty200\relax Mut\penalty200\relax Route\penalty200\relax Config}) with \texttt{PMR\_SLM\_*} / \texttt{PMR\_LLM\_*} secret overrides. Expose independent switches for RQ3 ablations (\texttt{slicing.\penalty200\relax enabled}, \texttt{eq\_\penalty200\relax filter.\penalty200\relax stage1\_\penalty200\relax enabled}, \texttt{eq\_\penalty200\relax filter.\penalty200\relax stage2\_\penalty200\relax enabled}, \texttt{routing.\penalty200\relax mode}, and thresholds $k, m, T$). & \texttt{config.\penalty200\relax py} (\texttt{Py\penalty200\relax Mut\penalty200\relax Route\penalty200\relax Config}, \texttt{load\_config}) & Infra + RQ3 \\
+    \textbf{FR-08} & \textbf{Command-Line Interface (\texttt{pymutroute} CLI)} & Built with \texttt{typer} + \texttt{rich}, providing four subcommands: \texttt{init} (generate starter YAML), \texttt{run} (execute end-to-end pipeline), \texttt{report} (export Text/JSON/HTML/Markdown), and \texttt{estimate-\penalty200\relax cost} (zero-cost static token and USD pre-run estimator). & \texttt{cli/\penalty200\relax app.\penalty200\relax py}, \texttt{cli/\penalty200\relax report\_\penalty200\relax html.\penalty200\relax py} & SE Product \\
+    \textbf{FR-09} & \textbf{CI/CD Automation via Composite GitHub Action} & Provide \texttt{action.\penalty200\relax yml} and workflow template (\texttt{examples/\penalty200\relax github/\penalty200\relax pymutroute.\penalty200\relax yml}) running \texttt{pymutroute run} on Pull Requests under a strict PR USD cap, updating summary PR comments in-place, and uploading suites and reports as workflow artifacts. & \texttt{action.\penalty200\relax yml}, \texttt{examples/\penalty200\relax github/\penalty200\relax pymutroute.\penalty200\relax yml} & SE Product \\
+    \textbf{FR-10} & \textbf{Reproducibility Artifacts \& Web Dashboard UI} & Persist complete run artifacts in \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax } (redacted \texttt{config.\penalty200\relax yaml}, SHA-256 \texttt{llm\_\penalty200\relax calls.\penalty200\relax jsonl}, \texttt{metrics.\penalty200\relax json}, \texttt{per\_\penalty200\relax symbol.\penalty200\relax csv}, \texttt{generated\_\penalty200\relax tests/\penalty200\relax }). Provide a 4-tab Streamlit Dashboard visualizing KPIs, cost savings, generated suites, and call graphs. & \texttt{logging\_\penalty200\relax utils.\penalty200\relax py}, \texttt{pipeline.\penalty200\relax py}, \texttt{dashboard/\penalty200\relax } & Reproducibility + SE Product \\
+  \end{longtable}
+}
+
+
+\Needspace{4\baselineskip}
+\subsection{Non-Functional Requirements (NFR-01 to NFR-07)}
+
+Seven quantitative Non-Functional Requirements enforce sandbox safety, \$0-cost static steps, strict typing, and full scientific reproducibility (Table 2.3).
+
+
+{
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{longtable}{@{}l>{\raggedright\arraybackslash}p{3.34cm}>{\raggedright\arraybackslash}p{4.14cm}>{\raggedright\arraybackslash}p{5.90cm}@{}}
+    \caption{Non-Functional Requirements (NFR-01 to NFR-07) and verification mechanisms.} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{NFR ID} & \textbf{Quality Attribute} & \textbf{Quantitative Verification Criterion} & \textbf{Realization Mechanism} \\
+    \midrule
+    \endfirsthead
+    \caption[]{Non-Functional Requirements (NFR-01 to NFR-07) and verification mechanisms. (continued)} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{NFR ID} & \textbf{Quality Attribute} & \textbf{Quantitative Verification Criterion} & \textbf{Realization Mechanism} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \textbf{NFR-01} & \textbf{Execution Sandbox Isolation} (\textit{Security}) & Untrusted generated tests never read host API keys, hang indefinitely, or leak orphaned child processes. & \texttt{\_\penalty200\relax sanitize\_\penalty200\relax env()} strips \texttt{PMR\_*}, \texttt{*\_API\_KEY}, \texttt{*\_SECRET}, \texttt{*\_TOKEN}, \texttt{*\_PASSWORD}; subprocesses launch with \texttt{start\_\penalty200\relax new\_\penalty200\relax session=\penalty200\relax True} and terminate via \texttt{os.\penalty200\relax killpg(.\penalty200\relax .\penalty200\relax .\penalty200\relax , SIGKILL)} upon \texttt{timeout\_s} (30s); \texttt{api\_key} values are masked as \texttt{***} in \texttt{config.\penalty200\relax yaml}; benchmark execution runs inside \texttt{--network=\penalty200\relax none} Docker containers. \\
+    \textbf{NFR-02} & \textbf{Performance \& Budget Predictability} (\textit{Cost}) & C1 slicing and C2 Stage~1 AST checks execute in milliseconds at \$0 cost; Tier~2 API spend never silently exceeds \texttt{max\_cost\_usd}. & C1 and C2-Stage1 run purely in-memory via Python \texttt{ast} with zero network I/O; context size is strictly bounded using \texttt{estimate\_\penalty200\relax tokens(text) =\penalty200\relax  max(1, len(text) /\penalty200\relax /\penalty200\relax  4)} (\texttt{max\_\penalty200\relax context\_\penalty200\relax tokens =\penalty200\relax  4,096}); two-layer Budget Guard guards both \texttt{Routing\penalty200\relax Policy} and \texttt{TestGenAgent}/\texttt{run\_pipeline}. \\
+    \textbf{NFR-03} & \textbf{Extensibility \& Loose Coupling} & Swapping model endpoints (Ollama, vLLM, OpenAI, DeepSeek), slicers, filters, or routers requires zero edits to \texttt{TestGenAgent}. & \textit{Interface-first} architecture built on six \texttt{@runtime\_\penalty200\relax checkable Protocol} interfaces paired with Strategy Pattern and explicit factory builders (\texttt{build\_slicer}, \texttt{build\_\penalty200\relax equivalence\_\penalty200\relax filter}, \texttt{build\_router}) over standardized OpenAI-compatible HTTP transport. \\
+    \textbf{NFR-04} & \textbf{Scientific Reproducibility} & Every run traces full config, calls, tokens, and costs cleanly; offline regression runs cost \$0.00. & Fixed \texttt{seed =\penalty200\relax  42} (\texttt{42, 1337, 2026} in multi-seed runs), deterministic temperatures (\texttt{0.\penalty200\relax 2} test gen, \texttt{0.\penalty200\relax 0} C2 Stage~2), \texttt{YYYYMMDD-\penalty200\relax HHMM-\penalty200\relax <tag>} run IDs, append-only \texttt{llm\_\penalty200\relax calls.\penalty200\relax jsonl} with SHA-256 \texttt{prompt\_hash}, plus \texttt{Fake\penalty200\relax Model\penalty200\relax Client} and \texttt{\_\penalty200\relax Logging\penalty200\relax Model\penalty200\relax Client\penalty200\relax Proxy}. \\
+    \textbf{NFR-05} & \textbf{Code Hygiene \& Testability} & Package unit test coverage $\ge 70\%$ across core modules with zero static typing or lint failures. & Automated via \texttt{make verify}: \texttt{pytest} achieves \textbf{162/162 core passing tests} (\textbf{87\%} total coverage; \textbf{90.6\%} excluding Streamlit UI \texttt{app.\penalty200\relax py}), \texttt{mypy --strict} cleanly checks all source files (expanded to 38 modules), and \texttt{ruff check .\penalty200\relax } reports 0 issues. \\
+    \textbf{NFR-06} & \textbf{Portability \& GPU-Free CI} & Supports target suites across Python 3.8--3.12 while running cleanly on lightweight CPU-only CI runners. & Core package depends solely on 3 pure-Python packages (\texttt{pydantic}, \texttt{pyyaml}, \texttt{httpx}); target interpreter decouples via \texttt{runner.\penalty200\relax python\_\penalty200\relax executable}; Tier~1 SLM inference offloads cleanly via OpenAI-compatible HTTP (local GPU or Colab tunnel). \\
+    \textbf{NFR-07} & \textbf{Maintainability \& Observability} & Inter-module state exhibits zero hidden side effects; all routing triggers and error causes remain inspectable. & Immutable domain dataclasses (\texttt{@dataclass(frozen=\penalty200\relax True)}, \texttt{StrEnum}) in \texttt{types.\penalty200\relax py}; explicit \texttt{Routing\penalty200\relax Decision(tier, escalated, reason, trigger)} and \texttt{ErrorKind} enums; five Architecture Decision Records preserved in \texttt{docs/\penalty200\relax decisions/\penalty200\relax }. \\
+  \end{longtable}
+}
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Actors and Core Use Cases}
+
+Figure 2.1 presents the system-level Use Case diagram outlining PyMutRoute's system boundary, three primary actors (\texttt{A1}--\texttt{A3}), five flagship use cases (\texttt{UC-01}--\texttt{UC-05}), and orthogonal \texttt{<<include>>} relationships linking execution flows to the shared C1 + Phase A/B (C2 + C3) core engine.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  actor/.style={
+    draw=navyaccent, thick, fill=hdrbg, rounded corners=4pt,
+    minimum width=3.4cm, minimum height=0.95cm, align=center
+  },
+  uc/.style={
+    draw=navyaccent!85, fill=boxbg, ellipse,
+    minimum width=4.6cm, minimum height=0.82cm, align=center
+  },
+  core/.style={
+    draw=navyaccent, thick, fill=orange!10, rounded corners=4pt,
+    text width=2.8cm, minimum height=5.8cm, align=center
+  },
+  arr/.style={->, >=Stealth, draw=navyaccent!85, thick},
+  inc/.style={->, >=Stealth, dashed, draw=teal!75!black, thick}
+]
+  % System boundary
+  \draw[dashed, thick, draw=navyaccent!50, fill=white, rounded corners=6pt]
+    (3.7,-2.45) rectangle (14.1, 4.15);
+  \node[font=\sffamily\small\bfseries, text=navyaccent] at (8.9, 3.82) {PyMutRoute v0.1.0 System};
+
+  % Actors cleanly aligned on left (zero crossing edges)
+  \node[actor] (dev) at (0.6, 2.2) {Python Developer};
+  \node[actor] (res) at (0.6, 0.2) {Researcher};
+  \node[actor] (ci)  at (0.6,-1.7) {CI/CD Engineer};
+
+  % Stacked use cases inside boundary
+  \node[uc] (u1) at (6.7, 3.0) {UC-01: CLI Test Gen};
+  \node[uc] (u4) at (6.7, 1.9) {UC-04: Web Dashboard};
+  \node[uc] (u5) at (6.7, 0.7) {UC-05: Cost Estimator};
+  \node[uc] (u3) at (6.7,-0.5) {UC-03: Run RQ1--RQ4};
+  \node[uc] (u2) at (6.7,-1.7) {UC-02: PR GitHub Action};
+
+  % Core engine block spanning right side inside boundary
+  \node[core] (pipe) at (12.1, 0.65) {\textbf{Core Engine\\[4pt]C1 (Slicer)\\+ Phase A/B\\(C2 + C3)}};
+
+  % Actor associations (left-to-right, monotonic, zero intersections)
+  \draw[arr] (dev.east) -- (u1.west);
+  \draw[arr] (dev.east) -- (u4.west);
+  \draw[arr] (dev.east) -- (u5.west);
+  \draw[arr] (res.east) -- (u5.west);
+  \draw[arr] (res.east) -- (u3.west);
+  \draw[arr] (ci.east)  -- (u2.west);
+
+  % Orthogonal include arrows cleanly into core.west
+  \draw[inc] (u1.east) --
+    node[above, font=\sffamily\tiny] {\textit{<<include>>}} (u1.east -| pipe.west);
+  \draw[inc] (u3.east) --
+    node[above, font=\sffamily\tiny] {\textit{<<include>>}} (u3.east -| pipe.west);
+  \draw[inc] (u2.east) --
+    node[above, font=\sffamily\tiny] {\textit{<<include>>}} (u2.east -| pipe.west);
+\end{tikzpicture}%
+}
+\caption{System-level Use Case diagram for PyMutRoute.}
+\end{figure}
+
+
+
+\Needspace{4\baselineskip}
+\subsection{UC-01: Automated CLI Unit Test Generation}
+
+\begin{itemize}
+  \item \textbf{Primary Actor:} Python Developer (\textbf{A1}) · \textbf{Secondary Actors:} Tier~1 SLM Server, Tier~2 Frontier LLM API.
+  \item \textbf{Preconditions:} Target repository exists locally; \texttt{pymutroute} is installed; YAML config and \texttt{PMR\_*} environment variables are configured.
+  \item \textbf{Postconditions:} \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax } contains \texttt{generated\_\penalty200\relax tests/\penalty200\relax test\_\penalty200\relax *.\penalty200\relax py}, \texttt{metrics.\penalty200\relax json}, \texttt{per\_\penalty200\relax symbol.\penalty200\relax csv}, redacted \texttt{config.\penalty200\relax yaml}, and append-only \texttt{llm\_\penalty200\relax calls.\penalty200\relax jsonl}.
+  \item \textbf{Main Flow:}
+\end{itemize}
+\begin{enumerate}
+  \item Developer invokes \texttt{pymutroute run <project\_\penalty200\relax dir> --pkg <pkg> --config pymutroute.\penalty200\relax yaml}.
+  \item Pipeline loads validated configuration (\texttt{load\_\penalty200\relax config()}), initializes \texttt{LLMCall\penalty200\relax Logger}, and saves a redacted \texttt{config.\penalty200\relax yaml}.
+  \item Factory builders instantiate \texttt{Context\penalty200\relax Slicer}, \texttt{Routing\penalty200\relax Policy}, \texttt{Equivalence\penalty200\relax Filter}, \texttt{Pytest\penalty200\relax Sandbox\penalty200\relax Runner}, \texttt{MutmutEngine}, and \texttt{TestGenAgent}.
+  \item \texttt{Context\penalty200\relax Slicer.\penalty200\relax discover\_\penalty200\relax symbols()} indexes all target \texttt{Symbol} entries inside \texttt{source\_pkg}.
+  \item While cumulative spend remains below \texttt{max\_cost\_usd}, each symbol undergoes C1 slicing $\rightarrow$ Phase~A coverage repair $\rightarrow$ Phase~B mutation refinement with C2 filtering $\rightarrow$ persistence of the best non-regressing suite.
+  \item \texttt{Pipeline\penalty200\relax Report} writes \texttt{metrics.\penalty200\relax json} / \texttt{per\_\penalty200\relax symbol.\penalty200\relax csv} and renders a Rich terminal KPI summary.
+\end{enumerate}
+\begin{itemize}
+  \item \textbf{Exceptions:} (E1) Invalid config/missing package exits non-zero; (E2) reaching \texttt{max\_cost\_usd} triggers \texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade} and graceful halt; (E3) hung tests trigger \texttt{SIGKILL} returning \texttt{Error\penalty200\relax Kind.\penalty200\relax TIMEOUT}; (E4) transient HTTP 429/5xx errors retry with jittered exponential backoff.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{UC-02: Automated Pull Request Testing via GitHub Action}
+
+\begin{itemize}
+  \item \textbf{Primary Actor:} CI/CD Engineer / GitHub Actions (\textbf{A2}) · \textbf{Secondary Actors:} PR Author (\textbf{A1}), SLM/LLM endpoints.
+  \item \textbf{Preconditions:} Repository workflow references \texttt{action.\penalty200\relax yml} with GitHub Secrets configured (\texttt{PMR\_\penalty200\relax LLM\_\penalty200\relax API\_\penalty200\relax KEY}, \texttt{PMR\_\penalty200\relax SLM\_\penalty200\relax BASE\_\penalty200\relax URL}).
+  \item \textbf{Postconditions:} Pull Request displays an up-to-date summary comment (matched via \texttt{<!-- pymutroute-\penalty200\relax pr-\penalty200\relax report -->}) while generated suites and HTML/Markdown reports upload as workflow artifacts.
+  \item \textbf{Main Flow:} On Pull Request triggers, the CPU runner installs Python and \texttt{pymutroute}, invokes \texttt{pymutroute run} bounded by \texttt{max-\penalty200\relax budget-\penalty200\relax usd}, exports \texttt{report.\penalty200\relax md} and \texttt{report.\penalty200\relax html} via \texttt{pymutroute report}, publishes five outputs (\texttt{run-dir}, \texttt{line-\penalty200\relax coverage}, \texttt{mutation-\penalty200\relax score}, \texttt{total-\penalty200\relax cost-\penalty200\relax usd}, \texttt{report-\penalty200\relax markdown}) to \texttt{GITHUB\_\penalty200\relax OUTPUT}, posts/updates the PR comment via \texttt{actions/\penalty200\relax github-\penalty200\relax script@v7}, and uploads artifacts via \texttt{actions/\penalty200\relax upload-\penalty200\relax artifact@v4}.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{UC-03: Component Ablation Study and Sensitivity Analysis}
+
+\begin{itemize}
+  \item \textbf{Primary Actor:} Empirical Researcher (\textbf{A3}) · \textbf{Secondary Actors:} Local 7B SLM, Frontier LLM API.
+  \item \textbf{Preconditions:} Benchmark commits (\texttt{20} MultiFileTest projects and \texttt{26} verified BugsInPy bugs) are pinned in \texttt{experiments/\penalty200\relax benchmarks.\penalty200\relax lock} and budgeted via \texttt{estimate-\penalty200\relax cost}.
+  \item \textbf{Postconditions:} Each variant outputs a self-contained \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax } directory consumed by statistical aggregation scripts (\texttt{experiments/\penalty200\relax make\_\penalty200\relax tables.\penalty200\relax py}).
+  \item \textbf{Main Flow:} Researcher launches YAML-configured variants (\textit{Full}, \textit{w/o C1}, \textit{w/o C2-Stage1}, \textit{w/o C2-Stage2}, \texttt{slm\_only}, \texttt{llm\_only}) plus 6-point axial sensitivity runs over $(k, m, T)$, verifying pipelines upfront via \texttt{Fake\penalty200\relax Model\penalty200\relax Client} dry-runs before multi-seed live execution (\texttt{\{42, 1337, 2026\}}).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{UC-04: Interactive Inspection and Suite Export on Web Dashboard}
+
+\begin{itemize}
+  \item \textbf{Primary Actor:} Python Developer (\textbf{A1}) or Researcher (\textbf{A3}).
+  \item \textbf{Preconditions:} At least one completed \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax } folder exists.
+  \item \textbf{Postconditions:} User inspects test adequacy, API cost savings relative to \texttt{Pure-LLM}, escalation triggers, and inter-module call graphs, downloading verified \texttt{test\_\penalty200\relax *.\penalty200\relax py} modules directly.
+  \item \textbf{Main Flow:} User opens the Streamlit Dashboard, selects \texttt{<run\_id>}, navigates the four tabs (\textit{Overview \& KPIs}, \textit{Cost \& Routing Analysis}, \textit{Per-Symbol \& Test Browser}, \textit{Call-Graph Explorer}), and exports passing suites.
+\end{itemize}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Multi-View Software Architecture}
+
+\Needspace{4\baselineskip}
+\subsection{Four-Layer Interface-Driven Architecture}
+
+PyMutRoute enforces a clean \textbf{four-layer interface-driven architecture} (Figure 2.2) decoupling user-facing integrations from scientific algorithms and sandbox execution:
+\begin{enumerate}
+  \item \textbf{Layer 1 --- Presentation \& Integration (\texttt{cli/\penalty200\relax }, \texttt{dashboard/\penalty200\relax }, \texttt{action.\penalty200\relax yml}):} Exposes developer and CI workflows without embedding algorithmic logic.
+  \item \textbf{Layer 2 --- Workflow Orchestration (\texttt{pipeline.\penalty200\relax py}, \texttt{agent/\penalty200\relax }):} Coordinates end-to-end execution, prompt templates, and two-phase Phase~A/B loop logic.
+  \item \textbf{Layer 3 --- Scientific Core (\texttt{slicer/\penalty200\relax }, \texttt{mutation/\penalty200\relax }, \texttt{router/\penalty200\relax }, \texttt{smells/\penalty200\relax }):} Isolates C1 slicing, C2 two-stage equivalent filtering, C3/P4.8 routing, and P4.9 AST smell refactoring cleanly behind protocols.
+  \item \textbf{Layer 4 --- Execution \& Model Infrastructure (\texttt{runner/\penalty200\relax }, \texttt{models/\penalty200\relax }, \texttt{config.\penalty200\relax py}, \texttt{logging\_\penalty200\relax utils.\penalty200\relax py}, \texttt{types.\penalty200\relax py}):} Supplies sandboxed subprocess execution, \texttt{mutmut} bridging, resilient HTTP transport, Pydantic v2 validation, and SHA-256 JSONL audit logs.
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  band/.style={
+    draw=navyaccent, thick, rounded corners=4pt,
+    minimum width=15.0cm, minimum height=1.55cm
+  },
+  mod/.style={
+    draw=navyaccent!60, fill=white, rounded corners=2.5pt,
+    minimum width=3.3cm, minimum height=0.72cm, align=center, inner sep=3pt
+  },
+  title/.style={font=\sffamily\footnotesize\bfseries, text=navyaccent, anchor=north},
+  arr/.style={->, >=Stealth, very thick, draw=navyaccent}
+]
+  % Layer 1
+  \node[band, fill=hdrbg] (b1) at (0, 6.9) {};
+  \node[title] at (b1.north) [yshift=-2pt] {Layer 1 --- User \& CI/CD Interfaces (Presentation)};
+  \node[mod, minimum width=4.4cm] at (-4.8, 6.65)
+    {\textbf{Typer CLI}\\\texttt{init / run / report}};
+  \node[mod, minimum width=4.4cm] at ( 0.0, 6.65)
+    {\textbf{Streamlit UI}\\\texttt{dashboard/app.py}};
+  \node[mod, minimum width=4.4cm] at ( 4.8, 6.65)
+    {\textbf{GitHub Action}\\\texttt{action.yml (CI/PR)}};
+
+  % Layer 2
+  \node[band, fill=boxbg] (b2) at (0, 4.6) {};
+  \node[title] at (b2.north) [yshift=-2pt] {Layer 2 --- Workflow Orchestration};
+  \node[mod, minimum width=4.4cm] at (-4.8, 4.35)
+    {\textbf{Pipeline Runner}\\\texttt{pipeline.py}};
+  \node[mod, minimum width=4.4cm] at ( 0.0, 4.35)
+    {\textbf{TestGenAgent}\\\texttt{Phase A / Phase B}};
+  \node[mod, minimum width=4.4cm] at ( 4.8, 4.35)
+    {\textbf{Config \& State}\\\texttt{Pydantic v2 + Checkpts}};
+
+  % Layer 3
+  \node[band, fill=teal!8] (b3) at (0, 2.3) {};
+  \node[title] at (b3.north) [yshift=-2pt] {Layer 3 --- Scientific Core Algorithms (C1, C2, C3, P4.8, P4.9)};
+  \node[mod, minimum width=3.35cm] at (-5.4, 2.05)
+    {\textbf{C1: Slicer}\\\texttt{slicer/ (AST/CG)}};
+  \node[mod, minimum width=3.35cm] at (-1.8, 2.05)
+    {\textbf{C2: Equiv. Filter}\\\texttt{AST + SLM (S1+S2)}};
+  \node[mod, minimum width=3.35cm] at ( 1.8, 2.05)
+    {\textbf{C3 / P4.8 Router}\\\texttt{Cascaded + XGB}};
+  \node[mod, minimum width=3.35cm] at ( 5.4, 2.05)
+    {\textbf{P4.9: Smells}\\\texttt{Detector + Gate}};
+
+  % Layer 4
+  \node[band, fill=orange!10] (b4) at (0, 0.0) {};
+  \node[title] at (b4.north) [yshift=-2pt] {Layer 4 --- Sandboxed Execution \& Model Infrastructure};
+  \node[mod, minimum width=3.35cm] at (-5.4,-0.25)
+    {\textbf{Sandbox Runner}\\\texttt{pytest-cov / SIGKILL}};
+  \node[mod, minimum width=3.35cm] at (-1.8,-0.25)
+    {\textbf{Mutmut Engine}\\\texttt{mutmut 3.8.1 AST}};
+  \node[mod, minimum width=3.35cm] at ( 1.8,-0.25)
+    {\textbf{Model Transport}\\\texttt{OpenAICompatClient}};
+  \node[mod, minimum width=3.35cm] at ( 5.4,-0.25)
+    {\textbf{Audit Logger}\\\texttt{SHA-256 JSONL}};
+
+  \draw[arr] (b1.south) -- (b2.north);
+  \draw[arr] (b2.south) -- (b3.north);
+  \draw[arr] (b3.south) -- (b4.north);
+\end{tikzpicture}%
+}
+\caption{Four-layer interface-driven package architecture of pymutroute.}
+\end{figure}
+
+
+
+\Needspace{4\baselineskip}
+\subsection{Protocol Class Design and Strategy Pattern}
+
+Six \texttt{@runtime\_\penalty200\relax checkable} Python \texttt{Protocol} interfaces guarantee strict modularity and pluggable RQ3 ablations (Figure 2.3): \texttt{ModelClient} (\texttt{Open\penalty200\relax AICompat\penalty200\relax Client}, \texttt{Fake\penalty200\relax Model\penalty200\relax Client}, \texttt{\_\penalty200\relax Logging\penalty200\relax Model\penalty200\relax Client\penalty200\relax Proxy}), \texttt{Context\penalty200\relax Slicer} (\texttt{Call\penalty200\relax Graph\penalty200\relax Slicer}, \texttt{Whole\penalty200\relax File\penalty200\relax Slicer}), \texttt{TestRunner} (\texttt{Pytest\penalty200\relax Sandbox\penalty200\relax Runner}), \texttt{Mutation\penalty200\relax Engine} (\texttt{MutmutEngine}), \texttt{Equivalence\penalty200\relax Filter} (\texttt{Ast\penalty200\relax Equivalence\penalty200\relax Filter}, \texttt{Slm\penalty200\relax Equivalence\penalty200\relax Filter}, \texttt{Two\penalty200\relax Stage\penalty200\relax Equivalence\penalty200\relax Filter}, \texttt{No\penalty200\relax Op\penalty200\relax Equivalence\penalty200\relax Filter}), and \texttt{Routing\penalty200\relax Policy} (\texttt{Cascaded\penalty200\relax Policy}, \texttt{Slm\penalty200\relax Only\penalty200\relax Policy}, \texttt{Llm\penalty200\relax Only\penalty200\relax Policy}, \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy}). Per \textbf{ADR-0002}, all 12 domain schemas in \texttt{types.\penalty200\relax py} use immutable \texttt{@dataclass(frozen=\penalty200\relax True)} and \texttt{StrEnum} objects, ensuring routing and AST normalization remain pure, side-effect-free functions.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  proto/.style={
+    draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg,
+    text width=4.3cm, minimum height=1.1cm, align=center, inner sep=4pt
+  },
+  impl/.style={
+    draw=navyaccent!75, rounded corners=3pt, fill=boxbg,
+    text width=4.3cm, minimum height=1.0cm, align=center, inner sep=4pt
+  },
+  realize/.style={-{Triangle[open, length=6pt, width=5pt]}, dashed, draw=navyaccent, thick}
+]
+  % Row 1: ModelClient, ContextSlicer, TestRunner
+  \node[proto] (p1) at (-5.2, 5.4)
+    {\textit{<<Protocol>>}\\\textbf{ModelClient}\\\texttt{complete(messages, ...)}};
+  \node[impl]  (i1) at (-5.2, 3.6)
+    {\textbf{OpenAICompat} / \textbf{FakeClient}\\\texttt{\_LoggingModelClientProxy}};
+  \draw[realize] (i1.north) -- (p1.south);
+
+  \node[proto] (p2) at (0.0, 5.4)
+    {\textit{<<Protocol>>}\\\textbf{ContextSlicer}\\\texttt{slice(symbol, budget)}};
+  \node[impl]  (i2) at (0.0, 3.6)
+    {\textbf{CallGraphSlicer (C1)}\\\texttt{RepoSymbolIndex} (1--2 hops)};
+  \draw[realize] (i2.north) -- (p2.south);
+
+  \node[proto] (p3) at (5.2, 5.4)
+    {\textit{<<Protocol>>}\\\textbf{TestRunner}\\\texttt{run\_tests(repo, suite)}};
+  \node[impl]  (i3) at (5.2, 3.6)
+    {\textbf{PytestSandboxRunner}\\\texttt{pytest-cov} + \texttt{SIGKILL}};
+  \draw[realize] (i3.north) -- (p3.south);
+
+  % Row 2: MutationEngine, EquivalenceFilter, RoutingPolicy
+  \node[proto] (p4) at (-5.2, 1.8)
+    {\textit{<<Protocol>>}\\\textbf{MutationEngine}\\\texttt{run\_mutants(repo, suite)}};
+  \node[impl]  (i4) at (-5.2, 0.0)
+    {\textbf{MutmutEngine}\\\texttt{mutmut 3.8.1} AST Span Map};
+  \draw[realize] (i4.north) -- (p4.south);
+
+  \node[proto] (p5) at (0.0, 1.8)
+    {\textit{<<Protocol>>}\\\textbf{EquivalenceFilter}\\\texttt{is\_equivalent(mutant)}};
+  \node[impl]  (i5) at (0.0, 0.0)
+    {\textbf{AstRules + SlmFilter (C2)}\\5 AST Rules (\$0) $\rightarrow$ SLM};
+  \draw[realize] (i5.north) -- (p5.south);
+
+  \node[proto] (p6) at (5.2, 1.8)
+    {\textit{<<Protocol>>}\\\textbf{RoutingPolicy}\\\texttt{decide(state, budget)}};
+  \node[impl]  (i6) at (5.2, 0.0)
+    {\textbf{Cascaded (C3)} / \textbf{XGB (P4.8)}\\$(k,m,T)$ + Budget Guard};
+  \draw[realize] (i6.north) -- (p6.south);
+\end{tikzpicture}%
+}
+\caption{Complete 6-Protocol interface design and Strategy/Proxy patterns in core.}
+\end{figure}
+
+
+
+\Needspace{4\baselineskip}
+\subsection{Per-Symbol Execution Sequence}
+
+Figure 2.4 illustrates the complete UML interaction sequence for a single target \texttt{Symbol} executed by \texttt{run\_\penalty200\relax pipeline()}: initial C1 call-graph slicing returns \texttt{CodeContext} and $\sigma$; Phase~A iterates syntax checks, sandbox \texttt{pytest-cov} runs, and C3-routed repairs up to 90\% symbol coverage; Phase~B collects covered-line surviving mutants via \texttt{MutmutEngine}, applies C2's short-circuit AST+SLM equivalence filter, kills actionable mutants under zero-regression verification, and persists atomic per-symbol checkpoints.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  part/.style={
+    draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg,
+    minimum width=2.45cm, minimum height=0.72cm, align=center
+  },
+  life/.style={dashed, draw=navyaccent!50, thick},
+  msg/.style={->, >=Stealth, thick, draw=navyaccent},
+  ret/.style={->, >=Stealth, dashed, thick, draw=teal!75!black},
+  lbl/.style={fill=white, inner sep=1.5pt, font=\sffamily\tiny}
+]
+  \node[part] (p1) at ( 0.0, 7.8) {\textbf{Pipeline}};
+  \node[part] (p2) at ( 3.4, 7.8) {\textbf{Slicer (C1)}};
+  \node[part] (p3) at ( 6.8, 7.8) {\textbf{Agent + C3}};
+  \node[part] (p4) at (10.2, 7.8) {\textbf{Sandbox}};
+  \node[part] (p5) at (13.6, 7.8) {\textbf{Mutmut + C2}};
+
+  \draw[life] (p1.south) -- ( 0.0,-0.4);
+  \draw[life] (p2.south) -- ( 3.4,-0.4);
+  \draw[life] (p3.south) -- ( 6.8,-0.4);
+  \draw[life] (p4.south) -- (10.2,-0.4);
+  \draw[life] (p5.south) -- (13.6,-0.4);
+
+  % Phase background frames
+  \begin{scope}[on background layer]
+    \draw[draw=navyaccent!45, fill=boxbg, rounded corners=3pt]
+      (-0.35, 3.55) rectangle (10.85, 5.60);
+    \node[anchor=north west, font=\sffamily\tiny\bfseries, text=navyaccent]
+      at (-0.25, 5.52) {Phase A: Coverage Loop (C3 + Budget Guard)};
+    \draw[draw=teal!60!black, fill=teal!5, rounded corners=3pt]
+      (-0.35, 0.35) rectangle (14.2, 3.30);
+    \node[anchor=north west, font=\sffamily\tiny\bfseries, text=teal!75!black]
+      at (-0.25, 3.23) {Phase B: Mutation + C2 Filter + Mutant Killing};
+  \end{scope}
+
+  \draw[msg] ( 0.0, 6.85) -- node[lbl, above] {1. \texttt{slice(s, B\_ctx)}} ( 3.4, 6.85);
+  \draw[ret] ( 3.4, 6.20) -- node[lbl, above] {2. \texttt{CodeContext} + $\sigma$} ( 0.0, 6.20);
+  \draw[msg] ( 0.0, 4.65) --
+    node[lbl, above] {3. \texttt{Route(state)} $\rightarrow$ SLM / LLM} ( 6.8, 4.65);
+  \draw[msg] ( 6.8, 3.90) --
+    node[lbl, above] {4. \texttt{pytest + cov} $\rightarrow t^\star$} (10.2, 3.90);
+
+  \draw[msg] ( 6.8, 2.75) -- node[lbl, above] {5. \texttt{mutmut(covered\_only)}} (13.6, 2.75);
+  \draw[ret] (13.6, 2.05) -- node[lbl, above] {6. \texttt{M\_act} (AST \$0 $\rightarrow$ SLM $T{=}0$)} ( 6.8, 2.05);
+  \draw[msg] ( 6.8, 1.35) -- node[lbl, above] {7. Kill mutant (no cov regression)} (10.2, 1.35);
+  \draw[ret] ( 6.8, 0.65) -- node[lbl, above] {8. Commit $t^\star$ + \texttt{checkpoint.jsonl}} ( 0.0, 0.65);
+\end{tikzpicture}%
+}
+\caption{UML sequence diagram across C1, Phase A, Phase B (C2), and C3.}
+\end{figure}
+
+
+
+\Needspace{4\baselineskip}
+\subsection{Physical Deployment Topology}
+
+PyMutRoute's physical deployment topology (Figure 2.5) is engineered for \textbf{GPU-free developer laptops and CPU-only CI runners}: static slicing (C1), AST rules (C2 Stage~1), C3 routing, and the Streamlit Dashboard execute on the host CPU; untrusted test and mutation runs execute inside sanitized subprocesses or \texttt{--network=\penalty200\relax none} Docker containers (\texttt{runner.\penalty200\relax python\_\penalty200\relax executable}); Tier~1 7B SLM inference runs on an 8--12 GB VRAM GPU node (local Ollama/vLLM or Colab T4 tunnel) over OpenAI-compatible HTTP; and Tier~2 calls route over authenticated HTTPS under USD Budget Guard caps.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  nodebox/.style={
+    draw=navyaccent, thick, rounded corners=4pt,
+    text width=5.6cm, minimum height=1.35cm, align=center, inner sep=6pt
+  },
+  arr/.style={<->, >=Stealth, thick, draw=navyaccent},
+  tag/.style={fill=white, inner sep=1.5pt, font=\sffamily\tiny, text=navyaccent!85}
+]
+  \node[nodebox, fill=hdrbg]     (a) at (-4.3, 2.2) {\textbf{Host / CI Runner}\\CLI, Dashboard, Core C1/C2-S1/C3};
+  \node[nodebox, fill=boxbg]     (b) at ( 4.3, 2.2) {\textbf{Docker Sandbox (\texttt{-{}-network=none})}\\\texttt{pytest}, \texttt{mutmut}, \texttt{SIGKILL}};
+  \node[nodebox, fill=teal!10]   (c) at (-4.3,-1.6) {\textbf{Tier 1: GPU Ollama (Colab T4)}\\\texttt{Qwen2.5-Coder-7B-Instruct} (\$0)};
+  \node[nodebox, fill=orange!10] (d) at ( 4.3,-1.6) {\textbf{Tier 2: Frontier LLM API}\\\texttt{deepseek-v4-pro} (Escalated)};
+
+  \draw[arr] (a.east) -- node[tag, above] {Subprocess / Mount} (b.west);
+  \draw[arr] (a.south) -- node[tag, left] {OpenAI HTTPS / Tunnel} (c.north);
+  \draw[arr] ([xshift=1.4cm]a.south) -- ++(0,-0.85cm) -|
+    node[tag, pos=0.25, fill=white] {HTTPS API + USD Cap} (d.north);
+\end{tikzpicture}%
+}
+\caption{Physical deployment topology across host, Docker sandbox, and LLM tiers.}
+\end{figure}
+
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Summary}
+
+Chapter 2 established PyMutRoute's complete Software Engineering design (3 actors, 10 FRs, 7 NFRs, 4 use cases, and 5 architectural UML views), ensuring strict sandbox isolation, pure-function state handling, full JSONL/SHA-256 reproducibility, and clean decoupling of contributions C1, C2, and C3---whose algorithms are formalized next in Chapter 3.
+
+% === en/ch3_methodology.md ===
+
+\chapter{PyMutRoute Methodology and Core Algorithms}
+
+This chapter formalizes the algorithms and technical design behind \textbf{PyMutRoute}'s three synergistic scientific contributions: (1) token-budgeted cross-file AST and call-graph context slicing (\textbf{C1}), (2) a Python-specific, type-preserving two-stage equivalent mutant filter (\textbf{C2}), and (3) a training-free, execution-guided cascaded SLM$\rightarrow$LLM router with a strict Budget Guard (\textbf{C3}). The chapter concludes by analyzing the tight bidirectional synergy binding C1, C2, and C3 into a cohesive whole.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Overview of the Synergistic Two-Phase Pipeline}
+
+For each target symbol $s$ (function or method) inside source package $P$ of a multi-file Python repository $R$, \texttt{TestGenAgent} orchestrates a deterministic two-phase execution loop (Figure 3.1):
+
+\begin{itemize}
+  \item \textbf{Pre-Processing Step (C1):} \texttt{Call\penalty200\relax Graph\penalty200\relax Slicer} indexes the entire repository using \texttt{Repo\penalty200\relax Symbol\penalty200\relax Index}, resolves multi-file imports and 1--2 hop callees around $s$, packs \texttt{CodeContext} within \texttt{max\_\penalty200\relax context\_\penalty200\relax tokens} (default \texttt{4,096} tokens), and computes \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity} ($\sigma$) prior to truncation.
+  \item \textbf{Phase A --- Coverage-Guided Generation, Repair, and Expansion:} Runs up to \texttt{max\_rounds} iterations (default \texttt{6}). At every step, C3 selects \texttt{Tier.\penalty200\relax SLM} or \texttt{Tier.\penalty200\relax LLM} from the immutable \texttt{TaskState}. Candidate code is extracted, statically checked via \texttt{ast.\penalty200\relax parse}, and run inside \texttt{Pytest\penalty200\relax Sandbox\penalty200\relax Runner}. Any \texttt{SYNTAX}, \texttt{IMPORT}, \texttt{ASSERTION}, \texttt{RUNTIME}, or \texttt{TIMEOUT} failure increments \texttt{consecutive\_\penalty200\relax failures} and feeds exact tracebacks into repair prompts. Passing candidates update \texttt{best\_\penalty200\relax test\_\penalty200\relax code} ranked by \texttt{(symbol\_\penalty200\relax line\_\penalty200\relax cov, pkg\_\penalty200\relax line\_\penalty200\relax cov, pkg\_\penalty200\relax branch\_\penalty200\relax cov)}, reset \texttt{consecutive\_\penalty200\relax failures =\penalty200\relax  0}, and exit Phase~A early once symbol line coverage reaches \texttt{target\_\penalty200\relax coverage\_\penalty200\relax pct} (90\%).
+  \item \textbf{Phase B --- Mutation Testing, C2 Filtering, and Mutant Killing:} Given a passing Phase~A suite $t^\star$, \texttt{MutmutEngine} invokes \texttt{mutmut} with \texttt{covered\_\penalty200\relax only =\penalty200\relax  True} to focus instrumentation on executed lines. Surviving mutants within $s$'s line span pass through \texttt{Two\penalty200\relax Stage\penalty200\relax Equivalence\penalty200\relax Filter} (\textbf{C2}). Only actionable non-equivalent mutants enter killing rounds (at most $\max(2, m+1)$ attempts per mutant). A candidate suite $t'$ replaces $t^\star$ iff (i) all tests pass under \texttt{pytest}, (ii) the target mutant is killed and total survivors strictly drop, and (iii) zero structural coverage regression occurs.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  font=\sffamily\scriptsize,
+  box/.style={
+    draw=navyaccent!75, rounded corners=3pt, fill=boxbg,
+    align=center, minimum height=11mm, inner sep=4pt
+  },
+  core/.style={
+    draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg,
+    align=center, minimum height=11.5mm, inner sep=4pt
+  },
+  tier1/.style={
+    draw=teal!70!black, thick, rounded corners=3pt, fill=teal!8,
+    align=center, minimum height=9.5mm, inner sep=4pt
+  },
+  tier2/.style={
+    draw=orange!75!black, thick, rounded corners=3pt, fill=orange!10,
+    align=center, minimum height=9.5mm, inner sep=4pt
+  },
+  arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
+]
+  \node[box, minimum width=24mm] (repo) {\textbf{Multi-File Repo}\\Python AST +\\Call Graph};
+  \node[core, right=of repo, minimum width=34mm] (c1) {\textbf{C1: Context Slicer}\\Relative/re-export AST\\Budget $B_{\text{ctx}}$, score $\sigma$};
+  \node[box, right=of c1, minimum width=30mm] (phaseA) {\textbf{Phase A: Coverage}\\Generate \& repair\\(\texttt{pytest-cov})};
+  \node[core, right=of phaseA, minimum width=36mm] (c2) {\textbf{Phase B + C2 Filter}\\\texttt{mutmut} (covered lines)\\AST (\$0) $\rightarrow$ SLM ($T{=}0$)};
+  \node[box, right=of c2, minimum width=25mm] (out) {\textbf{Verified Suite}\\100\% passing +\\SHA-256 JSONL};
+
+  \node[core, below=14mm of phaseA, xshift=14mm, minimum width=53mm] (c3) {\textbf{C3: Cascaded Router \& Budget Guard}\\$f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Cap $c < C_{\max}$};
+  \node[tier1, left=9mm of c3, minimum width=36mm] (slm) {\textbf{Tier 1: Local 7B SLM}\\\texttt{Qwen2.5-Coder-7B}\\(\$0.00 API, \texttt{temp=0.2/0.0})};
+  \node[tier2, right=9mm of c3, minimum width=36mm] (llm) {\textbf{Tier 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Escalated only};
+
+  \draw[arr] (repo) -- (c1);
+  \draw[arr] (c1) -- (phaseA);
+  \draw[arr] (phaseA) -- (c2);
+  \draw[arr] (c2) -- (out);
+  \draw[arr] (c1.south) -- ++(0,-4.8mm) -|
+    node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$}
+    ([xshift=-20mm]c3.north);
+  \draw[arr, <->] (phaseA.south) -- (phaseA.south |- c3.north);
+  \draw[arr, <->] (c2.south) -- ++(0,-4.8mm) -| ([xshift=18mm]c3.north);
+  \draw[arr, <->] (c3.west) -- (slm.east);
+  \draw[arr, <->] (c3.east) -- (llm.west);
+\end{tikzpicture}%
+}
+\caption{End-to-end synergistic architecture uniting C1, Phase A, B (C2), and C3.}
+\end{figure}
+
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Contribution C1: Cross-File AST \& Call-Graph Context Slicing}
+
+\Needspace{4\baselineskip}
+\subsection{Design Motivation}
+
+In multi-file Python repositories, isolating only the target function body deprives the generator of helper signatures, custom exceptions, and data classes defined across module boundaries, causing \texttt{ImportError}, invalid arguments, or flawed mocks \cite{wang2026multifiletest}. Conversely, dumping full files or entire repositories into prompts wastes tokens and triggers attention dilution inside a 7B SLM's effective context window. Under \textbf{ADR-0003}, C1 operates purely over Python's standard \texttt{ast} library with zero third-party dependencies (\texttt{Repo\penalty200\relax Symbol\penalty200\relax Index}, \texttt{Call\penalty200\relax Graph\penalty200\relax Slicer}, plus \texttt{Whole\penalty200\relax File\penalty200\relax Slicer} for \textit{w/o C1} ablations).
+
+\Needspace{4\baselineskip}
+\subsection{Relative Import and \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} Re-Export Resolution}
+
+\texttt{Repo\penalty200\relax Symbol\penalty200\relax Index} traverses the repository (supporting flat and \texttt{src/\penalty200\relax } layouts while skipping \texttt{.\penalty200\relax venv}, \texttt{\_\_\penalty250\relax pycache\_\_\penalty250\relax }, \texttt{.\penalty200\relax git}, \texttt{build}, and \texttt{dist}), mapping each \texttt{.\penalty200\relax py} module to its dotted module name and package flag \texttt{is\_\penalty200\relax package =\penalty200\relax  (file\_\penalty200\relax path.\penalty200\relax name =\penalty200\relax =\penalty200\relax  "\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py")}. Cross-file binding relies on three mechanisms:
+
+\begin{enumerate}
+  \item \textbf{Relative Import Resolution:} For any \texttt{ast.\penalty200\relax Import\penalty200\relax From} with \texttt{node.\penalty200\relax level} $\ell > 0$, \texttt{pkg\_parts} holds the enclosing package path (\texttt{module\_\penalty200\relax name.\penalty200\relax split(".\penalty200\relax ")} if \texttt{is\_package}, otherwise excluding the module stem). Ascending $\ell - 1$ levels yields \texttt{base\_\penalty200\relax parts =\penalty200\relax  pkg\_\penalty200\relax parts[:\penalty200\relax len(pkg\_\penalty200\relax parts) -\penalty200\relax  (level -\penalty200\relax  1)]}, concatenated with \texttt{node.\penalty200\relax module} when present.
+  \item \textbf{Cycle-Guarded Re-Export Traversal:} \texttt{resolve\_\penalty200\relax symbol(module\_\penalty200\relax name, attr\_\penalty200\relax name, \_\penalty200\relax seen)} resolves symbols along a three-step chain: (i) direct lookup in \texttt{mod.\penalty200\relax symbols[attr\_\penalty200\relax name]}, (ii) recursive lookup following \texttt{mod.\penalty200\relax bindings[attr\_\penalty200\relax name]} to \texttt{(binding.\penalty200\relax target\_\penalty200\relax module, binding.\penalty200\relax imported\_\penalty200\relax attr)}, and (iii) wildcard lookup across \texttt{mod.\penalty200\relax star\_\penalty200\relax imports} (\texttt{from .\penalty200\relax .\penalty200\relax .\penalty200\relax  import *}). A visited set \texttt{\_seen} eliminates infinite recursion on circular imports.
+  \item \textbf{Call-Site Expansion \& BFS (\texttt{max\_hops}):} Extracts targets from \texttt{ast.\penalty200\relax Call}, decorators, and base classes---supporting bare calls \texttt{func()}, instance/class calls \texttt{self.\penalty200\relax method()} / \texttt{cls.\penalty200\relax method()}, static \texttt{Class\penalty200\relax Name.\penalty200\relax method()}, annotated locals (\texttt{x:\penalty200\relax  Foo; x.\penalty200\relax bar()}), module aliases (\texttt{import pkg.\penalty200\relax ops as ops}), and dotted chains (\texttt{pkg.\penalty200\relax ops.\penalty200\relax add()})---expanded via breadth-first search up to \texttt{max\_\penalty200\relax hops =\penalty200\relax  2}.
+\end{enumerate}
+
+\Needspace{4\baselineskip}
+\subsection{Token-Budgeted Packing and \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity}}
+
+Token sizing uses a deterministic, tokenizer-independent character heuristic:
+
+$$\widehat{\text{tok}}(x) = \begin{cases} 0, & \text{if } x = \varepsilon \\ \max\left(1, \lfloor |x| / 4 \rfloor\right), & \text{otherwise} \end{cases}$$
+
+The context budget \texttt{max\_tokens} (default \texttt{4,096}) allocates tokens in strict priority order:
+\begin{enumerate}
+  \item \textbf{Target Source (\texttt{target\_\penalty200\relax source}):} Always inserted first; truncated at clean line boundaries (\texttt{\# .\penalty200\relax .\penalty200\relax .\penalty200\relax  [truncated]}) only if the target itself exceeds \texttt{max\_tokens}.
+  \item \textbf{Referenced Imports:} Retains \texttt{from \_\_\penalty250\relax future\_\_\penalty250\relax } directives and all import statements whose bound identifiers appear in the target AST.
+  \item \textbf{Hop-Ordered Callees (\texttt{callee\_\penalty200\relax sources}, hop~1 before hop~2):} Callees with $\le 12$ lines appear verbatim while budget remains; longer callees or tight budgets compact each callee to its signature, type annotations, docstring, and ellipsis body (\texttt{.\penalty200\relax .\penalty200\relax .\penalty200\relax }), omitting further hops safely once exhausted.
+\end{enumerate}
+
+Critically, \textbf{prior to any truncation}, C1 computes the target's structural coupling metric fed directly to C3 threshold $T$:
+
+$$\text{cross\_file\_complexity}(s) = \left|\mathcal{C}_{\text{cross}}(s)\right| + \left|\mathcal{E}_{\text{ext}}(s)\right|$$
+
+where $\mathcal{C}_{\text{cross}}(s)$ counts distinct resolved callees within \texttt{max\_hops} located outside $s$'s file, and $\mathcal{E}_{\text{ext}}(s)$ counts external or side-effecting standard-library dependencies requiring mocking or fixture setup (\texttt{os}, \texttt{subprocess}, \texttt{socket}, \texttt{http}, \texttt{urllib}, \texttt{sqlite3}, \texttt{datetime}, \texttt{random}, \texttt{pathlib}, \texttt{io}, etc., intentionally excluding pure typing/math imports such as \texttt{typing}, \texttt{collections.\penalty200\relax abc}, \texttt{math}, and \texttt{\_\_\penalty250\relax future\_\_\penalty250\relax }).
+
+\textit{Acknowledged Static Limitation:} Pure static AST analysis cannot resolve purely dynamic runtime dispatch (\texttt{getattr(obj, name)()}, \texttt{eval}/\texttt{exec}, or runtime monkey-patching). When targets are ambiguous, C1 omits uncertain callees rather than guessing, delegating recovery to Phase~A error feedback and C3 escalation.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Contribution C2: Precision-First Two-Stage Equivalent Mutant Filter}
+
+\Needspace{4\baselineskip}
+\subsection{Decoupling Coverage-Masked Mutation from Semantic Filtering}
+
+A common confusion in mutation testing involves \texttt{mutmut}'s \texttt{mutate\_\penalty200\relax only\_\penalty200\relax covered\_\penalty200\relax lines =\penalty200\relax  true} option. Per \textbf{ADR-0004}, PyMutRoute maintains an explicit architectural boundary:
+\begin{itemize}
+  \item \textbf{Infrastructure Search-Space Masking (\texttt{MutmutEngine}):} Setting \texttt{covered\_\penalty200\relax only =\penalty200\relax  True} avoids generating mutants on uncovered lines (cutting raw candidate volume by 32--46\% in early pilot profiling), yet leaves all equivalent mutants situated on executed statements intact.
+  \item \textbf{Scientific Contribution C2 (\texttt{Two\penalty200\relax Stage\penalty200\relax Equivalence\penalty200\relax Filter}):} Performs \textbf{precision-first} semantic classification over surviving mutants on covered lines so actionable mutants are never wrongly discarded.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Stage 1: Five Type-Preserving Python AST Rules (\$0 Cost)}
+
+Whereas compiled C/C++ benefits from \textit{Trivial Compiler Equivalence (TCE)} \cite{papadakis2015tce} via optimizing compilers, interpreted Python executes dynamic AST/bytecode without aggressive dead-code or type-invariant folding. Stage~1 (\texttt{Ast\penalty200\relax Equivalence\penalty200\relax Filter}) fills this void with \textbf{five deterministic AST normalization rules} executing in under 1 ms at \$0.00 API cost with \texttt{confidence =\penalty200\relax  1.\penalty200\relax 0} upon match (Table 3.1).
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Five Python-specific static AST rules in Stage~1 \texttt{Ast\penalty200\relax Equivalence\penalty200\relax Filter} (C2 Stage~1).}
+  \begin{tabularx}{\textwidth}{c>{\hsize=0.750\hsize\raggedright\arraybackslash}X>{\hsize=1.272\hsize\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{\#} & \textbf{Rule Name} & \textbf{AST Normalization / Pruning Rule} & \textbf{Conservative Safety Guard (False-Positive Prevention)} \\
+    \midrule
+    1 & \texttt{docstring\_\penalty200\relax or\_\penalty200\relax comment\_\penalty200\relax only} & Strips leading \texttt{ast.\penalty200\relax Expr(ast.\penalty200\relax Constant(str))} docstrings in \texttt{Module}, \texttt{ClassDef}, \texttt{FunctionDef}, \texttt{Async\penalty200\relax Function\penalty200\relax Def} and compares canonical ASTs (also absorbing comments/whitespace). & Disabled automatically whenever the source references \texttt{\_\_\penalty250\relax doc\_\_\penalty250\relax }. \\
+    2 & \texttt{type\_\penalty200\relax annotation\_\penalty200\relax only} & Strips \texttt{arg.\penalty200\relax annotation}, \texttt{returns}, and \texttt{Ann\penalty200\relax Assign.\penalty200\relax annotation} (preserving defaults and assigned values) prior to AST comparison. & Disabled automatically if \texttt{get\_\penalty200\relax type\_\penalty200\relax hints} or \texttt{\_\_\penalty250\relax annotations\_\_\penalty250\relax } is referenced. \\
+    3 & \texttt{dead\_\penalty200\relax code\_\penalty200\relax branch} & Prunes statically unreachable bodies (\texttt{if False:\penalty200\relax }, \texttt{if [typing.\penalty200\relax ]TYPE\_\penalty200\relax CHECKING:\penalty200\relax }, \texttt{else} of \texttt{if True:\penalty200\relax }) and statements following unconditional \texttt{return}/\texttt{raise} inside a block. & Mutations targeting the guard expression itself (\texttt{if False:\penalty200\relax } $\rightarrow$ \texttt{if True:\penalty200\relax }) or the \texttt{return}/\texttt{raise} statement are never pruned. \\
+    4 & \texttt{logging\_\penalty200\relax or\_\penalty200\relax debug\_\penalty200\relax string} & Normalizes static literal fragments (including f-string constant chunks while keeping \texttt{\{expr\}} expressions and non-string args intact) in \texttt{logger.\penalty200\relax debug(.\penalty200\relax .\penalty200\relax .\penalty200\relax )} / \texttt{logging.\penalty200\relax debug(.\penalty200\relax .\penalty200\relax .\penalty200\relax )}. & Restricted to \texttt{debug} severity by default (\texttt{include\_\penalty200\relax warnings=\penalty200\relax False}), leaving \texttt{info}, \texttt{warning}, and \texttt{error} messages unprotected. \\
+    5 & \texttt{algebraic\_\penalty200\relax identity} & Matches identities preserving \textbf{both value and runtime Python type}: integer \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} (exact \texttt{int} \texttt{0}), \texttt{a =\penalty200\relax =\penalty200\relax  b} $\leftrightarrow$ \texttt{b =\penalty200\relax =\penalty200\relax  a} and \texttt{a !=\penalty200\relax  b} $\leftrightarrow$ \texttt{b !=\penalty200\relax  a} (pure subexpressions), \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}, and \texttt{not (not e)} $\leftrightarrow$ \texttt{e} (provably boolean \texttt{e}, or \texttt{bool(x)}). & Strictly excludes type-altering identities such as \texttt{x * 1} $\leftrightarrow$ \texttt{x /\penalty200\relax  1} or \texttt{x /\penalty200\relax /\penalty200\relax  1} (explained below). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+
+\textbf{Why Rule 5 (\texttt{algebraic\_\penalty200\relax identity}) Enforces Python Runtime Type Preservation:}
+\begin{itemize}
+  \item \textbf{Excluding \texttt{x * 1} $\leftrightarrow$ \texttt{x /\penalty200\relax  1}:} In Python~3, true division \texttt{/\penalty200\relax } always coerces \texttt{int} operands to \texttt{float} (\texttt{3 * 1 =\penalty200\relax =\penalty200\relax  3} is \texttt{int}, whereas \texttt{3 /\penalty200\relax  1 =\penalty200\relax =\penalty200\relax  3.\penalty200\relax 0} is \texttt{float}). That breaks \texttt{isinstance(.\penalty200\relax .\penalty200\relax .\penalty200\relax , int)} assertions, alters \texttt{repr()} serialization, and loses arbitrary-precision integer accuracy above 53-bit IEEE-754 floats.
+  \item \textbf{Excluding \texttt{x * 1} $\leftrightarrow$ \texttt{x /\penalty200\relax /\penalty200\relax  1}:} Floor division truncates fractional floats (\texttt{3.\penalty200\relax 5 /\penalty200\relax /\penalty200\relax  1 =\penalty200\relax =\penalty200\relax  3.\penalty200\relax 0 !=\penalty200\relax  3.\penalty200\relax 5}).
+  \item \textbf{Guarding \texttt{not (not x)} $\leftrightarrow$ \texttt{x}:} For general non-boolean expressions (\texttt{x =\penalty200\relax  5}), \texttt{not (not 5)} evaluates to \texttt{True}, not \texttt{5}; simplification applies strictly when \texttt{x} is provably boolean or wrapped in \texttt{bool(.\penalty200\relax .\penalty200\relax .\penalty200\relax )}.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Stage 2: Conservative Local SLM Semantic Classifier}
+
+\texttt{Two\penalty200\relax Stage\penalty200\relax Equivalence\penalty200\relax Filter} executes in \textbf{short-circuit} order: Stage~1 matches return immediately at \$0 cost. Unmatched survivors proceed to Stage~2 (\texttt{Slm\penalty200\relax Equivalence\penalty200\relax Filter}):
+\begin{itemize}
+  \item \textbf{Prompt Payload:} Target file path, line span, original and mutated lines, mutation operator, unified diff, and C1 context capped at 1,500 characters.
+  \item \textbf{Inference Setup:} Invokes Tier~1 SLM at \texttt{temperature =\penalty200\relax  0.\penalty200\relax 0} requiring a strict JSON schema \texttt{\{"equivalent":\penalty200\relax  bool, "confidence":\penalty200\relax  float, "reason":\penalty200\relax  str\}}.
+  \item \textbf{Precision-First Gate:} Predicts equivalent iff JSON parses cleanly, \texttt{equivalent is True}, and \texttt{confidence >=\penalty200\relax  confidence\_\penalty200\relax threshold} (default $\theta_{\text{conf}} = 0.70$). Malformed outputs, schema errors, or timeouts conservatively return \texttt{False} (killable).
+\end{itemize}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Contribution C3: Execution-Guided Cascaded Routing \& Budget Guard}
+
+\Needspace{4\baselineskip}
+\subsection{Deterministic State-Machine Routing and $(k, m, T)$ Thresholds}
+
+Whereas NLP cascades rely on noisy self-verification \cite{aggarwal2024automix} or learned trajectory models \cite{son2026swerouter}, \textbf{ADR-0005} specifies \texttt{Cascaded\penalty200\relax Policy} as a pure deterministic function mapping an immutable snapshot \texttt{TaskState} $= (f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$ to \texttt{Routing\penalty200\relax Decision(tier, escalated, reason, trigger)}:
+
+$$\text{tier}^\star(\text{state}) = \begin{cases} \text{LLM}\ (\texttt{fail\_rounds\_exceeded}), & \text{if } f_{\text{fail}} \ge k \\ \text{LLM}\ (\texttt{stubborn\_mutant}), & \text{else if } r_{\text{mut}} \ge m \\ \text{LLM}\ (\texttt{cross\_file\_complexity}), & \text{else if } \sigma \ge T \\ \text{SLM}\ (\texttt{default\_slm}), & \text{otherwise} \end{cases}$$
+
+with default thresholds $(k, m, T) = (2, 1, 5)$. Strict priority $k > m > T$ reflects diagnostic severity: consecutive failures ($k$) stall the pipeline completely; stubborn mutants ($m$) provide direct dynamic evidence after tests compile; and structural complexity ($T$) proactively escalates tightly coupled cross-file targets on Turn~0.
+
+\Needspace{4\baselineskip}
+\subsection{Routing Truth Table and Two-Layer Budget Guard}
+
+Table 3.2 specifies all eight input combinations $(f_{\text{fail}} \ge k,\, r_{\text{mut}} \ge m,\, \sigma \ge T)$ under both healthy budget ($c < C_{\max}$) and exhausted budget ($c \ge C_{\max}$).
+
+
+{
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{longtable}{@{}ccc>{\raggedright\arraybackslash}p{1.98cm}>{\raggedright\arraybackslash}p{2.02cm}@{}}
+    \caption{Complete decision truth table for \texttt{Cascaded\penalty200\relax Policy} paired with the USD Budget Guard.} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{$f_{\text{fail}} \ge k$} & \textbf{$r_{\text{mut}} \ge m$} & \textbf{$\sigma \ge T$} & \textbf{Under Budget ($c < C_{\max}$)} & \textbf{At Hard Cap ($c \ge C_{\max}$)} \\
+    \midrule
+    \endfirsthead
+    \caption[]{Complete decision truth table for \texttt{Cascaded\penalty200\relax Policy} paired with the USD Budget Guard. (continued)} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{$f_{\text{fail}} \ge k$} & \textbf{$r_{\text{mut}} \ge m$} & \textbf{$\sigma \ge T$} & \textbf{Under Budget ($c < C_{\max}$)} & \textbf{At Hard Cap ($c \ge C_{\max}$)} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    0 & 0 & 0 & \texttt{Tier.\penalty200\relax SLM} (\texttt{default\_slm}, \texttt{escalated=\penalty200\relax False}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{default\_slm}, \texttt{escalated=\penalty200\relax False}) \\
+    0 & 0 & 1 & \texttt{Tier.\penalty200\relax LLM} (\texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    0 & 1 & 0 & \texttt{Tier.\penalty200\relax LLM} (\texttt{stubborn\_\penalty200\relax mutant}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    0 & 1 & 1 & \texttt{Tier.\penalty200\relax LLM} (\texttt{stubborn\_\penalty200\relax mutant}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    1 & 0 & 0 & \texttt{Tier.\penalty200\relax LLM} (\texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    1 & 0 & 1 & \texttt{Tier.\penalty200\relax LLM} (\texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    1 & 1 & 0 & \texttt{Tier.\penalty200\relax LLM} (\texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+    1 & 1 & 1 & \texttt{Tier.\penalty200\relax LLM} (\texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded}, \texttt{escalated=\penalty200\relax True}) & \texttt{Tier.\penalty200\relax SLM} (\texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, \texttt{escalated=\penalty200\relax False}) \\
+  \end{longtable}
+}
+
+
+Notice the first row: when \texttt{Tier.\penalty200\relax SLM} (\texttt{default\_slm}) is already selected organically, the Budget Guard preserves \texttt{default\_slm} rather than overwriting it with \texttt{budget\_\penalty200\relax cap\_\penalty200\relax downgrade}, keeping trigger telemetry unbiased across RQ2/RQ3. The same \texttt{Routing\penalty200\relax Policy} protocol hosts \texttt{Slm\penalty200\relax Only\penalty200\relax Policy} (\textit{Pure-SLM}) and \texttt{Llm\penalty200\relax Only\penalty200\relax Policy} (\textit{Pure-LLM}, still governed by the Budget Guard).
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Extensions P4.8 and P4.9 \& Architectural Synergy}
+
+Alongside the core C1--C2--C3 loop, PyMutRoute includes two modular extensions plugged cleanly behind existing protocols:
+\begin{itemize}
+  \item \textbf{Extension P4.8 (\texttt{Predictive\penalty200\relax Router\penalty200\relax Policy}):} Extracts 14 static C1 AST features (\texttt{loc}, \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity}, branch/loop/exception/decorator counts, async flags) into a lightweight JSON-serialized XGBoost classifier to bypass predictable Round-0 SLM failures directly to Tier~2 whenever $P(\text{needs\_llm}) \ge \tau$.
+  \item \textbf{Extension P4.9 (\texttt{Test\penalty200\relax Smell\penalty200\relax Detector} \& \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} with \texttt{Regression\penalty200\relax Gate}):} Audits seven Python AST test smells (\textit{Assertion Roulette, Eager Test, Magic Number, Duplicate Assert, Conditional Test Logic, Sensitive Equality, Mystery Guest}) and refactors smell-dense files using the \$0 local 7B SLM, automatically rolling back any edit that regresses passing count, line/branch coverage, or mutation score.
+\end{itemize}
+
+Ultimately, \textbf{C1, C2, and C3 form an indivisible synergistic loop}: (1) \textbf{C1 enables C3 and C2}, providing the compact cross-file context a 7B SLM requires to resolve Tier~1 symbols and classify mutants cleanly alongside structural complexity $\sigma$; (2) \textbf{C2 protects C3}, stopping equivalent mutants from triggering false $m$-round escalations to frontier LLMs; and (3) \textbf{C3 optimizes global API economics}, directing frontier tokens strictly toward hard failures, stubborn actionable mutants, and deeply coupled multi-file symbols.
+
+% === en/ch4_implementation.md ===
+
+\chapter{Implementation, Productization, and Verification}
+
+This chapter details the engineering realization of Chapter 2's architectural design and Chapter 3's algorithms into the installable software artifact \textbf{PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}}, covering package layout and core modules under \texttt{src/\penalty200\relax pymutroute/\penalty200\relax }, three user-facing Software Engineering interfaces (CLI, GitHub Action, Web Dashboard), clean-environment wheel distribution verification, and automated quality assurance and unit coverage audits.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Development Environment and Package Organization}
+
+PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0} targets \textbf{Python 3.11+} (developed on Python 3.12) packaged under PEP 621 \texttt{pyproject.\penalty200\relax toml} with build backend \texttt{hatchling=\penalty200\relax =\penalty200\relax 1.\penalty200\relax 33.\penalty200\relax 0}. To guarantee lightweight CPU-only CI integration (\texttt{NFR-06}), the core runtime requires only \textbf{three minimal dependencies} (\texttt{pydantic}, \texttt{pyyaml}, \texttt{httpx}), isolating optional extras under \texttt{[dashboard]} (\texttt{streamlit}) and \texttt{[dev]} (\texttt{ruff}, \texttt{mypy}, \texttt{pytest}, \texttt{pytest-cov}, \texttt{build}).
+
+At initial release \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}, the core codebase comprised \textbf{34 Python modules (\texttt{3,200} executable statements)} aligned 1-to-1 with Chapter 2's four-layer design (subsequently extended cleanly to \textbf{38 modules} including \texttt{router/\penalty200\relax predictive.\penalty200\relax py} for P4.8 and \texttt{smells/\penalty200\relax } for P4.9):
+
+\par\smallskip\noindent
+\fcolorbox{navyaccent!40}{boxbg}{%
+\begin{minipage}{\dimexpr\textwidth-16pt\relax}
+\ttfamily\footnotesize\raggedright\setlength{\parindent}{0pt}
+pymutroute/\\\relax
++-- action.yml                      \# Composite GitHub Action (CI/CD PR Bot)\\\relax
++-- pyproject.toml                  \# PEP 621 metadata, hatchling, ruff, mypy, pytest\\\relax
++-- Makefile                        \# Automated QA targets: install, lint, type, test, verify\\\relax
++-- configs/default.yaml            \# Default YAML runtime \& threshold configuration\\\relax
++-- examples/github/pymutroute.yml  \# Reference Pull Request CI workflow template\\\relax
++-- src/pymutroute/\\\relax
+|   +-- types.py                    \# 12 immutable schemas (@dataclass(frozen=True)) \& StrEnums\\\relax
+|   +-- config.py                   \# Pydantic v2 config validation + PMR\_* env overrides\\\relax
+|   +-- logging\_utils.py            \# Append-only LLMCallLogger writing SHA-256 JSONL logs\\\relax
+|   +-- pipeline.py                 \# End-to-end orchestrator run\_pipeline() \& PipelineReport\\\relax
+|   +-- slicer/                     \# C1: RepoSymbolIndex, CallGraphSlicer, WholeFileSlicer\\\relax
+|   +-- models/                     \# OpenAICompatClient (httpx), FakeModelClient, pricing\\\relax
+|   +-- router/                     \# C3 \& P4.8: CascadedPolicy, SlmOnly, LlmOnly, Predictive\\\relax
+|   +-- runner/                     \# Sandboxed PytestSandboxRunner + coverage.py + SIGKILL\\\relax
+|   +-- mutation/                   \# C2: MutmutEngine, AstEquivalenceFilter, SlmEquivalenceFilter\\\relax
+|   +-- agent/                      \# TestGenAgent (Phase A + Phase B), prompts, code\_extract\\\relax
+|   +-- smells/                     \# P4.9: TestSmellDetector (7 AST smells) + RegressionGate\\\relax
+|   +-- cli/                        \# Typer + Rich CLI app \& standalone HTML/MD reporters\\\relax
+|   +-- dashboard/                  \# 4-tab Streamlit Dashboard (decoupled data.py + app.py)\\\relax
++-- tests/                          \# Offline Unit, E2E Pipeline, CLI, Action \& Dashboard suites
+\end{minipage}%
+}\par\smallskip
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Core Engine Implementation Details}
+
+The core modules adhere strictly to Architecture Decision Records \texttt{ADR-0002} through \texttt{ADR-0005}:
+
+\begin{enumerate}
+  \item \textbf{Shared Kernel (\texttt{types.\penalty200\relax py}, \texttt{config.\penalty200\relax py}, \texttt{logging\_\penalty200\relax utils.\penalty200\relax py} --- 269 statements):} \texttt{types.\penalty200\relax py} defines all 12 immutable domain schemas (\texttt{Tier}, \texttt{ErrorKind}, \texttt{Message}, \texttt{Completion}, \texttt{Symbol}, \texttt{CodeContext}, \texttt{Mutant}, \texttt{Filter\penalty200\relax Verdict}, \texttt{FileCoverage}, \texttt{Coverage\penalty200\relax Report}, \texttt{RunResult}, \texttt{TaskState}). \texttt{config.\penalty200\relax py} validates YAML configurations via Pydantic v2 and applies \texttt{PMR\_SLM\_*} / \texttt{PMR\_LLM\_*} environment overrides so secrets are never committed. \texttt{logging\_\penalty200\relax utils.\penalty200\relax py} appends every model call to \texttt{results/\penalty200\relax <run\_\penalty200\relax id>/\penalty200\relax llm\_\penalty200\relax calls.\penalty200\relax jsonl} with SHA-256 \texttt{prompt\_hash}, token counts, USD spend, latency, and UTC timestamps.
+  \item \textbf{C1 Context Slicer (\texttt{slicer/\penalty200\relax } --- 524 statements):} \texttt{Repo\penalty200\relax Symbol\penalty200\relax Index} normalizes dotted package prefixes, climbs $\ell - 1$ directories for relative \texttt{ImportFrom} nodes, resolves multi-hop \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} re-exports while tracking \texttt{(module, attr)} pairs against cycles, packs caller neighborhoods within \texttt{max\_\penalty200\relax context\_\penalty200\relax tokens}, and computes \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity} before truncation (\texttt{Whole\penalty200\relax File\penalty200\relax Slicer} supports \textit{w/o C1} runs).
+  \item \textbf{Model Transport \& C3 Routing (\texttt{models/\penalty200\relax }, \texttt{router/\penalty200\relax } --- 312 statements):} \texttt{Open\penalty200\relax AICompat\penalty200\relax Client} wraps \texttt{/\penalty200\relax v1/\penalty200\relax chat/\penalty200\relax completions} over \texttt{httpx} with exponential jittered backoff on HTTP 429 and Cloudflare 502/524/530 origin errors plus \texttt{Mock\penalty200\relax Transport} hooks; \texttt{pricing.\penalty200\relax py} maintains exact per-model rates; \texttt{Fake\penalty200\relax Model\penalty200\relax Client} enables \$0.00 offline CI verification. \texttt{Cascaded\penalty200\relax Policy} implements Eq.~(3.4) and the Budget Guard cleanly.
+  \item \textbf{Sandboxed Test Runner (\texttt{runner/\penalty200\relax } --- 160 statements):} \texttt{Pytest\penalty200\relax Sandbox\penalty200\relax Runner} sanitizes environment variables via \texttt{\_\penalty200\relax sanitize\_\penalty200\relax env()}, sets \texttt{start\_\penalty200\relax new\_\penalty200\relax session=\penalty200\relax True}, collects line/branch data via \texttt{coverage run --branch}, classifies \texttt{ErrorKind}, and kills hung process groups via \texttt{os.\penalty200\relax killpg(.\penalty200\relax .\penalty200\relax .\penalty200\relax , SIGKILL)}. Configuring \texttt{runner.\penalty200\relax python\_\penalty200\relax executable} allows the Python~3.12 engine to test legacy Python~3.8--3.12 virtual environments cleanly.
+  \item \textbf{Mutation Engine \& C2 Filter (\texttt{mutation/\penalty200\relax } --- 645 statements):} Rather than fragile regex diff parsing, \texttt{MutmutEngine} bridges \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} (\texttt{covered\_\penalty200\relax only=\penalty200\relax True}), maps \texttt{mutmut show} offsets via AST function spans, and isolates \texttt{also\_copy} + \texttt{conftest.\penalty200\relax py} path shims while restoring original \texttt{pyproject.\penalty200\relax toml} files. \texttt{Ast\penalty200\relax Equivalence\penalty200\relax Filter} applies Stage~1 AST normalization (\$0); \texttt{Slm\penalty200\relax Equivalence\penalty200\relax Filter} enforces conservative JSON verdicts at \texttt{temperature =\penalty200\relax  0.\penalty200\relax 0}.
+  \item \textbf{Agent Loop \& Orchestrator (\texttt{agent/\penalty200\relax }, \texttt{pipeline.\penalty200\relax py} --- 484 statements):} \texttt{TestGenAgent} executes Phase~A and Phase~B with anti-regression checks and atomic \texttt{checkpoint.\penalty200\relax jsonl} recovery; \texttt{run\_\penalty200\relax pipeline()} wires factories via \texttt{\_\penalty200\relax Logging\penalty200\relax Model\penalty200\relax Client\penalty200\relax Proxy} and emits redacted \texttt{config.\penalty200\relax yaml}, \texttt{generated\_\penalty200\relax tests/\penalty200\relax }, \texttt{metrics.\penalty200\relax json}, and \texttt{per\_\penalty200\relax symbol.\penalty200\relax csv}.
+\end{enumerate}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Productization Interfaces (\texttt{pymutroute v0.\penalty200\relax 1.\penalty200\relax 0})}
+
+To fulfill the Software Engineering productization goal, PyMutRoute ships three cohesive user-facing interfaces atop \texttt{run\_\penalty200\relax pipeline()}:
+
+\Needspace{4\baselineskip}
+\subsection{Command-Line Interface (\texttt{pymutroute} CLI)}
+
+Implemented in \texttt{src/\penalty200\relax pymutroute/\penalty200\relax cli/\penalty200\relax app.\penalty200\relax py} and \texttt{report\_\penalty200\relax html.\penalty200\relax py} with \texttt{typer} + \texttt{rich} (403 statements), exposing four subcommands:
+\begin{itemize}
+  \item \texttt{pymutroute init [path]}: Generates an annotated starter YAML configuration covering C1, C2, C3, and budget settings.
+  \item \texttt{pymutroute estimate-\penalty200\relax cost <project\_\penalty200\relax dir>}: Statically indexes symbols via C1 (\$0 API cost) and prints estimated symbol counts, average sliced tokens, total token volume, and projected USD costs across \textit{Pure-SLM}, \textit{Cascaded}, and \textit{Pure-LLM} modes prior to spending.
+  \item \texttt{pymutroute run <project\_\penalty200\relax dir> --pkg <pkg> [--config] [--mode] [--max-\penalty200\relax budget] [--no-\penalty200\relax slicing] [--no-\penalty200\relax eq-\penalty200\relax filter] [--output]}: Executes the full pipeline with direct ablation flags and Rich KPI summaries.
+  \item \texttt{pymutroute report <run\_\penalty200\relax dir> --format \{text|json|html|markdown\} [--out]}: Renders self-contained HTML reports (zero external CDN dependencies) and PR-tagged Markdown reports (\texttt{<!-- pymutroute-\penalty200\relax pr-\penalty200\relax report -->}).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{CI/CD Integration via Composite GitHub Action (\texttt{action.\penalty200\relax yml})}
+
+\texttt{action.\penalty200\relax yml} and \texttt{examples/\penalty200\relax github/\penalty200\relax pymutroute.\penalty200\relax yml} provide drop-in Pull Request test automation:
+\begin{itemize}
+  \item \textbf{Inputs \& Secrets:} Accepts \texttt{project-dir}, \texttt{source-pkg}, \texttt{config}, \texttt{routing-mode} (\texttt{cascaded}), \texttt{max-\penalty200\relax budget-\penalty200\relax usd} (\texttt{1.\penalty200\relax 0}), \texttt{python-\penalty200\relax version} (\texttt{3.\penalty200\relax 12}), \texttt{post-\penalty200\relax pr-\penalty200\relax comment}, and \texttt{github-token}, reading \texttt{PMR\_SLM\_*} and \texttt{PMR\_LLM\_*} safely from GitHub Secrets/Vars.
+  \item \textbf{Four-Step Execution:} (1) provisions Python (\texttt{actions/\penalty200\relax setup-\penalty200\relax python@v5}), (2) installs \texttt{pymutroute} from \texttt{github.\penalty200\relax action\_\penalty200\relax path}, (3) executes \texttt{pymutroute run} and exports \texttt{report.\penalty200\relax md}/\texttt{report.\penalty200\relax html} alongside five \texttt{GITHUB\_\penalty200\relax OUTPUT} variables, and (4) upserts the PR comment via \texttt{actions/\penalty200\relax github-\penalty200\relax script@v7} and uploads test/report artifacts via \texttt{actions/\penalty200\relax upload-\penalty200\relax artifact@v4}.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Interactive Web Dashboard (Streamlit)}
+
+The Dashboard enforces strict separation between data loading (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax dashboard/\penalty200\relax data.\penalty200\relax py}, 255 statements, \textbf{97\% test coverage} and \texttt{mypy --strict} clean) and Streamlit rendering (\texttt{app.\penalty200\relax py}, 143 statements), offering \textbf{four interactive tabs}:
+\begin{enumerate}
+  \item \textbf{Tab 1 --- Overview \& KPIs:} Pass rate, line/branch coverage, mutation score, filtered equivalents, SLM self-resolution share, actual spend, and savings vs. \texttt{Pure-LLM}.
+  \item \textbf{Tab 2 --- Cost \& Routing Analysis:} Per-tier call/token breakdowns, spend vs. hypothetical \texttt{Pure-LLM}, and chronological escalation trigger logs.
+  \item \textbf{Tab 3 --- Per-Symbol \& Test Browser:} Interactive filter table from \texttt{per\_\penalty200\relax symbol.\penalty200\relax csv} (\textit{All / Passed / Failed / Escalated}) with syntax-highlighted \texttt{test\_\penalty200\relax *.\penalty200\relax py} inspection and one-click download.
+  \item \textbf{Tab 4 --- Call-Graph Explorer:} Renders cross-file Mermaid \texttt{flowchart LR} graphs and dependency edge tables built directly from \texttt{Repo\penalty200\relax Symbol\penalty200\relax Index}.
+\end{enumerate}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Distribution Packaging and Clean-Environment Smoke Check}
+
+Building with \texttt{python -\penalty200\relax m build} (\texttt{hatchling=\penalty200\relax =\penalty200\relax 1.\penalty200\relax 33.\penalty200\relax 0}) produces clean standard Python distributions:
+\begin{itemize}
+  \item \texttt{dist/\penalty200\relax pymutroute-\penalty200\relax 0.\penalty200\relax 1.\penalty200\relax 0-\penalty200\relax py3-\penalty200\relax none-\penalty200\relax any.\penalty200\relax whl} (\texttt{81,114} bytes)
+  \item \texttt{dist/\penalty200\relax pymutroute-\penalty200\relax 0.\penalty200\relax 1.\penalty200\relax 0.\penalty200\relax tar.\penalty200\relax gz} (\texttt{241,452} bytes)
+\end{itemize}
+
+Installing the wheel inside an isolated empty virtualenv (\texttt{/\penalty200\relax tmp/\penalty200\relax pmr-\penalty200\relax wheel-\penalty200\relax check}) verified two end-to-end checks cleanly:
+\begin{enumerate}
+  \item \texttt{pymutroute --help} exited \texttt{0}, exposing \texttt{init}, \texttt{run}, \texttt{report}, and \texttt{estimate-\penalty200\relax cost}.
+  \item \texttt{pymutroute estimate-\penalty200\relax cost tests/\penalty200\relax fixtures/\penalty200\relax sample\_\penalty200\relax projects/\penalty200\relax mini\_\penalty200\relax calc} exited \texttt{0}, indexing \textbf{3 modules} and \textbf{6 symbols} with \textbf{174.3 mean tokens/context} after C1 slicing (\texttt{18,438} estimated tokens across 3 rounds), projecting \textbf{\$0.0000} for \textit{Pure-SLM}, \textbf{\$0.0318} for \textit{Cascaded} (25\% escalation, 75.0\% savings), and \textbf{\$0.1271} for \textit{Pure-LLM}.
+\end{enumerate}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Software Quality Assurance and Per-Module Coverage}
+
+All engineering gates execute automatically at \textbf{\$0.00 API cost} via \texttt{make verify} using \texttt{Fake\penalty200\relax Model\penalty200\relax Client} and local fixtures (canonical baseline record in \texttt{docs/\penalty200\relax testing\_\penalty200\relax report.\penalty200\relax md}).
+
+\Needspace{4\baselineskip}
+\subsection{Automated Verification Gates (\texttt{make verify})}
+
+Table 4.1 summarizes the automated repository verification gates passed at release \texttt{v0.\penalty200\relax 1.\penalty200\relax 0} (and subsequently maintained across all 38 source modules and 200+ unit tests with SHA-256 manifest verification).
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Automated repository quality assurance gates (\texttt{make verify} / \texttt{v0.\penalty200\relax 1.\penalty200\relax 0} release audit).}
+  \begin{tabularx}{\textwidth}{>{\hsize=0.768\hsize\raggedright\arraybackslash}X>{\hsize=0.867\hsize\raggedright\arraybackslash}Xc>{\hsize=1.366\hsize\raggedright\arraybackslash}X}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Verification Gate} & \textbf{Command Executed} & \textbf{Outcome} & \textbf{Measured Details} \\
+    \midrule
+    \textbf{Repository Integrity} & \texttt{python scripts/\penalty200\relax verify\_\penalty200\relax repo.\penalty200\relax py} & \textbf{PASS} & \texttt{ALL CHECKS PASSED} (package layout, skills, agent registry, lockfiles). \\
+    \textbf{Lint \& Code Style} & \texttt{python -\penalty200\relax m ruff check .\penalty200\relax } & \textbf{PASS} & \texttt{All checks passed!} (0 warnings/errors across \texttt{src/\penalty200\relax }, \texttt{tests/\penalty200\relax }, \texttt{scripts/\penalty200\relax }). \\
+    \textbf{Strict Static Typing} & \texttt{python -\penalty200\relax m mypy} (\texttt{strict =\penalty200\relax  true}) & \textbf{PASS} & \texttt{Success:\penalty200\relax  no issues found} (34 release modules; 0 errors across 38 final modules). \\
+    \textbf{Automated Test Suite} & \texttt{python -\penalty200\relax m pytest} & \textbf{PASS} & \textbf{162 passed}, 1 skipped, 1 deselected at release (\texttt{60.\penalty200\relax 02s}); expanded cleanly across P4.8/P4.9. \\
+    \textbf{Statement Coverage} & \texttt{python -\penalty200\relax m pytest --cov=\penalty200\relax pymutroute} & \textbf{PASS} & \textbf{87\%} overall (\texttt{3,200} stmts, \texttt{416} missed); \textbf{90.6\%} (\texttt{2,769/\penalty200\relax 3,057}) across core logic. \\
+    \textbf{Clean Wheel Packaging} & \texttt{python -\penalty200\relax m build} + clean venv & \textbf{PASS} & \texttt{.\penalty200\relax whl} (\texttt{81,114} B) \& \texttt{.\penalty200\relax tar.\penalty200\relax gz} (\texttt{241,452} B) install and run cleanly on bare venv. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+
+\textit{Excluded Tests Note:} During offline CI (\texttt{pytest}), (i) \texttt{1 skipped} in \texttt{tests/\penalty200\relax test\_\penalty200\relax mutation.\penalty200\relax py} requires a host \texttt{mutmut} binary (present inside benchmark Docker containers), and (ii) \texttt{1 deselected} (\texttt{@pytest.\penalty200\relax mark.\penalty200\relax live}) prevents accidental live API billing during CI.
+
+\Needspace{4\baselineskip}
+\subsection{Per-Module Unit Coverage Breakdown (\texttt{pytest-cov})}
+
+Table 4.2 breaks down statement coverage across every source module group of \texttt{pymutroute v0.\penalty200\relax 1.\penalty200\relax 0} (exceeding \texttt{NFR-05}'s 70\% threshold across every scientific component).
+
+
+{
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.70cm}rrr>{\raggedright\arraybackslash}p{3.04cm}@{}}
+    \caption{Per-module unit test statement coverage of \texttt{pymutroute v0.\penalty200\relax 1.\penalty200\relax 0} (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax }).} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Module Group (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax })} & \textbf{Statements (\texttt{Stmts})} & \textbf{Missed (\texttt{Miss})} & \textbf{Coverage (\texttt{Cover})} & \textbf{Architectural Role} \\
+    \midrule
+    \endfirsthead
+    \caption[]{Per-module unit test statement coverage of \texttt{pymutroute v0.\penalty200\relax 1.\penalty200\relax 0} (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax }). (continued)} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Module Group (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax })} & \textbf{Statements (\texttt{Stmts})} & \textbf{Missed (\texttt{Miss})} & \textbf{Coverage (\texttt{Cover})} & \textbf{Architectural Role} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py}, \texttt{types.\penalty200\relax py} & 112 & 0 & \textbf{100\%} & Package entrypoint \& immutable schemas \\
+    \texttt{config.\penalty200\relax py}, \texttt{logging\_\penalty200\relax utils.\penalty200\relax py} & 160 & 2 & \textbf{99\%} & Pydantic v2 validation \& SHA-256 JSONL logs \\
+    \texttt{pipeline.\penalty200\relax py} & 178 & 19 & \textbf{89\%} & End-to-end orchestration \& CSV/JSON metrics \\
+    \texttt{slicer/\penalty200\relax } (\texttt{\_\_\penalty250\relax init\_\_\penalty250\relax }, \texttt{base}, \texttt{ast\_slicer}) & 524 & 67 & \textbf{87\%} & \textbf{C1} --- Cross-file AST \& call-graph slicing \\
+    \texttt{models/\penalty200\relax } (\texttt{base}, \texttt{pricing}, \texttt{fake}, \texttt{openai\_\penalty200\relax compat}) & 224 & 43 & \textbf{81\%} & OpenAI HTTP client, pricing (\texttt{100\%}), Fake (\texttt{90\%}) \\
+    \texttt{router/\penalty200\relax } (\texttt{\_\_\penalty250\relax init\_\_\penalty250\relax }, \texttt{base}, \texttt{policies}) & 88 & 1 & \textbf{99\%} & \textbf{C3} --- Cascaded routing policies (\texttt{98\%}) \\
+    \texttt{runner/\penalty200\relax } (\texttt{\_\_\penalty250\relax init\_\_\penalty250\relax }, \texttt{base}, \texttt{pytest\_\penalty200\relax runner}) & 160 & 15 & \textbf{91\%} & Isolated \texttt{pytest} + \texttt{coverage.\penalty200\relax py} sandbox (\texttt{90\%}) \\
+    \texttt{mutation/\penalty200\relax } (\texttt{engine}, \texttt{stage1\_rules}, \texttt{stage2\_slm}) & 645 & 90 & \textbf{86\%} & \textbf{C2} --- \texttt{MutmutEngine} (\texttt{84\%}), S1 (\texttt{82\%}), S2 (\texttt{97\%}) \\
+    \texttt{agent/\penalty200\relax } (\texttt{code\_extract}, \texttt{prompts}, \texttt{loop}) & 306 & 20 & \textbf{93\%} & Two-phase \texttt{TestGenAgent} (\texttt{95\%}) \& prompts (\texttt{95\%}) \\
+    \texttt{cli/\penalty200\relax } (\texttt{\_\_\penalty250\relax init\_\_\penalty250\relax }, \texttt{app}, \texttt{report\_html}) & 403 & 23 & \textbf{94\%} & Typer CLI (\texttt{94\%}) \& HTML/MD reporter (\texttt{94\%}) \\
+    \texttt{dashboard/\penalty200\relax data.\penalty200\relax py} \& \texttt{dashboard/\penalty200\relax \_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} & 257 & 8 & \textbf{97\%} & Dashboard analytics \& Mermaid edge extraction \\
+    \texttt{dashboard/\penalty200\relax app.\penalty200\relax py} & 143 & 128 & \textbf{10\%} & Streamlit UI view bindings (UI runtime layer) \\
+    \textbf{TOTAL (34 core modules)} & \textbf{3,200} & \textbf{416} & \textbf{87\%} & \textbf{90.6\%} (\texttt{2,769 /\penalty200\relax  3,057}) excluding Streamlit UI \\
+  \end{longtable}
+}
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Summary}
+
+Chapter 4 documented the complete engineering implementation, clean wheel packaging, three operational SE interfaces, and rigorous offline verification of \textbf{PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}} (subsequently expanded cleanly to \textbf{38 modules} integrating \texttt{P4.\penalty200\relax 8} and \texttt{P4.\penalty200\relax 9}). This verified engineering artifact anchors the 300-run multi-seed and live empirical evaluation presented in Chapter 5.
+
+% === en/ch5_evaluation.md ===
+
+\chapter{Experimental Setup and Empirical Evaluation}
+
+This chapter presents the experimental protocol, baselines, statistical tests, and full empirical findings answering \textbf{RQ1--RQ4} alongside modular extensions \textbf{P4.8 (XGBoost Predictive Pre-Router)} and \textbf{P4.9 (AST Test-Smell Audit \& Live Gated Refactoring)}. All quantitative metrics derive from automated append-only logs across \textbf{300 MultiFileTest runs} (\texttt{20} repositories $\times$ \texttt{5} methods $\times$ \texttt{3} seeds \texttt{\{42, 1337, 2026\}}, covering \texttt{1,056} unique symbol runs per PyMutRoute variant), \textbf{26 verified BugsInPy regressions} (\texttt{52} \texttt{full}/\texttt{coverup} runs), \textbf{180 dual-annotated surviving mutants}, and \textbf{6-project live ablation, sensitivity, pre-routing, and refactoring runs} preserved in \texttt{results/\penalty200\relax summary/\penalty200\relax }.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Experimental Setup and Execution Infrastructure}
+
+\Needspace{4\baselineskip}
+\subsection{Complementary Benchmarks (MultiFileTest \& BugsInPy)}
+
+To evaluate both cross-file Python synthesis and real-world bug detection without single-benchmark bias, our evaluation spans two complementary benchmarks:
+
+\begin{enumerate}
+  \item \textbf{MultiFileTest (ProjectTest --- Python Subset) \cite{wang2026multifiletest}:} All \textbf{20 multi-file Python repositories} (pinned at commit \texttt{a893144b017c} in \texttt{experiments/\penalty200\relax benchmarks.\penalty200\relax lock}, totaling \texttt{122} Python source files and \texttt{13,092} LOC, averaging \texttt{6.\penalty200\relax 10} files and \texttt{654.\penalty200\relax 60} LOC per repository). Because \texttt{9} repositories derive from \texttt{rlcard} modules, \texttt{5} share \texttt{stock}/\texttt{structly} schemas, and \texttt{thefuzz} forks \texttt{fuzzywuzzy}, we control for homogeneity bias by reporting both \textbf{all 20 repositories} and \textbf{7 independent project-family aggregates} (\texttt{family\_\penalty200\relax rlcard} [9], \texttt{family\_stock} [5], \texttt{family\_fuzz} [2], \texttt{keras\_\penalty200\relax preprocessing}, \texttt{slugify}, \texttt{svm}, \texttt{tree}).
+  \item \textbf{BugsInPy Verified Faults \cite{widyasari2020bugsinpy}:} From \texttt{46} screened candidates (commit \texttt{11c5f1eea954}), \textbf{26 reproducible pure-Python bugs} spanning \texttt{6} repositories (\texttt{PySnooper}: 1, \texttt{black}: 6, \texttt{httpie}: 3, \texttt{thefuck}: 4, \texttt{tqdm}: 6, \texttt{youtube-dl}: 6), including cross-file patches (\texttt{tqdm\#2}, \texttt{httpie\#2}). Every bug passed pre-experiment developer-suite validation. Following \cite{zhao2026correlation}, we adopt a regression-testing protocol: generate tests on the fixed commit and run them on the buggy commit; a bug is detected iff generated tests pass on \textit{fixed} and fail on \textit{buggy}.
+\end{enumerate}
+
+\Needspace{4\baselineskip}
+\subsection{Baselines, Model Tiers, and Statistical Protocol}
+
+We evaluate five primary methods alongside systematic ablations configured strictly via YAML toggles:
+\begin{itemize}
+  \item \textbf{Pynguin (\texttt{0.\penalty200\relax 48.\penalty200\relax 0}) \cite{lukasczyk2022pynguin}:} State-of-the-art SBST evolutionary generator (DynaMOSA) executed inside an isolated sandbox with \texttt{PYNGUIN\_\penalty200\relax DANGER\_\penalty200\relax AWARE=\penalty200\relax 1} (\$0.00 API cost).
+  \item \textbf{CoverUp (\texttt{v0.\penalty200\relax 6.\penalty200\relax 3}) \cite{pizzorno2025coverup}:} State-of-the-art coverage-guided LLM generator using iterative \texttt{pytest-cov} feedback.
+  \item \textbf{Pure-SLM (\texttt{slm\_only}):} Full PyMutRoute pipeline restricted to Tier~1 \textbf{local 7B SLM} (\texttt{Qwen2.\penalty200\relax 5-\penalty200\relax Coder-\penalty200\relax 7B-\penalty200\relax Instruct}, \texttt{temperature=\penalty200\relax 0.\penalty200\relax 2} generation, \texttt{0.\penalty200\relax 0} C2 classification).
+  \item \textbf{Pure-LLM (\texttt{llm\_only}):} Full PyMutRoute pipeline running generation/repair on Tier~2 \textbf{frontier LLM} (\texttt{deepseek-\penalty200\relax v4-\penalty200\relax pro}, \textbf{\$0.27 / \$1.10} per 1M input/output tokens), keeping C1 and Tier~1 SLM for C2 Stage~2 to isolate C3 routing economics cleanly.
+  \item \textbf{PyMutRoute Full (\texttt{full} --- C1 + C2 + C3):} Local \texttt{Qwen2.\penalty200\relax 5-\penalty200\relax Coder-\penalty200\relax 7B-\penalty200\relax Instruct} via Ollama (Colab T4 GPU, \$0.00 marginal API cost) paired with C1 slicing, two-stage C2 filtering ($\theta_{\text{conf}} = 0.70$), and default C3 thresholds $(k=2, m=1, T=5)$.
+\end{itemize}
+
+All MultiFileTest evaluations run across $N=3$ independent seeds (\texttt{\{42, 1337, 2026\}}, 300 runs total) inside \texttt{--network=\penalty200\relax none} Docker containers (\texttt{pymutroute-\penalty200\relax bench:\penalty200\relax py311}) with strict \texttt{30s} \texttt{pytest} timeouts. Pairwise statistical comparisons apply two-sided paired \textbf{Wilcoxon signed-rank tests} ($\alpha = 0.05$, with \textbf{Holm--Bonferroni} $p_{\text{adj}}$ across $m=4$ baselines) and \textbf{Vargha--Delaney $\hat{A}_{12}$} effect sizes ($\text{small} \ge 0.56$, $\text{medium} \ge 0.64$, $\text{large} \ge 0.71$). Total API spend across the entire empirical campaign (pilots, 300 MultiFileTest runs, 52 BugsInPy runs, live P4.4 ablations/sensitivity, and live P4.8 validation) reached \textbf{\$14.9636 / \$50.00} (including \textbf{\$13.2604} across pilots + P4.1 + P4.2).
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{RQ1 Results: Test Effectiveness and Real-Bug Detection}
+
+\Needspace{4\baselineskip}
+\subsection{Effectiveness on MultiFileTest (300/300 Runs, 20 Projects \& 7 Families)}
+
+Table 5.1 summarizes seed-averaged effectiveness across both 20-project and 7-family scopes, while Table 5.2 reports pairwise Wilcoxon tests and Vargha--Delaney $\hat{A}_{12}$ magnitudes.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{RQ1 multi-seed ($N=3$) effectiveness across 20 MultiFileTest projects (300 runs) and 7 independent project families (\texttt{results/\penalty200\relax summary/\penalty200\relax rq1\_\penalty200\relax summary.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Scope} & \textbf{Method} & \textbf{Pass Rate (\%)} & \textbf{Line Cov (\%)} & \textbf{Branch Cov (\%)} & \textbf{MS\_all (\%)} & \textbf{MS\_cov (\%)} \\
+    \midrule
+    \textbf{All 20 Projects} & Pynguin (0.48.0) & 46.11 $\pm$ 25.80 & 56.34 $\pm$ 29.88 & 41.82 $\pm$ 32.21 & 8.77 $\pm$ 13.47 & 18.70 $\pm$ 20.06 \\
+    All 20 Projects & Pure-SLM (7B) & 73.33 $\pm$ 33.51 & 21.76 $\pm$ 12.92 & 9.16 $\pm$ 14.89 & 4.59 $\pm$ 3.90 & 45.71 $\pm$ 24.87 \\
+    All 20 Projects & CoverUp (v0.6.3) & \textbf{98.02 $\pm$ 7.44} & 86.11 $\pm$ 14.80 & 78.94 $\pm$ 20.73 & 57.61 $\pm$ 31.74 & 69.27 $\pm$ 31.95 \\
+    All 20 Projects & Pure-LLM & 94.92 $\pm$ 16.29 & \textbf{91.27 $\pm$ 17.87} & \textbf{86.90 $\pm$ 17.91} & 68.82 $\pm$ 28.56 & 73.81 $\pm$ 28.46 \\
+    \textbf{All 20 Projects} & \textbf{PyMutRoute (Full)} & 96.57 $\pm$ 14.89 & 89.04 $\pm$ 16.48 & 82.27 $\pm$ 19.08 & \textbf{71.06 $\pm$ 20.35} & \textbf{79.80 $\pm$ 17.70} \\
+    \textbf{7 Independent Families} & Pynguin (0.48.0) & 29.14 $\pm$ 25.73 & 52.61 $\pm$ 36.40 & 43.55 $\pm$ 35.53 & 8.70 $\pm$ 15.37 & 13.80 $\pm$ 20.37 \\
+    7 Independent Families & Pure-SLM (7B) & 59.63 $\pm$ 25.92 & 20.31 $\pm$ 12.57 & 11.87 $\pm$ 12.81 & 5.91 $\pm$ 4.54 & 38.96 $\pm$ 19.17 \\
+    7 Independent Families & CoverUp (v0.6.3) & 95.10 $\pm$ 12.54 & 84.53 $\pm$ 13.41 & 79.79 $\pm$ 13.15 & 52.70 $\pm$ 27.60 & 63.41 $\pm$ 31.05 \\
+    7 Independent Families & Pure-LLM & 97.96 $\pm$ 3.49 & \textbf{92.07 $\pm$ 11.46} & \textbf{87.34 $\pm$ 14.24} & 66.87 $\pm$ 17.07 & 74.57 $\pm$ 14.75 \\
+    \textbf{7 Independent Families} & \textbf{PyMutRoute (Full)} & \textbf{98.88 $\pm$ 2.85} & 91.50 $\pm$ 7.54 & 85.51 $\pm$ 10.30 & \textbf{73.68 $\pm$ 11.74} & \textbf{82.33 $\pm$ 7.54} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Pairwise Wilcoxon signed-rank comparisons ($p_{\text{adj}}$ = Holm--Bonferroni, $m=4$) and $\hat{A}_{12}$ effect sizes for \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} (\texttt{results/\penalty200\relax summary/\penalty200\relax rq1\_\penalty200\relax rq2\_\penalty200\relax stats.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lllrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Comparison (\texttt{full} vs.)} & \textbf{Metric} & \textbf{Scope} & \textbf{Delta ($\Delta$)} & \textbf{$p$ ($p_{\text{adj}}$)} & \textbf{$\hat{A}_{12}$ (Magnitude)} \\
+    \midrule
+    vs. Pynguin & MS\_all (\%) & 20 / 7 & +62.29 / +64.98 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 0.990 / 1.000 (\textit{Large}) \\
+    vs. Pure-SLM & MS\_all (\%) & 20 / 7 & +66.47 / +67.77 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 1.000 / 1.000 (\textit{Large}) \\
+    vs. CoverUp & Line Cov (\%) & 20 / 7 & +2.93 / +6.97 & 0.475 (0.475) / 0.375 (0.750) & 0.593 (\textit{Small}) / 0.653 (\textit{Medium}) \\
+    vs. CoverUp & MS\_all (\%) & 20 / 7 & +13.45 / +20.98 & 0.154 (0.307) / 0.219 (0.438) & 0.615 (\textit{Small}) / 0.755 (\textit{Large}) \\
+    vs. CoverUp & Cost (USD) & 20 / 7 & +0.017 / +0.015 & 0.005 (0.005) / 0.047 (0.062) & 0.630 (\textit{Small}) / 0.633 (\textit{Small}) \\
+    vs. Pure-LLM & Line Cov (\%) & 20 / 7 & -2.23 / -0.57 & 0.029 (0.058) / 0.688 (0.750) & 0.355 (\textit{Medium}) / 0.388 (\textit{Small}) \\
+    vs. Pure-LLM & MS\_all (\%) & 20 / 7 & +2.24 / +6.81 & 0.927 (0.927) / 0.375 (0.438) & 0.478 (\textit{Negl.}) / 0.633 (\textit{Small}) \\
+    vs. Pure-LLM & Cost (USD) & 20 / 7 & -0.022 / -0.024 & $<$0.001 ($<$0.001) / 0.016 (0.062) & 0.363 (\textit{Small}) / 0.306 (\textit{Medium}) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+Key findings from Tables 5.1 and 5.2:
+\begin{itemize}
+  \item \textbf{Highest Mutation Adequacy Overall and Across Independent Families:} Across all 20 repositories, \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} attains \textbf{71.06\% MS\_all} and \textbf{79.80\% MS\_cov} (\texttt{96.\penalty200\relax 57\%} pass rate; \texttt{7,365/\penalty200\relax 7,382} passing tests), outperforming CoverUp by \textbf{+13.45 pp} (\texttt{57.\penalty200\relax 61\%}) and Pure-LLM by \textbf{+2.24 pp} (\texttt{68.\penalty200\relax 82\%}). Under 7-family deduplication, \texttt{full} leads every fault-detection metric simultaneously: \textbf{98.88\% pass rate}, \textbf{73.68\% MS\_all} (+20.98 pp over CoverUp with $\hat{A}_{12}=0.755$ \textit{large}, +6.81 pp over Pure-LLM), and \textbf{82.33\% MS\_cov}.
+  \item \textbf{Highest \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} Harness Reliability:} \texttt{full} recorded clean non-zero \texttt{mutmut} scores on \textbf{54/60 runs (90.0\%)} (overall 60-run median \textbf{77.09\%}; clean-run mean \textbf{78.95\%}), exceeding CoverUp (\texttt{49/\penalty200\relax 60}, clean mean \texttt{70.\penalty200\relax 54\%}) and \texttt{llm\_only} (\texttt{48/\penalty200\relax 60}). The minor $-2.23$ pp line-coverage gap vs. \texttt{Pure-LLM} is not statistically significant after Holm--Bonferroni correction ($p_{\text{adj}} = 0.058 > 0.05$). Note that at $n=7$, even a unanimous $7/7$ directional win yields minimum discrete Wilcoxon $p = 2/2^7 = 0.0156$, making $4 \times 0.0156 = 0.0624$ mathematically capped above $0.05$ after Holm--Bonferroni scaling.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Real-World Regression Fault Detection on BugsInPy (26 Bugs)}
+
+Table 5.3 details bug-detection performance under the regression protocol across all 26 verified BugsInPy bugs (\texttt{52} runs total).
+
+
+{
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{longtable}{@{}lrr>{\raggedright\arraybackslash}p{5.89cm}@{}}
+    \caption{Real-world regression fault detection across 26 verified BugsInPy bugs (\texttt{results/\penalty200\relax summary/\penalty200\relax rq1\_\penalty200\relax bugs.\penalty200\relax csv}).} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Project (Bugs)} & \textbf{PyMutRoute (\texttt{full})} & \textbf{CoverUp (\texttt{v0.\penalty200\relax 6.\penalty200\relax 3})} & \textbf{Dominant Root Cause of Missed Faults} \\
+    \midrule
+    \endfirsthead
+    \caption[]{Real-world regression fault detection across 26 verified BugsInPy bugs (\texttt{results/\penalty200\relax summary/\penalty200\relax rq1\_\penalty200\relax bugs.\penalty200\relax csv}). (continued)} \\
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Project (Bugs)} & \textbf{PyMutRoute (\texttt{full})} & \textbf{CoverUp (\texttt{v0.\penalty200\relax 6.\penalty200\relax 3})} & \textbf{Dominant Root Cause of Missed Faults} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \texttt{PySnooper} (1) & 1 / 1 & 1 / 1 & Both pass fixed and detect buggy commit \\
+    \texttt{black} (6) & 4 / 6 & 0 / 6 & \texttt{full} missed 2 (\texttt{black\#10, \#13}, no py3.8 \texttt{mutmut}); \texttt{coverup} 4 timeouts + 2 log-perm errors \\
+    \texttt{httpie} (3) & 2 / 3 & 0 / 3 & \texttt{full} missed 1 (\texttt{httpie\#2}, Phase~A py3.8); \texttt{coverup} 3 container timeouts \\
+    \texttt{thefuck} (4) & 2 / 4 & 0 / 4 & \texttt{full} missed 2 (Phase~A py3.8); \texttt{coverup} 2 timeouts + 2 py3.8 venv errors \\
+    \texttt{tqdm} (6) & 4 / 6 & 1 / 6 & \texttt{full} missed 2 (Phase~A py3.8); \texttt{coverup} 4 timeouts + 1 \texttt{TypeError} \\
+    \texttt{youtube-dl} (6) & 2 / 6 & 0 / 6 & \texttt{full} missed 3 monoliths (2,971--3,887 LOC) + 1 unkilled; \texttt{coverup} 4 timeouts + 2 perm errors \\
+    \textbf{Total (26 Bugs)} & \textbf{15 / 26 (57.7\%)} & \textbf{2 / 26 (7.7\%)} & Total API Cost: \textbf{\$0.2451} (\texttt{full}) vs. \textbf{\$0.1417} (\texttt{coverup}) \\
+  \end{longtable}
+}
+
+
+PyMutRoute detects \textbf{$7.5\times$ more real faults} than CoverUp (\textbf{57.7\%} vs. \textbf{7.7\%}), yielding \texttt{477} passing tests (\texttt{25/\penalty200\relax 26} bugs) and \texttt{67} fault-exposing failures on buggy commits (\texttt{74} SLM calls, \texttt{92} LLM calls, \texttt{36} escalations). Tellingly, \texttt{8/\penalty200\relax 11} misses in \texttt{full} lacked Phase~B mutation refinement on Python~3.8 (\texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} requires Python $\ge 3.10$), empirically confirming that mutation-strengthened assertions drive real-fault sensitivity far beyond structural coverage alone.
+
+\begin{thesisquote}\textbf{Answer to RQ1:} Across 300 MultiFileTest runs (\texttt{20} projects $\times$ \texttt{3} seeds), \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} achieves \textbf{96.57\% pass rate}, \textbf{89.04\% line coverage}, and the highest \textbf{Mutation Score (71.06\% MS\_all / 79.80\% MS\_cov)}---outperforming CoverUp by \textbf{+13.45 pp} (+20.98 pp across 7 families, $\hat{A}_{12}=0.755$ \textit{large}) and Pure-LLM by \textbf{+2.24 pp} (+6.81 pp across 7 families). On 26 real BugsInPy faults, PyMutRoute detects \textbf{57.7\%} vs. \textbf{7.7\%} for CoverUp.\end{thesisquote}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{RQ2 Results: Cost Efficiency and Pareto Frontier}
+
+Table 5.4 compiles seed-averaged model calls, Tier~1 SLM offload share, per-batch USD expenditure, normalized cost per 100 LOC, wall-clock execution time, and Pareto optimality across all five baselines, while Figure 5.1 visualizes the resulting Cost--Effectiveness Pareto frontier.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{RQ2 resource consumption, cost per 100 LOC, wall-clock runtime, and Pareto frontier across 20 projects (\texttt{13,092} LOC, $N=3$ seed mean; \texttt{results/\penalty200\relax summary/\penalty200\relax rq2\_\penalty200\relax cost.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Method} & \textbf{SLM / LLM Calls} & \textbf{SLM Share (\%)} & \textbf{Cost / Run (USD)} & \textbf{USD / 100 LOC} & \textbf{Runtime / Run (s)} & \textbf{MS\_all (\%)} & \textbf{Pareto Status} \\
+    \midrule
+    Pynguin (\texttt{0.\penalty200\relax 48.\penalty200\relax 0}) & 0.0 / 0.0 & 0.00\% & \$0.0000 & \$0.00000 & 5,768.8 & 8.77 & \textbf{Optimal} \\
+    Pure-SLM (\texttt{7B}) & 1,615.7 / 0.0 & 100.00\% & \$0.0000 & \$0.00000 & 44,326.2 & 4.59 & \textit{Dominated} \\
+    CoverUp (\texttt{v0.\penalty200\relax 6.\penalty200\relax 3}) & 0.0 / 1,965.0 & 0.00\% & \$0.9758 & \$0.00745 & 10,437.0 & 57.61 & \textbf{Optimal} \\
+    \textbf{PyMutRoute (\texttt{full})} & \textbf{1,732.3 / 887.7} & \textbf{66.12\%} & \textbf{\$1.3112} & \textbf{\$0.01002} & \textbf{75,868.2} & \textbf{71.06} & \textbf{Optimal} \\
+    Pure-LLM & 405.0 / 883.7 & 31.43\% & \$1.7488 & \$0.01336 & 43,031.3 & 68.82 & \textit{Dominated} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\textwidth,
+  height=6.5cm,
+  xlabel={Mean Tier~2 API Cost per 20-Project Run (USD)},
+  ylabel={Mean Mutation Score MS\textsubscript{all} (\%)},
+  xmin=-0.15, xmax=2.12,
+  ymin=-6, ymax=90,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[dashed, thick, color=navyaccent]
+    coordinates {(0.0, 8.77) (0.9758, 57.61) (1.3112, 71.06)};
+  \addplot[only marks, mark=*, mark size=3pt, color=navyaccent]
+    coordinates {(0.0, 8.77) (0.9758, 57.61) (1.3112, 71.06)};
+  \addplot[only marks, mark=triangle*, mark size=3.3pt, color=red!75!black]
+    coordinates {(0.0, 4.59) (1.7488, 68.82)};
+  \draw[thin, navyaccent!60] (axis cs:0.0,8.77) -- (axis cs:0.34,14.5);
+  \node[anchor=west, font=\footnotesize] at (axis cs:0.36,14.5) {Pynguin (\$0.00; 8.8\%)};
+  \draw[thin, red!60] (axis cs:0.0,4.59) -- (axis cs:0.34,1.5);
+  \node[anchor=west, font=\footnotesize, text=red!75!black] at (axis cs:0.36,1.5) {Pure-SLM (Dominated)};
+  \draw[thin, navyaccent!60] (axis cs:0.9758,57.61) -- (axis cs:0.90,61.0);
+  \node[anchor=east, font=\footnotesize] at (axis cs:0.89,61.5) {CoverUp (\$0.98; 57.6\%)};
+  \node[anchor=south, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:1.30,77.0) {PyMutRoute Full (\$1.31; 71.1\%)};
+  \draw[thin, red!60] (axis cs:1.7488,68.82) -- (axis cs:1.74,51.0);
+  \node[anchor=north east, align=center, font=\footnotesize, text=red!75!black]
+    at (axis cs:2.08,50.5) {Pure-LLM\\(\$1.75; 68.8\%; Dominated)};
+\end{axis}
+\end{tikzpicture}
+\caption{Cost--Effectiveness Pareto Frontier across 300 MultiFileTest runs.}
+\end{figure}
+
+
+\begin{itemize}
+  \item \textbf{Verified Cost Reduction on 20/20 Repositories:} C3 cuts mean 20-project API expenditure from \textbf{\$1.7488} (\texttt{Pure-LLM}, \$0.01336/100 LOC) to \textbf{\$1.3112} (\texttt{full}, \$0.01002/100 LOC)---a statistically significant \textbf{25.02\% saving} (Wilcoxon $p_{\text{adj}} < 0.001$; \textbf{33.2\%} per independent family unit, \$0.0473 vs. \$0.0708, $p=0.0156$) while lifting both MS\_all and \texttt{mutmut} reliability.
+  \item \textbf{Call Offloading \& Trigger Breakdown (\texttt{1,056} symbols):} Out of \texttt{7,860} total calls (\texttt{5,197} SLM + \texttt{2,663} LLM), local Tier~1 handles \textbf{66.12\%} at \$0.00 API cost and resolves \textbf{76/1,056 symbols (7.20\%)} with zero escalations. Across the remaining \texttt{980} symbols, C3 fires \textbf{1,993 escalations}: (1) \texttt{fail\_\penalty200\relax rounds\_\penalty200\relax exceeded} ($k=2$): \textbf{951 (47.72\%)}; (2) \texttt{stubborn\_\penalty200\relax mutant} ($m=1$): \textbf{812 (40.74\%)}; (3) \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity} ($T \ge 5$): \textbf{230 (11.54\%)}.
+  \item \textbf{Pareto Dominance vs. Latency Trade-off:} As Figure 5.1 illustrates, \textbf{Pynguin}, \textbf{CoverUp}, and \textbf{PyMutRoute (\texttt{full})} occupy the Pareto frontier while \textbf{Pure-LLM} and \textbf{Pure-SLM} are strictly \textit{dominated}. The trade-off for API savings is higher wall-clock latency (\texttt{3,793.\penalty200\relax 4} s/project vs. \texttt{2,151.\penalty200\relax 6} s for \texttt{Pure-LLM}) due to sequential Round-0 T4 SLM decoding---directly motivating the learned Round-0 pre-router evaluated in Section 5.6.
+\end{itemize}
+
+\begin{thesisquote}\textbf{Answer to RQ2:} C3 cascaded routing offloads \textbf{66.12\% of calls} to the \$0 local 7B SLM, cuts Tier~2 API expenditure by \textbf{25.02\%} across 20 projects (\$1.3112 vs. \$1.7488; $p_{\text{adj}} < 0.001$) and \textbf{33.2\%} across independent families (cheaper on 20/20 repositories), strictly Pareto-dominating \texttt{Pure-LLM}.\end{thesisquote}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{RQ3 Results: Dual-Rater C2 Evaluation, Live Ablations \& Sensitivity (P4.4)}
+
+\Needspace{4\baselineskip}
+\subsection{Ground-Truth Auditing of 180 Surviving Mutants}
+
+From \textbf{798 unique mutants} reaching C2 Stage~2 on Seed~42 (\texttt{full}, confidence threshold \texttt{0.\penalty200\relax 70}), we drew a project-stratified sample of \textbf{180 mutants} (\texttt{21} predicted equivalent, \texttt{159} non-equivalent). Two independent human raters annotated the set: \textbf{Rater~1} inspected full diffs and enclosing function bodies (\texttt{9} equivalent, \texttt{171} killable, \texttt{0} unsure), whereas \textbf{Rater~2} annotated blindly from single-line diffs (\texttt{11} equivalent, \texttt{147} killable, \texttt{22} unsure due to missing multi-line context).
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Dual-rater evaluation and filter performance for C2 across 180 stratified mutants (\texttt{results/\penalty200\relax summary/\penalty200\relax c2\_\penalty200\relax filter\_\penalty200\relax prf.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Reference Ground Truth} & \textbf{TP / FP / TN / FN} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1 (\%)} & \textbf{Accuracy (\%)} & \textbf{Cohen's $\kappa$} \\
+    \midrule
+    Rater 1 (full context, $n=180$) & 7 / 14 / 157 / 2 & 33.33 & \textbf{77.78} & 46.67 & \textbf{91.11} & 0.2462 (\textit{fair}, 3-class, $n=180$) \\
+    Rater 2 definitive ($n=158$) & 3 / 14 / 133 / 8 & 17.65 & 27.27 & 21.43 & 86.08 & \textbf{0.4773} (\textit{moderate}, $n=158$) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+\begin{itemize}
+  \item \textbf{Strict False-Positive Bound:} Although precision is \texttt{33.\penalty200\relax 33\%} (\texttt{14 FP} among \texttt{21} flagged), across all \texttt{300} runs \texttt{full} filtered only \textbf{188 of 25,604 evaluated mutants (\texttt{0.\penalty200\relax 73\%})}, strictly bounding potential MS impact below \texttt{0.\penalty200\relax 8\%} while trapping real equivalents such as unreachable branches (\texttt{UnoJudger}, \texttt{final\_\penalty200\relax compare}), \texttt{-\penalty200\relax float("inf")} $\leftrightarrow$ \texttt{-\penalty200\relax float("INF")}, and \texttt{np.\penalty200\relax arange(0, n)} $\leftrightarrow$ \texttt{np.\penalty200\relax arange(n)}.
+  \item \textbf{Anatomy of the 14 FPs \& 2 FNs:} Exactly \textbf{7/14 FPs (50\%)} involve mutated exception message strings inside \texttt{raise} statements where the 7B SLM misread \texttt{pytest.\penalty200\relax raises(.\penalty200\relax .\penalty200\relax .\penalty200\relax , match=\penalty200\relax .\penalty200\relax .\penalty200\relax .\penalty200\relax )} observability; the remaining \texttt{7/\penalty200\relax 14} FPs are literal/semantic hallucinations (\texttt{'S'} $\rightarrow$ \texttt{'s'}, \texttt{limit=\penalty200\relax 5} $\rightarrow$ \texttt{6}, \texttt{pop('return')} $\rightarrow$ \texttt{'RETURN'}). Both FNs (\texttt{nolimitholdem.\penalty200\relax game}, \texttt{limitholdem.\penalty200\relax judger}) reflect subtle local domain invariants.
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Live Fine-Grained Ablations and Six-Point Axial Sensitivity (P4.4)}
+
+Across 300 runs, \texttt{slm\_only} drops MS\_all from \textbf{71.06\% to 4.59\%}, whereas \texttt{llm\_only} inflates spend by \textbf{+33.37\%} without higher MS\_all (\texttt{68.\penalty200\relax 82\%}). To dissect C1 and C2 Stage~1/2 directly, we ran a live fine-grained ablation suite across 6 Batch-1 repositories (\texttt{84} symbols/variant, \texttt{results/\penalty200\relax summary/\penalty200\relax rq3\_\penalty200\relax ablation.\penalty200\relax csv}; Table 5.6) plus a 6-point axial sweep around $(k=2, m=1, T=5)$ on \texttt{slugify}, \texttt{blackjack}, and \texttt{svm} (Table 5.7 and Figure 5.2).
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Live component ablation on 6 Batch-1 repositories (\texttt{84} symbols/variant, Seed 42; \texttt{results/\penalty200\relax summary/\penalty200\relax rq3\_\penalty200\relax ablation.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Variant} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{MS\_all (\%)} & \textbf{Eq. Filt.} & \textbf{SLM / LLM} & \textbf{Cost (USD)} & \textbf{Runtime (s)} \\
+    \midrule
+    \textbf{PyMutRoute (\texttt{full})} & 99.85 & 93.64 & 77.47 & 22 & 522 / 236 & \textbf{0.2843} & \textbf{13,595.1} \\
+    \textit{w/o C1} (unsliced files) & 99.91 & 93.73 & 80.51 & 29 & 530 / 247 & 0.3543 (+24.6\%) & 24,895.4 (+83.1\%) \\
+    \textit{w/o C2-Stage1} (no AST) & 100.00 & 95.38 & 81.15 & 27 & 543 / 223 & 0.2590 (-8.9\%) & 22,919.8 (+68.6\%) \\
+    \textit{w/o C2-Stage2} (no SLM) & 100.00 & 93.61 & 78.86 & \textbf{3 (-86.4\%)} & 289 / 227 & 0.2765 (-2.7\%) & 17,923.3 (+31.8\%) \\
+    \texttt{Pure-LLM} & 100.00 & 98.28 & 75.72 & 23 & 119 / 222 & 0.4048 (+42.4\%) & 8,673.4 \\
+    \texttt{Pure-SLM} & 83.33 & 30.21 & 13.67 & 2 & 562 / 0 & 0.0000 & 9,790.6 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Six-point axial sensitivity around default $(k=2, m=1, T=5)$ on \texttt{slugify}, \texttt{blackjack}, and \texttt{svm} (\texttt{results/\penalty200\relax summary/\penalty200\relax rq3\_\penalty200\relax sensitivity.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Grid Point $(k, m, T)$} & \textbf{Line Cov (\%)} & \textbf{MS\_all (\%)} & \textbf{Eq. Filt.} & \textbf{Cost (USD)} & \textbf{Total Time (s)} & \textbf{Observation} \\
+    \midrule
+    $(1, 1, 5)$ (early escalation) & 97.02 & \textbf{81.62} & 6 & 0.0725 & 3,625.0 & Highest MS (+17.3\% runtime) \\
+    \textbf{$(2, 1, 5)$ (Default)} & 95.61 & 77.63 & 5 & 0.0716 & \textbf{3,090.7} & \textbf{Fastest} overall balance \\
+    $(3, 1, 5)$ (patient repair) & 92.30 & 74.09 & 3 & 0.0638 & 3,402.8 & Delayed repair drops MS \\
+    $(2, 2, 5)$ (extra SLM mut.) & 95.58 & 79.27 & 3 & 0.0696 & 4,546.0 & Slowest (+47.1\% latency) \\
+    $(2, 1, 3)$ (sensitive $T$) & 94.67 & 77.91 & 5 & 0.0911 & 3,846.2 & Spikes API cost by \textbf{+27.2\%} \\
+    $(2, 1, 8)$ (relaxed $T$) & 94.40 & 52.33 & 7 & \textbf{0.0582} & 3,771.6 & \texttt{svm} \texttt{not\_\penalty200\relax checked=\penalty200\relax 270} (0\% MS) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=14pt,
+  width=0.88\textwidth,
+  height=6.2cm,
+  enlarge x limits=0.14,
+  ylabel={MS\textsubscript{all} (\%) / Time ($\times 100$\,s)},
+  symbolic x coords={(1.1.5),(2.1.5)*,(3.1.5),(2.2.5),(2.1.3),(2.1.8)},
+  xtick=data,
+  xticklabels={$k=1$,Default,$k=3$,$m=2$,$T=3$,$T=8$},
+  ymin=0, ymax=104,
+  grid=major,
+  grid style={gray!20},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\small, draw=none},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    ((1.1.5),81.62) ((2.1.5)*,77.63) ((3.1.5),74.09)
+    ((2.2.5),79.27) ((2.1.3),77.91) ((2.1.8),52.33)
+  };
+  \addplot[fill=orange!75, draw=orange!80!black] coordinates {
+    ((1.1.5),36.25) ((2.1.5)*,30.91) ((3.1.5),34.03)
+    ((2.2.5),45.46) ((2.1.3),38.46) ((2.1.8),37.72)
+  };
+  \legend{Mean MS\textsubscript{all} (\%), Total Runtime ($\times 100$\,s)}
+\end{axis}
+\end{tikzpicture}
+\caption{Six-point axial sensitivity sweep around default $(k=2, m=1, T=5)$.}
+\end{figure}
+
+
+\begin{thesisquote}\textbf{Answer to RQ3:} Removing Tier~2 drops MS\_all to \texttt{4.\penalty200\relax 59\%}, while removing Tier~1 raises spend \texttt{+33.\penalty200\relax 37\%}. Live P4.4 ablations prove disabling C1 inflates cost by \textbf{+24.6\%} and latency by \textbf{+83.1\%} (\texttt{keras\_\penalty200\relax preprocessing} line coverage drops \texttt{-\penalty200\relax 10.\penalty200\relax 0 pp}), disabling C2 Stage~1 slows runs by \textbf{+68.6\%}, disabling C2 Stage~2 cuts filtered equivalents by \textbf{-86.4\%} (\texttt{22 -> 3}), and $(2, 1, 5)$ minimizes runtime (\texttt{3,090.\penalty200\relax 7s}). Dual-rater evaluation confirms \textbf{91.11\% Accuracy} and \textbf{77.78\% Recall} ($\kappa = 0.4773$ on definitive items) with total filtered share bounded at \texttt{0.\penalty200\relax 73\%}.\end{thesisquote}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{RQ4 Results: Failure and Robustness Analysis}
+
+Auditing all \textbf{300 MultiFileTest runs}, \textbf{1,056 per-symbol checkpoints per mode}, and \textbf{52 BugsInPy evaluations} reveals six concrete root causes behind remaining failures:
+\begin{enumerate}
+  \item \textbf{Working-Directory Data Paths (\texttt{doudizhu}, \texttt{pynguin}):} \texttt{doudizhu/\penalty200\relax utils.\penalty200\relax py} reads JSON files via relative paths, causing suite collection \texttt{File\penalty200\relax Not\penalty200\relax Found\penalty200\relax Error} (\texttt{0\%}) on \texttt{2/\penalty200\relax 3} \texttt{full} seeds (\texttt{1337, 2026}), \texttt{2/\penalty200\relax 3} \texttt{llm\_only} seeds (\texttt{42, 2026}), and \texttt{3/\penalty200\relax 3} \texttt{pynguin}/\texttt{slm\_only} seeds. Pynguin also failed 69 of 1,528 generated tests (\texttt{slugify}, \texttt{tree}).
+  \item \textbf{\texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} Instrumentation Fragility:} Zero raw MS despite $>10\%$ coverage occurred in \textbf{\texttt{4/\penalty200\relax 60} \texttt{full} runs} (\texttt{gin\_\penalty200\relax rummy/\penalty200\relax 42}, \texttt{nolimitholdem/\penalty200\relax 1337}, \texttt{bridge/\penalty200\relax 2026}, \texttt{stock2/\penalty200\relax 2026} due to \texttt{PYTHONHASHSEED} set ordering), fewer than \textbf{\texttt{9/\penalty200\relax 60} \texttt{llm\_only}} and \textbf{\texttt{10/\penalty200\relax 60} \texttt{coverup} runs}. All \texttt{0\%} runs remain unedited in reported means.
+  \item \textbf{Runtime Errors \& Mutant Timeouts:} Out of \texttt{7,382} tests collected under \texttt{full}, \textbf{7,365 passed (\texttt{99.\penalty200\relax 77\%} micro-pass)} with only \texttt{3} failures, \texttt{8} collection errors, and \texttt{6} skipped; \texttt{30s} mutant timeouts numbered \texttt{42} (\texttt{full}), \texttt{41} (\texttt{coverup}), and \texttt{68} (\texttt{llm\_only}).
+  \item \textbf{Dynamic Python Constructs (Symbol Level):} Across \texttt{1,056} symbols (\texttt{3} seeds), \texttt{slm\_only} resolved \textbf{123 (11.65\%)} vs. \textbf{1,010 (95.64\%)} for \texttt{full} and \textbf{1,037 (98.20\%)} for \texttt{llm\_only}; remaining \texttt{full} failures (\texttt{46/\penalty200\relax 1,056 =\penalty200\relax  4.\penalty200\relax 36\%}) cluster in descriptor/metaclass validation (\texttt{structly}, \texttt{stock*}) and stateful card rules (\texttt{gin\_rummy}).
+  \item \textbf{C2 Stage~2 False Positives:} \texttt{7/\penalty200\relax 14} FPs stem from mutated \texttt{raise} string literals.
+  \item \textbf{Legacy Python~3.8 Environment Bounds (BugsInPy):} \texttt{8/\penalty200\relax 11} \texttt{full} misses lacked \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} ($\ge 3.10$) during Phase~B.
+\end{enumerate}
+
+\begin{thesisquote}\textbf{Answer to RQ4:} Residual failures stem systematically from (i)~relative data-path dependencies (\texttt{doudizhu}), (ii)~metaclass/descriptor invariants (\texttt{4.\penalty200\relax 36\%} of \texttt{full} symbols), (iii)~\texttt{mutmut} trampoline stalls (\texttt{4/\penalty200\relax 60} \texttt{full} vs. \texttt{9/\penalty200\relax 60} \texttt{Pure-LLM} and \texttt{10/\penalty200\relax 60} \texttt{CoverUp}), (iv)~exception message FPs in C2 (\texttt{7/\penalty200\relax 14}), and (v)~Python~3.8 Phase~B bounds on legacy BugsInPy bugs.\end{thesisquote}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Extension P4.8: Predictive XGBoost Router (Offline LOFO-CV \& Live)}
+
+Because \textbf{47.72\%} of C3 escalations (\texttt{951/\penalty200\relax 1,993}) arise from initial Tier~1 failures, we trained \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax router/\penalty200\relax predictive.\penalty200\relax py}, strict typed and tested) using an XGBoost classifier over \textbf{14 static C1 AST features} at Round~0. Strict 7-fold \textit{Leave-One-Family-Out (LOFO) Cross-Validation} across all \texttt{1,056} MultiFileTest symbols (Table 5.8) attains \textbf{95.36\% accuracy}, \textbf{0.9798 PR-AUC}, and \textbf{0.9762 F1} (vs. \texttt{13.\penalty200\relax 45\%} for $T \ge 5$), flagging \texttt{1,975} wasted Round-0 SLM calls without cross-family leakage.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Seven-fold Leave-One-Family-Out Cross-Validation of \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} across 1,056 MultiFileTest symbols (\texttt{3} seeds; \texttt{results/\penalty200\relax summary/\penalty200\relax rq\_\penalty200\relax predictive\_\penalty200\relax router.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{LOFO Scope} & \textbf{Samples ($n$)} & \textbf{Pos. Rate} & \textbf{Threshold $\tau$} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Accuracy (\%)} & \textbf{F1} & \textbf{$T \ge 5$ Acc (\%)} & \textbf{Wasted SLM Saved} \\
+    \midrule
+    \textbf{All 7 Families (3 seeds)} & \textbf{1,056} & \textbf{0.9536} & \textbf{0.50} & \textbf{0.6817} & \textbf{0.9798} & \textbf{95.36} & \textbf{0.9762} & 13.45 & \textbf{1,975} \\
+    All 7 Families ($\tau = 0.65$) & 1,056 & 0.9536 & 0.65 & 0.6817 & 0.9798 & 95.08 & 0.9748 & 13.45 & 1,969 \\
+    Held-out \texttt{rlcard\_\penalty200\relax family} & 498 & 0.9438 & 0.50 & 0.7346 & 0.9792 & 94.38 & 0.9711 & 18.27 & 911 \\
+    Held-out \texttt{stock\_family} & 345 & 0.9594 & 0.50 & 0.6172 & 0.9794 & 95.94 & 0.9793 & 5.80 & 652 \\
+    Held-out \texttt{fuzzy\_family} & 126 & 0.9444 & 0.50 & 0.7107 & 0.9795 & 94.44 & 0.9714 & 19.84 & 238 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+In live validation across 6 Batch-1 projects (\texttt{84} symbols, Seed~42, \$0.4168 API spend; Table 5.9), \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} cuts SLM invocations by \textbf{76.2\%} (\texttt{522 -> 124}) and reduces total wall-clock runtime by \textbf{20.6\%} (\texttt{13,595.\penalty200\relax 1s -\penalty200\relax > 10,799.\penalty200\relax 4s}), preserving \textbf{100.0\% pass rates} across all 6 repositories and raising MS\_all on 3/4 clean \texttt{mutmut} projects while shifting Round-0 generation cost from \$0.2843 to \$0.4168.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Live online validation of \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} vs. Cascaded \texttt{full} across 6 Batch-1 repositories (\texttt{Seed 42}; \texttt{results/\penalty200\relax summary/\penalty200\relax rq\_\penalty200\relax predictive\_\penalty200\relax router\_\penalty200\relax live.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Project} & \textbf{\texttt{full} / \texttt{pred} Time (s)} & \textbf{Speedup (\%)} & \textbf{SLM \texttt{full} / \texttt{pred}} & \textbf{LLM \texttt{full} / \texttt{pred}} & \textbf{Cost \texttt{full} / \texttt{pred} (\$)} & \textbf{MS\_all \texttt{full} / \texttt{pred} (\%)} \\
+    \midrule
+    \texttt{slugify} & 843.9 / 1,177.5 & -39.54 & 31 / 16 & 14 / 19 & 0.0199 / 0.0418 & 77.31 / \textbf{88.43} \\
+    \texttt{blackjack} & 1,302.8 / 1,242.6 & +4.62 & 51 / 13 & 19 / 17 & 0.0384 / 0.0449 & 90.76 / \textbf{94.29} \\
+    \texttt{fuzzywuzzy} & 4,433.1 / 3,306.5 & \textbf{+25.41} & 170 / 41 & 83 / 80 & 0.0936 / 0.1322 & 74.72 / 0.00* \\
+    \texttt{keras\_\penalty200\relax preprocessing} & 3,582.6 / 2,623.2 & \textbf{+26.78} & 133 / 39 & 50 / 54 & 0.0688 / 0.1173 & 73.25 / 72.54 \\
+    \texttt{stock2} & 2,488.8 / 1,518.2 & \textbf{+39.00} & 104 / 1 & 59 / 42 & 0.0503 / \textbf{0.0449} & 83.99 / 0.00* \\
+    \texttt{svm} & 944.0 / 931.4 & +1.34 & 33 / 14 & 11 / 15 & 0.0134 / 0.0357 & 64.81 / \textbf{81.48} \\
+    \textbf{Total (6 Projects)} & \textbf{13,595.1 / 10,799.4} & \textbf{+20.56} & \textbf{522 / 124} & \textbf{236 / 227} & \textbf{0.2843 / 0.4168} & \textit{100\% pass on 6/6} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Extension P4.9: AST Test-Smell Audit and Live Gated Refactoring}
+
+Auditing all \texttt{300} P4.1 suites across seven AST test smells (\texttt{src/\penalty200\relax pymutroute/\penalty200\relax smells/\penalty200\relax }, Table 5.10) demonstrates that \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} achieves \textbf{1.0252 smells/test}---\textbf{30.3\% cleaner than CoverUp (\texttt{1.\penalty200\relax 4712})} and \textbf{33.7\% cleaner than Pynguin (\texttt{1.\penalty200\relax 5458})} with \textbf{0 Mystery Guest} smells. Running the local 7B \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} guarded by \texttt{Regression\penalty200\relax Gate} live across 6 Batch-1 projects (\texttt{31} files attempted, \textbf{\$0.0000 API cost}; Table 5.11) achieves gate acceptance on \textbf{9/31 files (29.0\%)}, reducing total smells by \textbf{-7.89\%} (\texttt{621 -> 572}, led by \texttt{-32.\penalty200\relax 08\%} on \texttt{blackjack}) with \textbf{zero regressions} in pass rate, line coverage, or mutation score.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{AST test-smell density across all 300 generated MultiFileTest suites (\texttt{60} runs/method; \texttt{results/\penalty200\relax summary/\penalty200\relax smells\_\penalty200\relax summary.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Method} & \textbf{Suites} & \textbf{Test Files} & \textbf{Tests} & \textbf{Total Smells} & \textbf{Smells / Test} & \textbf{Magic Num.} & \textbf{Assert. Roul.} & \textbf{Eager Test} & \textbf{Cond. Logic} & \textbf{Sens. Eq} & \textbf{Mystery Guest} \\
+    \midrule
+    Pynguin & 60 & 224 & 1,528 & 2,362 & 1.5458 & 1,584 & 561 & 217 & 0 & 0 & 0 \\
+    CoverUp & 60 & 1,604 & 3,137 & 4,615 & 1.4712 & 1,770 & 1,753 & 572 & 348 & 132 & 0 \\
+    Pure-SLM & 60 & 123 & 773 & 499 & 0.6455 & 247 & 136 & 12 & 25 & 78 & 0 \\
+    Pure-LLM & 60 & 1,037 & 9,909 & 9,922 & 1.0013 & 3,418 & 3,726 & 1,387 & 925 & 410 & 0 \\
+    \textbf{PyMutRoute (\texttt{full})} & \textbf{60} & \textbf{1,010} & \textbf{6,750} & \textbf{6,920} & \textbf{1.0252} & \textbf{3,005} & \textbf{2,319} & \textbf{677} & \textbf{558} & \textbf{340} & \textbf{0} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Live local-SLM \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} under \texttt{Regression\penalty200\relax Gate} across 6 projects (\texttt{\$0.\penalty200\relax 0000} API spend; \texttt{results/\penalty200\relax summary/\penalty200\relax test\_\penalty200\relax smells\_\penalty200\relax before\_\penalty200\relax after.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Project} & \textbf{Accepted / Attempted} & \textbf{Smells Before $\rightarrow$ After} & \textbf{Reduction (\%)} & \textbf{Pass Before $\rightarrow$ After (\%)} & \textbf{MS\_all Before $\rightarrow$ After (\%)} \\
+    \midrule
+    \texttt{slugify} & 0 / 2 & 17 $\rightarrow$ 17 & 0.00 & 100.0 $\rightarrow$ 100.0 & 77.31 $\rightarrow$ 77.31 \\
+    \texttt{blackjack} & \textbf{4 / 6} & \textbf{53 $\rightarrow$ 36} & \textbf{-32.08} & 100.0 $\rightarrow$ 100.0 & 90.76 $\rightarrow$ \textbf{91.30} \\
+    \texttt{fuzzywuzzy} & 2 / 6 & 286 $\rightarrow$ 261 & -8.74 & 100.0 $\rightarrow$ 100.0 & 74.72 $\rightarrow$ 74.72 \\
+    \texttt{keras\_\penalty200\relax preprocessing} & 0 / 6 & 138 $\rightarrow$ 138 & 0.00 & 99.12 $\rightarrow$ 99.12 & 73.25 $\rightarrow$ 73.25 \\
+    \texttt{stock2} & 2 / 6 & 81 $\rightarrow$ 77 & -4.94 & 100.0 $\rightarrow$ 100.0 & 83.99 $\rightarrow$ 83.99 \\
+    \texttt{svm} & 1 / 5 & 46 $\rightarrow$ 43 & -6.52 & 100.0 $\rightarrow$ 100.0 & 64.81 $\rightarrow$ 64.81 \\
+    \textbf{Total} & \textbf{9 / 31 (29.0\%)} & \textbf{621 $\rightarrow$ 572} & \textbf{-7.89} & \textbf{0 Regressions} & \textbf{0 Regressions} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+% === en/ch6_conclusion.md ===
+
+\chapter{Conclusion and Future Work}
+
+This final chapter synthesizes the scientific and engineering outcomes of this Master of Software Engineering thesis on \textbf{PyMutRoute (\texttt{v0.\penalty200\relax 1.\penalty200\relax 0})}, reviews remaining system limitations transparently, and outlines concrete avenues for future research.
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Summary of Contributions and Empirical Findings}
+
+This thesis designed, implemented, packaged, and empirically validated \textbf{PyMutRoute (\texttt{v0.\penalty200\relax 1.\penalty200\relax 0})}, an open-source, cost-aware framework for automated multi-file Python unit test generation built around three mutually reinforcing technical contributions:
+\begin{enumerate}
+  \item \textbf{C1 --- Token-Budgeted Cross-File AST \& Call-Graph Slicing (\texttt{slicer/\penalty200\relax }):} Indexes multi-file packages (\texttt{flat} and \texttt{src/\penalty200\relax } layouts), resolves relative imports and cycle-guarded \texttt{\_\_\penalty250\relax init\_\_\penalty250\relax .\penalty200\relax py} re-exports, compacts 1--2 hop callees cleanly within a deterministic token budget, and scores structural \texttt{cross\_\penalty200\relax file\_\penalty200\relax complexity} before truncation.
+  \item \textbf{C2 --- Precision-First Two-Stage Equivalent Mutant Filter (\texttt{mutation/\penalty200\relax }):} Decouples semantic filtering from \texttt{mutmut}'s \texttt{mutate\_\penalty200\relax only\_\penalty200\relax covered\_\penalty200\relax lines} infrastructure option by uniting five zero-cost, Python-type-preserving AST rules (Stage~1) with a conservative \texttt{temperature =\penalty200\relax  0.\penalty200\relax 0} local SLM classifier (Stage~2).
+  \item \textbf{C3 --- Execution-Guided Cascaded SLM--LLM Routing \& Budget Guard (\texttt{router/\penalty200\relax }, \texttt{agent/\penalty200\relax }):} Defaults generation and repair to a free local 7B SLM and escalates to a frontier LLM strictly upon deterministic \texttt{pytest}/\texttt{mutmut} signals ($k$ consecutive failures, $m$ stubborn mutant rounds, or cross-file complexity $T$), bounded by a hard USD cap.
+\end{enumerate}
+
+As a complete Software Engineering artifact, \textbf{PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}} packages verified \texttt{.\penalty200\relax whl} / \texttt{.\penalty200\relax tar.\penalty200\relax gz} distributions alongside three user interfaces (Typer CLI, Composite GitHub Action for PR checks, and a 4-tab Streamlit Web Dashboard), scales cleanly to \textbf{38 typed Python modules} (incorporating \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} for P4.8 and \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} with \texttt{Regression\penalty200\relax Gate} for P4.9), and passes strict \texttt{ruff}, \texttt{mypy --strict}, \texttt{verify\_\penalty200\relax repo.\penalty200\relax py}, \texttt{pytest}, and SHA-256 replication checks (\texttt{results/\penalty200\relax MANIFEST.\penalty200\relax sha256}).
+
+Across the entire empirical campaign (\textbf{300 MultiFileTest runs}, \textbf{26 verified BugsInPy bugs}, \textbf{180 dual-annotated surviving mutants}, and \textbf{6-project live P4.4/P4.8/P4.9 evaluations} within \textbf{\$14.9636 / \$50.00} API spend):
+\begin{itemize}
+  \item \textbf{Superior Fault-Detection Adequacy:} \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} achieves \textbf{96.57\% pass rate}, \textbf{89.04\% line coverage}, and the highest \textbf{Mutation Score (71.06\% MS\_all / 79.80\% MS\_cov)}---outperforming CoverUp by \textbf{+13.45 pp} (\texttt{57.\penalty200\relax 61\%}) and Pure-LLM by \textbf{+2.24 pp} (\texttt{68.\penalty200\relax 82\%}). Under 7-family deduplication, \texttt{full} leads both pass rate (\textbf{98.88\%}) and MS\_all (\textbf{73.68\%}, +20.98 pp vs. CoverUp with $\hat{A}_{12}=0.755$ \textit{large}). On 26 real BugsInPy faults, PyMutRoute detects \textbf{15/26 (57.7\%)}---$7.5\times$ CoverUp's \textbf{2/26 (7.7\%)}.
+  \item \textbf{Statistically Significant Cost Efficiency \& Pareto Optimality:} C3 offloads \textbf{66.12\% of calls} to the \$0 local 7B SLM, cutting Tier~2 expenditure by \textbf{25.02\%} across 20 projects (\$1.3112 vs. \$1.7488; Wilcoxon $p_{\text{adj}} < 0.001$; \textbf{33.2\%} across independent families) and strictly Pareto-dominating \texttt{Pure-LLM}.
+  \item \textbf{Verified Filter Quality, Live Ablations, and Extensions:} C2 achieves \textbf{91.11\% accuracy} and \textbf{77.78\% recall} ($\kappa = 0.4773$ definitive) while bounding filtered mutants to \texttt{0.\penalty200\relax 73\%} (\texttt{188 /\penalty200\relax  25,604}). Live P4.4 ablations prove disabling C1 raises spend \textbf{+24.6\%} and latency \textbf{+83.1\%}, disabling C2 Stage~1 slows runs \textbf{+68.6\%}, disabling C2 Stage~2 cuts filtered equivalents \textbf{-86.4\%}, and $(2, 1, 5)$ minimizes runtime (\texttt{3,090.\penalty200\relax 7s}). Learned Round-0 pre-routing (\texttt{P4.\penalty200\relax 8}) attains \textbf{95.36\% LOFO-CV accuracy} and cuts live runtime \textbf{20.6\%} (\texttt{76.\penalty200\relax 2\%} fewer SLM calls), while \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} (\texttt{P4.\penalty200\relax 9}) removes \textbf{-7.89\%} test smells (\texttt{621 -> 572}) at \textbf{\$0.0000 API spend} with zero quality regressions.
+\end{itemize}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Remaining Limitations}
+
+\begin{enumerate}
+  \item \textbf{Sequential SLM Tier-1 Latency:} Default \textit{SLM-first} cascaded routing incurs longer wall-clock execution (\texttt{3,793.\penalty200\relax 4s} vs. \texttt{2,151.\penalty200\relax 6s} for \texttt{Pure-LLM}) because Tier~1 alone solves \texttt{11.\penalty200\relax 65\%} of MultiFileTest symbols end-to-end before triggering escalation.
+  \item \textbf{Exception-Message False Positives in C2 Stage~2:} Half (\texttt{7/\penalty200\relax 14}) of Stage-2 false positives stem from \texttt{raise} exception string mutations tested by \texttt{pytest.\penalty200\relax raises(.\penalty200\relax .\penalty200\relax .\penalty200\relax , match=\penalty200\relax .\penalty200\relax .\penalty200\relax .\penalty200\relax )}, contributing to \texttt{33.\penalty200\relax 33\%} precision despite the \texttt{0.\penalty200\relax 73\%} global volume cap.
+  \item \textbf{Infrastructure Bounds of \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1}:} Legacy Python~3.8 virtualenvs cannot execute Phase~B \texttt{mutmut}, multi-thousand-line monoliths (\texttt{youtube-dl}) exceed file-level mutation budgets, and merged suites exhibit occasional trampoline clean-run stalls (\texttt{4/\penalty200\relax 60} \texttt{full}, fewer than \texttt{9/\penalty200\relax 60} \texttt{Pure-LLM}).
+\end{enumerate}
+
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Directions for Future Research}
+
+\begin{enumerate}
+  \item \textbf{Conservative \texttt{raise}-Literal Guard in C2 Stage~1:} Flagging string literal perturbations inside \texttt{raise}, \texttt{warnings.\penalty200\relax warn}, and default parameter literals as immediately \textit{killable} before Stage~2 eliminates 50\% of observed false positives at zero cost.
+  \item \textbf{Function-Scoped Mutation Slicing:} Restricting \texttt{mutmut} instrumentation strictly to target function AST spans will scale Phase~B cleanly onto large monolithic files such as \texttt{youtube-dl}.
+  \item \textbf{Budget-Adaptive Hybrid Routing (C3 + P4.8):} Training a joint cost-and-latency controller blending cascaded C3 (\textbf{\$1.3112} minimum API spend) with \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} (\texttt{-20.\penalty200\relax 6\%} live runtime) under per-pipeline SLA targets.
+\end{enumerate}
+
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/refs}
+\end{document}

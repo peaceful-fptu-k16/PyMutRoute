@@ -1,0 +1,120 @@
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[sigconf,review,anonymous]{acmart}
+
+% ==============================================================================
+% EASE 2027 — ACM sigconf, Double-Blind, max 10 pp body (incl. Data Avail.) + max 2 pp Refs
+% ==============================================================================
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{flafter}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\setcopyright{none}
+\acmConference[EASE '27]{International Conference on Evaluation and Assessment in Software Engineering}{2027}{TBA}
+\acmYear{2027}
+
+\newcommand{\tool}{\textsc{PyMutRoute}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\newcommand{\pmrplotwidth}{0.95\columnwidth}
+\providecommand{\checkmark}{\ensuremath{\surd}}
+\emergencystretch=2.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\renewcommand{\arraystretch}{1.10}
+\makeatletter
+\newsavebox{\pmr@rqbox}
+\newenvironment{rqbox}{%
+  \par\smallskip\noindent
+  \begin{lrbox}{\pmr@rqbox}%
+    \begin{minipage}[c]{\dimexpr\columnwidth-18pt\relax}\footnotesize\setlength{\parskip}{2pt}%
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \colorbox{boxbg}{%
+    \textcolor{navyaccent}{\rule[\dimexpr-\dp\pmr@rqbox-5pt\relax]{2.5pt}{\dimexpr\ht\pmr@rqbox+\dp\pmr@rqbox+10pt\relax}}%
+    \hspace{5pt}\usebox{\pmr@rqbox}\hspace{6pt}%
+  }%
+  \endgroup
+  \par\smallskip
+}
+\makeatother
+
+\lstdefinestyle{pycode}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal!70!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+\title{Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing, Equivalent Mutant Filtering, and Cascaded SLM--LLM Routing}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \country{Anonymous Country}
+}
+\email{anonymous@example.org}
+
+\begin{abstract}
+Automated unit test generation with Large Language Models (LLMs) improves structural code coverage, yet applying it to real-world multi-file Python repositories faces three barriers: cross-file import failures vs.\ token inflation, unkillable equivalent mutants inside mutation loops, and high API cost when frontier LLMs handle every turn. We present \tool{}, an open-source framework uniting (C1)~token-budgeted cross-file AST/call-graph slicing scoring \texttt{cross\_file\_complexity}, (C2)~a precision-first two-stage Python equivalent mutant filter (five \$0 static AST rules + conservative 7B SLM) explicitly decoupled from coverage-masked mutation, and (C3)~a training-free execution-guided cascaded SLM$\rightarrow$LLM router bounded by a hard USD guard. Across 300 MultiFileTest runs ($20$ repositories controlled by $7$ independent families) and 26 verified BugsInPy bugs, \tool{} achieves top mutation adequacy (\textbf{71.06\%} MS\textsubscript{all}, \textbf{73.68\%} by family; \textbf{+13.45\,pp} over CoverUp) while cutting Tier~2 API cost by \textbf{25.02\%} (\$1.3112 vs.\ \$1.7488, Wilcoxon $p < 0.001$) via \textbf{66.12\%} local 7B SLM offloading, Pareto-dominating Pure-LLM, and detects \textbf{57.7\%} of BugsInPy faults vs.\ \textbf{7.7\%} for CoverUp. Dual-rater auditing (180 mutants), live 6-project ablations, an XGBoost pre-router (-20.6\% runtime), and gated test-smell refactoring (-7.89\% smells at \$0) confirm our design.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10011007.10011074.10011099.10011102.10011103</concept_id>
+       <concept_desc>Software and its engineering~Software testing and debugging</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~Software testing and debugging}
+
+\keywords{Unit test generation, Python, mutation testing, equivalent mutant filter, model routing, empirical evaluation}
+
+\maketitle
+
+\input{../compact_sections/introduction}
+\input{../compact_sections/approach}
+\input{../compact_sections/setup}
+\input{../compact_sections/results}
+\input{../compact_sections/threats}
+\input{../compact_sections/related_work}
+\input{../compact_sections/conclusion}
+
+\section*{Data Availability}
+Anonymized source code (\texttt{pymutroute v0.1.0}), benchmark lockfiles, append-only \texttt{llm\_calls.jsonl} traces, dual-rater mutant annotations, and cryptographic verification (\texttt{REPRODUCE.md}, \code{results/MANIFEST.sha256}) are available at \code{[ANONYMOUS_ARTIFACT_URL]}.
+
+\FloatBarrier
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

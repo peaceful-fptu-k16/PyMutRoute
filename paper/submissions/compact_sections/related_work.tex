@@ -1,0 +1,40 @@
+\section{Related Work}
+\label{sec:related_work}
+
+\subsection{LLM-Based and Search-Based Unit Test Generation}
+\label{sec:rw_testgen}
+
+SBST tools such as Pynguin~\cite{lukasczyk2022pynguin} (DynaMOSA/MIO) stall on complex preconditions, prompting CodaMosa~\cite{lemieux2023codamosa} to invoke LLMs at coverage plateaus across 27 Python projects. Execution-feedback LLM frameworks include TestPilot~\cite{schafer2024testpilot} (npm/JavaScript, exposing open-model gaps on StarCoder), ChatUniTest~\cite{chen2024chatunitest}, HITS~\cite{wang2024hits} (Java intra-method slicing), Panta~\cite{gu2026panta} (control-flow + coverage), and CasModaTest~\cite{ni2024casmodatest} (task-level prefix-to-oracle decomposition). For Python, SymPrompt~\cite{ryan2024symprompt} extracts Tree-sitter path constraints, and CoverUp~\cite{pizzorno2025coverup} iterates \texttt{pytest-cov} gaps at the package level. However, MultiFileTest~\cite{wang2026multifiletest} and SWT-Bench~\cite{mundler2024swtbench} highlight persistent cross-file cascade failures, and TESTEVAL~\cite{wang2025testeval} exposes branch-targeting limits---while none of these coverage-oriented tools exploit mutation guidance or multi-tier routing.
+
+\subsection{Mutation Guidance and Equivalent Mutant Detection}
+\label{sec:rw_mutation}
+
+Empirical studies~\cite{alahmad2026classevalpython,zhao2026correlation} confirm that structural coverage saturates rapidly and must be paired with mutation scores and real-bug detection. MuTAP~\cite{dakhel2024mutap} and Straubinger et al.~\cite{straubinger2025mutation} incorporate Python mutation feedback without cross-file slicing or lightweight filtering at high cost; on Java, MutGen~\cite{wang2026mutgen} and AdverTest~\cite{chang2026advertest} boost detection via PITest loops or dual LLM agents. At Meta, ACH~\cite{foster2025ach} pairs targeted LLM mutation with an LLM equivalent detector on proprietary Android Kotlin classes. Standalone EMD progresses from C/C++ TCE~\cite{papadakis2015tce} to Java/C LLM classifiers~\cite{tian2024emd,shu2026multilingualemd} and mutation studies~\cite{wang2024llmmutationstudy}, yet lacks an open, Python-specific two-stage filter integrated into cost-aware generation.
+
+\subsection{Cost-Aware Routing and Positioning}
+\label{sec:rw_routing}
+
+General cascades---FrugalGPT~\cite{chen2023frugalgpt}, AutoMix~\cite{aggarwal2024automix} (POMDP self-verification), and RouteLLM~\cite{ong2024routellm}---cut inference spend significantly. In SE, routing has targeted repository issue repair (SWE-Router~\cite{son2026swerouter} via trajectory value models; Triage~\cite{madeyski2026triage} via static code health) rather than unit test synthesis. Modern code SLMs (\code{Qwen2.5-Coder}~\cite{hui2024qwen25coder}, \code{DeepSeek-Coder}~\cite{guo2024deepseekcoder}, \code{StarCoder2}~\cite{lozhkov2024starcoder2}) and domain-adapted small models~\cite{shin2024domainadaptation} motivate local execution without per-project fine-tuning. As Table~\ref{tab:sota} contrasts, \tool{} is the first open multi-file Python system uniting AST call-graph slicing (C1), two-stage equivalent filtering decoupled from coverage masking (C2), and training-free execution-guided SLM$\rightarrow$LLM routing (C3).
+
+\begin{table}[!htb]
+\centering
+\caption{Comparison Against Closest Unit Test Generation, Mutation, and Routing Systems.}
+\label{tab:sota}
+\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{System} & \textbf{M.-F.\ Py} & \textbf{Mut.\ Guid.} & \textbf{Eq.\ Filt.} & \textbf{Routing} \\
+\midrule
+Pynguin~\cite{lukasczyk2022pynguin}    & Partial & --- & --- & --- \\
+CoverUp~\cite{pizzorno2025coverup}     & \checkmark & --- & --- & --- \\
+MuTAP~\cite{dakhel2024mutap}           & --- & \checkmark & --- & --- \\
+MutGen~\cite{wang2026mutgen}           & (Java) & \checkmark & --- & --- \\
+Meta ACH~\cite{foster2025ach}          & (Kotlin) & \checkmark & LLM & --- \\
+SWE-Router~\cite{son2026swerouter}     & (Repair) & --- & --- & Learned \\
+\textbf{\tool{}}                       & \textbf{\checkmark(C1)} & \textbf{\checkmark(Ph.B)} & \textbf{\checkmark(C2)} & \textbf{\checkmark(C3)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+

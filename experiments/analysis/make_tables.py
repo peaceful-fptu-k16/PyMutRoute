@@ -46,6 +46,42 @@ _TABLE_METADATA: dict[str, tuple[str, str]] = {
         "C2 Equivalent Mutant Filter Precision, Recall, F1, and Inter-Rater Agreement",
         "tab:c2-filter-prf",
     ),
+    "rq1_summary": (
+        "RQ1 Summary (All 20 Projects and Independent Project Families)",
+        "tab:rq1-summary",
+    ),
+    "rq1_rq2_stats": (
+        "Wilcoxon Signed-Rank Tests and Vargha-Delaney A12 Effect Sizes",
+        "tab:rq1-rq2-stats",
+    ),
+    "pareto_frontier": (
+        "Cost-Effectiveness Pareto Frontier (Tier 2 API USD vs. Mutation Score)",
+        "tab:pareto-frontier",
+    ),
+    "rq1_bugs_summary": (
+        "BugsInPy Per-Project Real-Bug Detection Summary (26 Verified Bugs)",
+        "tab:rq1-bugs-summary",
+    ),
+    "rq_predictive_router": (
+        "P4.8 Predictive Router (XGBoost) Leave-One-Family-Out Cross-Validation",
+        "tab:rq-predictive-router",
+    ),
+    "smells_summary": (
+        "P4.9 AST Test-Smell Audit Summary Across 300 Generated Test Suites",
+        "tab:smells-summary",
+    ),
+    "rq3_sensitivity": (
+        "RQ3: Axial Hyperparameter Sensitivity Around Default (k=2, m=1, T=5)",
+        "tab:rq3-sensitivity",
+    ),
+    "rq_predictive_router_live": (
+        "P4.8 Live Online Validation of PredictiveRouterPolicy vs. Cascaded Full",
+        "tab:rq-predictive-router-live",
+    ),
+    "test_smells_before_after": (
+        "P4.9 Live Local-SLM Test-Smell Refactoring Under RegressionGate",
+        "tab:test-smells-before-after",
+    ),
 }
 
 

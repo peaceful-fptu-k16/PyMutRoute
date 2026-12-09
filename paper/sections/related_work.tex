@@ -33,5 +33,25 @@ In software engineering, routing has so far focused on repository-level issue re
 
 \textsc{PyMutRoute} bridges these three research threads through a tightly coupled architecture tailored to multi-file Python projects. Rather than combining orthogonal heuristics, its three contributions mutually depend on one another: (C1) token-budgeted cross-file AST and call-graph slicing supplies both the compact, import-resolved context that a local 7B SLM (\texttt{Qwen2.5-Coder-7B}) requires to succeed at Tier~1 and classify mutants accurately, and the structural cross-file dependency complexity score feeding threshold $T$; (C2) a Python-specific two-stage equivalent mutant filter---distinct from \texttt{mutmut}'s infrastructure-level coverage masking---combines AST rules (analogous in spirit to TCE) with a conservative SLM classifier; and (C3) a training-free, execution-guided cascaded router escalates from SLM to frontier LLM only upon deterministic \texttt{pytest}/\texttt{mutmut} signals (repeated failures $k$, stubborn surviving mutants $m$, or cross-file complexity $T$). Crucially, without C2, unkillable equivalent mutants would persistently exceed $m$ rounds and trigger false escalations in C3, collapsing the cost savings of cascaded routing.
 
-% TODO(P5.1): Add compact SOTA comparison table (\ref{tab:sota}) generated from docs/proposal.md §2.
+\begin{table*}[t]
+\centering
+\caption{Qualitative Comparison Against Closest Unit Test Generation, Mutation, and Routing Systems.}
+\label{tab:sota}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{System} & \textbf{Multi-File Python} & \textbf{Mutation Guided} & \textbf{Equivalent Filter} & \textbf{SLM--LLM Routing} \\
+\midrule
+Pynguin~\cite{lukasczyk2022pynguin}        & Partial & --- & --- & --- \\
+CoverUp~\cite{pizzorno2025coverup}         & \checkmark & --- & --- & --- \\
+MuTAP~\cite{dakhel2024mutap}               & --- & \checkmark & --- & --- \\
+MutGen~\cite{wang2026mutgen}               & (Java) & \checkmark & --- & --- \\
+Meta ACH~\cite{foster2025ach}              & (Kotlin) & \checkmark & LLM & --- \\
+SWE-Router~\cite{son2026swerouter}         & (Issue fix) & --- & --- & Learned \\
+\textbf{\tool{}}                           & \textbf{\checkmark (C1)} & \textbf{\checkmark (Phase B)} & \textbf{\checkmark (C2: AST+SLM)} & \textbf{\checkmark (C3)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 Compared to the closest prior systems: unlike \textbf{CoverUp}~\cite{pizzorno2025coverup}, \textsc{PyMutRoute} optimizes mutation score alongside coverage, filters equivalent mutants, and avoids frontier-only API costs; unlike \textbf{Meta ACH}~\cite{foster2025ach}, it is an open, multi-file Python architecture using a lightweight two-stage AST+SLM filter and cascaded routing rather than a proprietary Android Kotlin pipeline; unlike \textbf{MutGen}~\cite{wang2026mutgen}, it operates across multi-file Python repositories rather than single-class Java methods and explicitly addresses equivalent mutants and LLM cost; and unlike \textbf{SWE-Router}~\cite{son2026swerouter}, it targets unit test generation and mutation killing without trajectory-model training by exploiting deterministic test execution signals.

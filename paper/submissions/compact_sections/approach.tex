@@ -1,0 +1,133 @@
+\section{Approach}
+\label{sec:approach}
+
+\tool{} organizes test synthesis as a modular, interface-first pipeline (Figure~\ref{fig:arch}) combining C1 slicing (Section~\ref{sec:c1}), a two-phase generation/repair (Phase~A) and mutation-killing loop with C2 filtering (Section~\ref{sec:c2}), and C3 cascaded routing (Section~\ref{sec:c3}), summarized in Algorithm~\ref{alg:pymutroute}.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4.5mm and 5.5mm,
+  font=\sffamily\scriptsize,
+  box/.style={draw=navyaccent!75, rounded corners=3pt, fill=boxbg, align=center, minimum height=9mm, inner sep=3.5pt},
+  core/.style={draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg, align=center, minimum height=9.5mm, inner sep=3.5pt},
+  tier1/.style={draw=teal!70!black, thick, rounded corners=3pt, fill=teal!8, align=center, minimum height=8.5mm, inner sep=3.5pt},
+  tier2/.style={draw=orange!75!black, thick, rounded corners=3pt, fill=orange!10, align=center, minimum height=8.5mm, inner sep=3.5pt},
+  arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
+]
+  \node[box, minimum width=23mm] (repo) {\textbf{Multi-File Repo}\\Python AST +\\Call Graph};
+  \node[core, right=of repo, minimum width=32mm] (c1) {\textbf{C1: Context Slicer}\\Relative/re-export AST\\Budget $B_{\text{ctx}}$, score $\sigma$};
+  \node[box, right=of c1, minimum width=29mm] (phaseA) {\textbf{Phase A: Coverage}\\Generate \& repair\\(\texttt{pytest} + \texttt{coverage.py})};
+  \node[core, right=of phaseA, minimum width=34mm] (c2) {\textbf{Phase B + C2 Filter}\\\texttt{mutmut} (covered lines)\\Stage 1 (AST) $\rightarrow$ Stage 2 (SLM)};
+  \node[box, right=of c2, minimum width=24mm] (out) {\textbf{Verified Suite}\\Passing tests +\\Audit JSONL};
+
+  \node[core, below=11mm of phaseA, xshift=13mm, minimum width=52mm] (c3) {\textbf{C3: Cascaded Router \& Budget Guard}\\Triggers: $f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Cap $c < C_{\max}$};
+  \node[tier1, left=8mm of c3, minimum width=35mm] (slm) {\textbf{Tier 1: Local 7B SLM}\\\texttt{Qwen2.5-Coder-7B}\\(\$0.00 API, \texttt{temp=0.2/0.0})};
+  \node[tier2, right=8mm of c3, minimum width=35mm] (llm) {\textbf{Tier 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Escalated turns only};
+
+  \draw[arr] (repo) -- (c1);
+  \draw[arr] (c1) -- (phaseA);
+  \draw[arr] (phaseA) -- (c2);
+  \draw[arr] (c2) -- (out);
+  \draw[arr] (c1.south) -- ++(0,-3.8mm) -| node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$} ([xshift=-20mm]c3.north);
+  \draw[arr, <->] (phaseA.south) -- (phaseA.south |- c3.north);
+  \draw[arr, <->] (c2.south) -- ++(0,-3.8mm) -| ([xshift=18mm]c3.north);
+  \draw[arr, <->] (c3.west) -- (slm.east);
+  \draw[arr, <->] (c3.east) -- (llm.west);
+\end{tikzpicture}%
+}
+\caption{End-to-end synergistic architecture combining C1 call-graph slicing, Phase~A coverage repair, Phase~B \texttt{mutmut} refinement with C2 two-stage equivalent mutant filtering, and C3 cascaded SLM$\rightarrow$LLM routing.}
+\label{fig:arch}
+\end{figure*}
+
+\begin{algorithm}[t]
+\caption{\tool{} Per-Symbol Execution-Guided Agent Loop}
+\label{alg:pymutroute}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Symbol $s$, repo $R$, budget $B_{\text{ctx}}$, max rounds $R_{\max}$, target $\tau_{\text{cov}}$, thresholds $(k,m,T)$, cap $C_{\max}$, spend $c$
+\Ensure Best passing suite $t^\star$ and updated spend $c$
+\State $\mathcal{X} \gets \Call{SliceContext}{R, s, B_{\text{ctx}}}$; $\sigma \gets \mathcal{X}.\text{cross\_file\_complexity}$ \Comment{\textbf{C1} pre-truncation}
+\State $t^\star \gets \varnothing$, $f_{\text{fail}} \gets 0$, $\text{best\_rank} \gets (-1, -1, -1)$
+\Statex \textbf{Phase A: Coverage-Guided Generation \& Repair}
+\For{$r \gets 0$ \textbf{to} $R_{\max} - 1$}
+    \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
+    \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, 0, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
+    \State $t \gets \Call{GenOrRepair}{d.\text{tier}, \mathcal{X}, t^\star, \text{last\_err}}$; update $c$
+    \If{$\neg \Call{ValidSyntax}{t}$} $f_{\text{fail}} \gets f_{\text{fail}} + 1$; \textbf{continue} \EndIf
+    \State $\text{res} \gets \Call{RunSandbox}{R, t}$ \Comment{\texttt{pytest} + branch \texttt{coverage.py}}
+    \If{$\text{res.passed}$}
+        \State $f_{\text{fail}} \gets 0$
+        \If{$\Call{CovRank}{s, \text{res.cov}} > \text{best\_rank}$} $t^\star \gets t$, $\text{best\_rank} \gets \Call{CovRank}{s, \text{res.cov}}$ \EndIf
+        \If{$\Call{SymbolLineCov}{s, \text{res.cov}} \ge \tau_{\text{cov}}$} \textbf{break} \EndIf
+    \Else\ $f_{\text{fail}} \gets f_{\text{fail}} + 1$
+    \EndIf
+\EndFor
+\Statex \textbf{Phase B: Mutation Testing, C2 Filtering \& Mutant Killing}
+\If{$t^\star \neq \varnothing$}
+    \State $M_{\text{surv}} \gets \Call{RunMutmut}{R, t^\star, \text{covered\_only}=\text{True}} \cap \text{span}(s)$; $M_{\text{act}} \gets \varnothing$
+    \ForAll{$\mu \in M_{\text{surv}}$} \Comment{\textbf{C2}: Two-Stage Filter}
+        \State $v \gets \Call{AstFilter}{\mu, \mathcal{X}}$ \Comment{Stage 1: 5 AST rules (\$0)}
+        \If{$\neg v.\text{is\_eq}$} $v \gets \Call{SlmFilter}{\mu, \mathcal{X}, \theta_{\text{conf}}}$ \Comment{Stage 2: SLM ($T=0$)} \EndIf
+        \If{$\neg v.\text{is\_eq}$} $M_{\text{act}} \gets M_{\text{act}} \cup \{\mu\}$ \EndIf
+    \EndFor
+    \ForAll{$\mu \in M_{\text{act}}$}
+        \State $r_{\text{mut}} \gets 0$
+        \For{$a \gets 0$ \textbf{to} $\max(2, m + 1) - 1$}
+            \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
+            \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, r_{\text{mut}}, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
+            \State $t' \gets \Call{KillMutant}{d.\text{tier}, \mathcal{X}, t^\star, \mu}$; update $c$; $\text{res}' \gets \Call{RunSandbox}{R, t'}$
+            \If{$\text{res}'.\text{passed} \land \Call{Killed}{\mu, t'} \land \Call{NoCovReg}{t', t^\star}$} $t^\star \gets t'$; \textbf{break}
+            \Else\ $r_{\text{mut}} \gets r_{\text{mut}} + 1$
+            \EndIf
+        \EndFor
+    \EndFor
+\EndIf
+\State \Return $t^\star, c$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{C1: Cross-File AST \& Call-Graph Context Slicing}
+\label{sec:c1}
+
+Built purely over Python's \texttt{ast} module (\texttt{RepoSymbolIndex} and \texttt{CallGraphSlicer}), C1 indexes both flat and \texttt{src/} layouts while skipping virtualenvs and build caches. Relative \texttt{ast.ImportFrom} nodes ($\ell > 0$) ascend $\ell - 1$ package levels; \texttt{resolve\_symbol(mod, attr)} executes a visited-set cycle-guarded three-step chain across (1)~direct definitions, (2)~explicit import bindings (resolving multi-hop \texttt{\_\_init\_\_.py} re-exports), and (3)~wildcard \texttt{import *} bindings. Call sites (bare calls, \texttt{self.m()}, \texttt{Cls.m()}, aliases, annotated locals), decorators, and base classes are expanded via BFS up to \texttt{max\_hops} (default $2$).
+
+Using $\widehat{\text{tok}}(x) = \max(1, \lfloor |x| / 4 \rfloor)$, C1 packs $B_{\text{ctx}}$ (default $4{,}096$ tokens) by priority: (1)~target symbol source; (2)~referenced imports and \texttt{from \_\_future\_\_}; and (3)~BFS-ordered callees (hop~1 before hop~2), keeping callees $\le 12$ lines verbatim and compacting longer ones to signature, annotations, docstring, and ellipsis (\texttt{...}). Crucially, \emph{before} truncation, C1 computes the coupling score feeding C3:
+\begin{equation}
+\label{eq:cross_file_complexity}
+\text{cross\_file\_complexity}(s) = \left|\mathcal{C}_{\text{cross}}(s)\right| + \left|\mathcal{E}_{\text{ext}}(s)\right|
+\end{equation}
+where $\mathcal{C}_{\text{cross}}(s)$ counts unique cross-file callees within \texttt{max\_hops}, and $\mathcal{E}_{\text{ext}}(s)$ counts third-party and side-effecting stdlib imports (\texttt{os}, \texttt{subprocess}, \texttt{socket}, \texttt{http}, \texttt{sqlite3}, \texttt{datetime}, \texttt{random}, excluding \texttt{typing}, \texttt{math}, \texttt{\_\_future\_\_}).
+
+\subsection{C2: Two-Stage Equivalent Mutant Filter}
+\label{sec:c2}
+
+We explicitly separate infrastructure search-space masking (\code{mutmut}'s \code{mutate_only_covered_lines} \texttt{= true}) from semantic filtering. C2 filters surviving mutants on covered lines via a \emph{precision-first} pipeline:
+
+\paragraph{Stage 1: Five Type-Preserving AST Rules (\$0 Cost)}
+Because interpreted Python lacks C/C++ TCE~\cite{papadakis2015tce} optimizations, \code{AstEquivalenceFilter} compares normalized ASTs under five rules (\code{confidence} \texttt{= 1.0}):
+(1)~\code{docstring_or_comment_only} (strips leading docstrings; disabled if \code{__doc__} is referenced);
+(2)~\code{type_annotation_only} (strips annotations; disabled if \code{get_type_hints}/\code{__annotations__} appears);
+(3)~\code{dead_code_branch} (prunes bodies of \texttt{if False:}, \code{TYPE_CHECKING}, \texttt{else} of \texttt{if True:}, and post-\texttt{return}/\texttt{raise} dead code while never pruning guards or \texttt{return} statements);
+(4)~\code{logging_or_debug_string} (normalizes static string fragments in \code{logger.debug}/\code{logging.debug}, keeping \code{{expr}} interpolations intact and excluding \texttt{info}/\texttt{warning}/\texttt{error});
+(5)~\code{algebraic_identity} (matches \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} strictly for integer \texttt{0}, symmetric pure \texttt{==}/\texttt{!=}, \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}, and \texttt{not (not e)} $\leftrightarrow$ \texttt{e} when provably boolean, while \emph{deliberately excluding} \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} or \texttt{x // 1} because Python~3 \texttt{/} coerces \texttt{int} to \texttt{float} and \texttt{//} truncates floats).
+
+\paragraph{Stage 2: Conservative SLM Semantic Classifier}
+Stage~1 short-circuits on match; remaining survivors query the local 7B SLM (\code{SlmEquivalenceFilter}, \code{temp=0.0}) with mutant diff, operator, and C1 context, requesting strict JSON \texttt{\{"equivalent": bool,\allowbreak\ "confidence": float,\allowbreak\ "reason": str\}}. Stage~2 filters a mutant iff \texttt{equivalent == true} and \texttt{confidence >= $\theta_{\text{conf}}$} ($\theta_{\text{conf}} = 0.7$); parse errors conservatively return \texttt{False}.
+
+\subsection{C3: Cascaded Routing and Budget Guard}
+\label{sec:c3}
+
+Routing is a pure deterministic function $\pi(\text{state}) \allowbreak\rightarrow (\text{tier},\allowbreak\ \text{escalated},\allowbreak\ \text{trigger})$ over immutable $\text{state} = (f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$, defaulting to Tier~1 (\texttt{SLM}) and escalating to Tier~2 (\texttt{LLM}) in strict priority order:
+\begin{equation}
+\label{eq:routing_policy}
+\small
+\text{tier}^{\star}(\text{state}) =
+\begin{cases}
+\text{LLM}\;(\text{\texttt{fail\_exceeded}}), & \text{if } f_{\text{fail}} \ge k \\
+\text{LLM}\;(\text{\texttt{stubborn\_mut}}),  & \text{else if } r_{\text{mut}} \ge m \\
+\text{LLM}\;(\text{\texttt{complexity}}),     & \text{else if } \sigma \ge T \\
+\text{SLM}\;(\text{\texttt{default\_slm}}),   & \text{otherwise}
+\end{cases}
+\end{equation}
+with defaults $(k, m, T) = (2, 1, 5)$. Prioritizing $k > m > T$ reflects diagnostic severity: syntax/runtime failures block all feedback, stubborn mutants provide dynamic execution evidence, and $\sigma \ge T$ triggers proactive single-turn escalation on tightly coupled functions. A two-layer \emph{Budget Guard} downgrades proposed LLM calls when $c \ge C_{\max}$ (\texttt{budget\_cap\_downgrade}, preserving \texttt{default\_slm} telemetry) and halts cleanly at cap. \texttt{PytestSandboxRunner} strips secret env vars (\texttt{PMR\_*}, \texttt{*\_API\_KEY}, \texttt{*\_SECRET}, \texttt{*\_TOKEN}, \texttt{*\_PASSWORD}) and kills hung process groups via \texttt{SIGKILL}; Phase~B accepts $t'$ over $t^\star$ only when \texttt{pytest} passes, $\mu$ is killed, surviving mutants drop, and coverage does not regress.

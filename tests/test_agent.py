@@ -760,4 +760,79 @@ class TestGenAgentLoop:
         assert len(observed_fetch_diffs) == 4
         assert all(flag is False for flag in observed_fetch_diffs[1:])
 
+    def test_phase_a_stagnation_early_stop_in_slm_only(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        dup = "```python\ndef test_same_fail():\n    assert 1 == 2\n```"
+        slm = FakeModelClient([dup] * 6, model_id="fake-slm", tier=Tier.SLM)
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION)] * 6
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="slm_only"),
+            budget=BudgetConfig(max_cost_usd=1.0, max_rounds=6),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_fail_rounds=100),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is False
+        assert res.slm_calls == 2
+        assert res.llm_calls == 0
+
+    def test_phase_a_stagnation_does_not_block_c3_escalation(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        dup = "```python\ndef test_same_fail():\n    assert 1 == 2\n```"
+        slm = FakeModelClient([dup, dup], model_id="fake-slm", tier=Tier.SLM)
+        llm = FakeModelClient(
+            ["```python\ndef test_llm_fixed():\n    assert 1 + 2 == 3\n```"],
+            model_id="gpt-4o",
+            tier=Tier.LLM,
+        )
+        runner = _ScriptedRunner(
+            [
+                RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION),
+                RunResult(passed=False, exit_code=1, error_kind=ErrorKind.ASSERTION),
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                ),
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="cascaded", max_fail_rounds=2),
+            budget=BudgetConfig(max_cost_usd=1.0, max_rounds=6),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_fail_rounds=2),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is True
+        assert res.slm_calls == 2
+        assert res.llm_calls == 1
+        assert res.escalations == 1
+
+
 

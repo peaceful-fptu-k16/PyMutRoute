@@ -1,4 +1,4 @@
-.PHONY: help venv install lint format type test check verify check-models sync-skills
+.PHONY: help venv install lint format type test check verify check-models sync-skills tables reproduce
 
 PY ?= .venv/bin/python
 
@@ -39,3 +39,10 @@ check-models:
 verify:
 	$(PY) scripts/verify_repo.py
 	$(MAKE) check
+
+tables:
+	PYTHONPATH=src:. $(PY) experiments/analysis/run_p4_3.py --rq1-csv results/summary/rq1.csv --summary-dir results/summary
+
+reproduce:
+	$(PY) scripts/build_replication_manifest.py --verify
+	$(MAKE) tables

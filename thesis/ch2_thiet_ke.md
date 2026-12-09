@@ -26,7 +26,7 @@ Hệ thống PyMutRoute đáp ứng 10 yêu cầu chức năng cốt lõi, bao p
 
 **Bảng 2.2:** Bảng đặc tả yêu cầu chức năng (FR-01 đến FR-10) và ánh xạ mô-đun mã nguồn.
 
-| Mã FR | Tên yêu cầu | Mô tả chi tiết và ràng buộc nghiệp vụ | Thành phần ánh xạ (`src/pymutroute/`) | Đóng góp / Phạm vi |
+| Mã FR | Tên yêu cầu | Mô tả chi tiết và ràng buộc nghiệp vụ | Mô-đun ánh xạ | Đóng góp / Phạm vi |
 | :--- | :--- | :--- | :--- | :--- |
 | **FR-01** | **Khám phá biểu tượng & Cắt lát ngữ cảnh liên tệp** | Quét toàn bộ dự án Python (hỗ trợ cả cấu trúc phẳng và `src/`), loại trừ thư mục ảo/cache (`.venv`, `__pycache__`, `.git`, `build`, `dist`) để lập chỉ mục các `Symbol` thuộc `source_pkg`. Xây dựng đồ thị lời gọi liên tệp theo `max_hops` (mặc định 2), phân giải `import`, `from ... import`, *relative imports* và chuỗi *re-export* qua `__init__.py` (có chống vòng lặp). Đóng gói `CodeContext` theo ngân sách `max_context_tokens` và tính chỉ số `cross_file_complexity` ($|\mathcal{C}_{\text{cross}}| + |\mathcal{E}_{\text{ext}}|$) trước khi cắt ngân sách. | `slicer/ast_slicer.py` (`RepoSymbolIndex`, `CallGraphSlicer`, `WholeFileSlicer`) | **C1** |
 | **FR-02** | **Vòng lặp sinh, kiểm tra cú pháp và sửa lỗi kiểm thử (Phase A)** | Với mỗi `Symbol`, sinh mã kiểm thử `pytest` từ `CodeContext`, trích xuất mã Python và kiểm tra cú pháp bằng `ast.parse` trước khi chạy hộp cát. Khi kiểm thử lỗi, phản hồi thông báo lỗi để mô hình tự sửa. Khi kiểm thử xanh nhưng độ phủ dòng cục bộ chưa đạt `target_coverage_pct` (mặc định 90%), gửi danh sách dòng/nhánh chưa phủ để sinh bổ sung. Luôn bảo toàn phiên bản chạy xanh có thứ hạng độ phủ cao nhất (`best_test_code`). | `agent/loop.py` (`TestGenAgent`), `agent/prompts.py`, `agent/code_extract.py` | Lõi tích hợp |

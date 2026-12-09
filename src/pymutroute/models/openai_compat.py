@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import sys
 import time
 from collections.abc import Sequence
@@ -19,7 +20,9 @@ from pymutroute.types import Completion, Message, Tier
 
 logger = logging.getLogger(__name__)
 
-_RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+_RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 530})
+_CLOUDFLARE_ORIGIN_CODES = frozenset({520, 521, 522, 523, 524, 530})
+_HARD_QUOTA_MARKERS = ("cost_limit_exceeded", "insufficient_quota", "billing_hard_limit")
 
 
 class ModelClientError(RuntimeError):
@@ -61,7 +64,10 @@ class OpenAICompatClient:
         self._client = (
             http_client
             if http_client is not None
-            else httpx.Client(timeout=httpx.Timeout(timeout_s))
+            else httpx.Client(
+                timeout=httpx.Timeout(timeout_s),
+                limits=httpx.Limits(max_keepalive_connections=0),
+            )
         )
 
     @property
@@ -138,19 +144,29 @@ class OpenAICompatClient:
         start = time.perf_counter()
         last_error: str = ""
         response: httpx.Response | None = None
+        parsed_data: dict[str, Any] | None = None
+        max_transient_retries = max(self._max_retries, 4)
+        max_429_retries = max(self._max_retries, 5)
 
-        for attempt in range(self._max_retries + 1):
+        def _transient_delay(attempt_idx: int) -> float:
+            if self._retry_backoff_s <= 0:
+                return 0.0
+            base_delay = float(max(self._retry_backoff_s * 3.0, 1.5))
+            exp_factor = float(2**attempt_idx)
+            return min(20.0, base_delay * exp_factor) + random.uniform(0.0, 0.5)
+
+        for attempt in range(max_429_retries + 1):
             try:
                 response = self._client.post(url, json=payload, headers=headers)
             except httpx.HTTPError as exc:
                 last_error = f"HTTP transport error: {exc}"
-                if attempt < self._max_retries:
-                    delay = self._retry_backoff_s * (2**attempt)
+                if attempt < max_transient_retries:
+                    delay = _transient_delay(attempt)
                     logger.warning(
                         "Transient error calling %s (attempt %d/%d): %s; retrying in %.2fs",
                         self._model_id,
                         attempt + 1,
-                        self._max_retries + 1,
+                        max_transient_retries + 1,
                         exc,
                         delay,
                     )
@@ -160,9 +176,105 @@ class OpenAICompatClient:
                 raise ModelClientError(last_error) from exc
 
             if response.status_code == 200:
+                try:
+                    raw_data = response.json()
+                except ValueError as exc:
+                    last_error = f"Malformed JSON payload from {self._model_id}: {exc}"
+                    if attempt < max_transient_retries:
+                        delay = _transient_delay(attempt)
+                        logger.warning(
+                            "Malformed JSON from %s (attempt %d/%d); retrying in %.2fs",
+                            self._model_id,
+                            attempt + 1,
+                            max_transient_retries + 1,
+                            delay,
+                        )
+                        if delay > 0:
+                            time.sleep(delay)
+                        continue
+                    raise ModelClientError(last_error) from exc
+
+                if isinstance(raw_data, dict) and (
+                    raw_data.get("type") == "error"
+                    or (
+                        "error" in raw_data
+                        and "choices" not in raw_data
+                        and "content" not in raw_data
+                    )
+                ):
+                    raw_str = str(raw_data)
+                    last_error = f"HTTP 200 upstream error payload: {raw_str[:300]}"
+                    if any(marker in raw_str.lower() for marker in _HARD_QUOTA_MARKERS):
+                        raise ModelClientError(last_error)
+                    if attempt < max_transient_retries:
+                        delay = _transient_delay(attempt)
+                        logger.warning(
+                            "Upstream error payload from %s (attempt %d/%d); retrying in %.2fs",
+                            self._model_id,
+                            attempt + 1,
+                            max_transient_retries + 1,
+                            delay,
+                        )
+                        if delay > 0:
+                            time.sleep(delay)
+                        continue
+                    raise ModelClientError(last_error)
+
+                if isinstance(raw_data, dict):
+                    parsed_data = raw_data
                 break
 
             last_error = f"HTTP {response.status_code}: {response.text[:300]}"
+            if response.status_code == 429:
+                body_lower = response.text.lower()
+                if any(marker in body_lower for marker in _HARD_QUOTA_MARKERS):
+                    raise ModelClientError(last_error)
+                if attempt < max_429_retries:
+                    if self._retry_backoff_s <= 0:
+                        delay = 0.0
+                    else:
+                        retry_after = response.headers.get("Retry-After")
+                        parsed_retry: float | None = None
+                        if retry_after:
+                            try:
+                                parsed_retry = max(0.5, min(30.0, float(retry_after)))
+                            except ValueError:
+                                parsed_retry = None
+                        if parsed_retry is not None:
+                            delay = parsed_retry
+                        else:
+                            delay = min(
+                                30.0,
+                                max(self._retry_backoff_s * 4.0, 2.0) * (2**attempt),
+                            ) + random.uniform(0.0, 1.0)
+                    logger.warning(
+                        "Rate limit 429 from %s (attempt %d/%d); retrying in %.2fs",
+                        self._model_id,
+                        attempt + 1,
+                        max_429_retries + 1,
+                        delay,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+                    continue
+                raise ModelClientError(last_error)
+
+            if response.status_code in _CLOUDFLARE_ORIGIN_CODES:
+                if attempt < max_transient_retries:
+                    delay = _transient_delay(attempt)
+                    logger.warning(
+                        "Cloudflare origin error %d from %s (attempt %d/%d); retrying in %.2fs",
+                        response.status_code,
+                        self._model_id,
+                        attempt + 1,
+                        max_transient_retries + 1,
+                        delay,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+                    continue
+                raise ModelClientError(last_error)
+
             if response.status_code in _RETRYABLE_STATUS_CODES and attempt < self._max_retries:
                 delay = self._retry_backoff_s * (2**attempt)
                 logger.warning(
@@ -178,11 +290,11 @@ class OpenAICompatClient:
                 continue
             raise ModelClientError(last_error)
 
-        if response is None or response.status_code != 200:
+        if response is None or response.status_code != 200 or parsed_data is None:
             raise ModelClientError(last_error or "Model request failed without response")
 
         latency_s = round(time.perf_counter() - start, 6)
-        data = response.json()
+        data = parsed_data
         text = self._extract_text(data)
         prompt_tokens, completion_tokens = self._extract_usage(data, messages, text)
         cost_usd = estimate_cost_usd(self._model_id, prompt_tokens, completion_tokens)

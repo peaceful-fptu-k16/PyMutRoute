@@ -217,9 +217,12 @@ class PytestSandboxRunner:
             try:
                 stdout_raw, stderr_raw = proc.communicate(timeout=timeout_s)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-                except (ProcessLookupError, PermissionError, OSError):
+                if sys.platform != "win32":
+                    try:
+                        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                    except (ProcessLookupError, PermissionError, OSError):
+                        proc.kill()
+                else:
                     proc.kill()
                 try:
                     stdout_raw, stderr_raw = proc.communicate(timeout=5.0)

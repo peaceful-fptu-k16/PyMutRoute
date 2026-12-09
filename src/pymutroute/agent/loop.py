@@ -7,6 +7,7 @@ import logging
 import re
 import tempfile
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -84,6 +85,16 @@ def _engine_supports_fetch_diffs(engine: MutationEngine) -> bool:
     )
 
 
+def _mutant_id_belongs_to_symbol(mutant_id: str, symbol: Symbol) -> bool:
+    """Cheaply test from a mutmut 3.x mutant ID whether it may target ``symbol``."""
+    parsed = _parse_mutant_target_symbol(mutant_id)
+    if parsed is None:
+        return True
+    class_chain, func_name = parsed
+    qualname = ".".join((*class_chain, func_name))
+    return qualname == symbol.qualname or qualname.startswith(f"{symbol.qualname}.")
+
+
 def _mutant_belongs_to_symbol(
     mutant: Mutant,
     symbol: Symbol,
@@ -111,7 +122,7 @@ def _mutant_belongs_to_symbol(
     if parsed is not None:
         class_chain, func_name = parsed
         qualname = ".".join((*class_chain, func_name))
-        return qualname == symbol.qualname
+        return qualname == symbol.qualname or qualname.startswith(f"{symbol.qualname}.")
     return False
 
 
@@ -251,6 +262,9 @@ class TestGenAgent:
         covered_only: bool = True,
         fetch_diffs: bool = True,
         target_file: Path | None = None,
+        mutant_id_filter: Callable[[str], bool] | None = None,
+        max_diffs: int | None = None,
+        only_mutant_ids: Sequence[str] | None = None,
     ) -> MutationRunResult:
         """Invoke the configured mutation engine, passing optional flags when supported."""
         assert self._mutation_engine is not None
@@ -263,6 +277,12 @@ class TestGenAgent:
             kwargs["fetch_diffs"] = False
         if target_file is not None and "target_file" in param_names:
             kwargs["target_file"] = target_file
+        if mutant_id_filter is not None and "mutant_id_filter" in param_names:
+            kwargs["mutant_id_filter"] = mutant_id_filter
+        if max_diffs is not None and "max_diffs" in param_names:
+            kwargs["max_diffs"] = max_diffs
+        if only_mutant_ids is not None and "only_mutant_ids" in param_names:
+            kwargs["only_mutant_ids"] = only_mutant_ids
         engine_any: Any = self._mutation_engine
         result: MutationRunResult = engine_any.run(project_dir, source_pkg, mut_dir, **kwargs)
         return result
@@ -335,6 +355,8 @@ class TestGenAgent:
             tmp_dir = Path(tmp_dir_str)
             last_code = ""
             last_run: RunResult | None = None
+            prev_failed_code: str | None = None
+            prev_failed_tier: Tier | None = None
 
             # -----------------------------------------------------------------
             # Phase A: Initial generation -> Repair -> Coverage improvement
@@ -371,6 +393,8 @@ class TestGenAgent:
                 last_run = run_result
 
                 if run_result.passed:
+                    prev_failed_code = None
+                    prev_failed_tier = None
                     if not passed or _coverage_rank(symbol, run_result.coverage) >= _coverage_rank(
                         symbol, best_coverage
                     ):
@@ -409,6 +433,23 @@ class TestGenAgent:
                             decision.reason if decision.escalated else state.escalation_reason
                         ),
                     )
+                    normalized_code = candidate_code.strip()
+                    is_stagnant = (
+                        prev_failed_code is not None
+                        and prev_failed_tier == decision.tier
+                        and normalized_code == prev_failed_code
+                    )
+                    prev_failed_code = normalized_code
+                    prev_failed_tier = decision.tier
+                    if is_stagnant and self._router.decide(state).tier == decision.tier:
+                        logger.info(
+                            "Phase A stagnation early-stop for %s at round %d "
+                            "(duplicate failing candidate on %s)",
+                            resolved_task_id,
+                            round_idx + 1,
+                            decision.tier.value,
+                        )
+                        break
 
             # -----------------------------------------------------------------
             # Phase B: Mutation testing + C2 equivalence filter + Mutant killing
@@ -419,6 +460,8 @@ class TestGenAgent:
                 mut_test_file = mut_dir / test_filename
                 mut_test_file.write_text(best_test_code, encoding="utf-8")
 
+                max_mutants = self._config.budget.max_mutants_per_symbol
+                scan_limit = max_mutants * 2 if max_mutants > 0 else None
                 mut_run = self._run_mutation_engine(
                     project_dir,
                     source_pkg,
@@ -426,6 +469,8 @@ class TestGenAgent:
                     covered_only=True,
                     fetch_diffs=True,
                     target_file=symbol.file_path,
+                    mutant_id_filter=lambda mid: _mutant_id_belongs_to_symbol(mid, symbol),
+                    max_diffs=scan_limit,
                 )
                 target_surviving = [
                     m for m in mut_run.surviving_mutants if _mutant_belongs_to_symbol(m, symbol)
@@ -434,9 +479,9 @@ class TestGenAgent:
                 total_mutants = initial_killed + len(target_surviving)
                 killed_mutants = initial_killed
 
-                max_mutants = self._config.budget.max_mutants_per_symbol
-                scan_limit = max_mutants * 2 if max_mutants > 0 else len(target_surviving)
-                mutants_to_scan = target_surviving[:scan_limit]
+                mutants_to_scan = (
+                    target_surviving[:scan_limit] if scan_limit is not None else target_surviving
+                )
                 scanned_mutants = len(mutants_to_scan)
 
                 actionable_all: list[Mutant] = []
@@ -527,6 +572,7 @@ class TestGenAgent:
                                 covered_only=True,
                                 fetch_diffs=False,
                                 target_file=symbol.file_path,
+                                only_mutant_ids=tuple(sorted(current_surviving_ids)),
                             )
                             remaining_target_ids = {
                                 m.mutant_id

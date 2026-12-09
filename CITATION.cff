@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "PyMutRoute: Cost-Aware Multi-File Python Unit Test Generation"
+message: "If you use PyMutRoute or its benchmark/mutant-label replication artifacts, please cite this software."
+type: software
+version: 0.1.0
+date-released: "2026-12-08"
+license: MIT
+authors:
+  - family-names: "Nguyen"
+    given-names: "Thanh Binh"
+    affiliation: "FPT School of Business and Technology, FPT University, Vietnam"
+    email: "binh25ms13259@fsb.edu.vn"
+keywords:
+  - unit test generation
+  - python
+  - mutation testing
+  - equivalent mutant detection
+  - small language models
+  - llm routing

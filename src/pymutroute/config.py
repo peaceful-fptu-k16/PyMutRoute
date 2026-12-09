@@ -63,10 +63,12 @@ class EqFilterConfig(BaseModel):
 class RoutingConfig(BaseModel):
     """C3 cascaded SLM->LLM routing configuration."""
 
-    mode: Literal["cascaded", "slm_only", "llm_only"] = "cascaded"
+    mode: Literal["cascaded", "slm_only", "llm_only", "predictive"] = "cascaded"
     max_fail_rounds: int = Field(default=2, ge=0)
     max_mutant_rounds: int = Field(default=1, ge=0)
     complexity_threshold: int = Field(default=5, ge=0)
+    predictive_model_path: Path | None = None
+    predictive_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class BudgetConfig(BaseModel):

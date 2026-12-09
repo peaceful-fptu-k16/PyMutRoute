@@ -1,0 +1,118 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ==============================================================================
+% QRS 2027 — IEEE conference, Single-Blind, max 12 pages total (incl. Refs & Ack)
+% ==============================================================================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+\usepackage{flafter}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\newcommand{\tool}{\textsc{PyMutRoute}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\newcommand{\pmrplotwidth}{0.95\columnwidth}
+\emergencystretch=1.5em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=1000
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\definecolor{hdrbg}{HTML}{EBF1F6}
+\definecolor{navyaccent}{HTML}{1B365D}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\renewcommand{\arraystretch}{1.12}
+\makeatletter
+\newsavebox{\pmr@rqbox}
+\newenvironment{rqbox}{%
+  \par\smallskip\noindent
+  \begin{lrbox}{\pmr@rqbox}%
+    \begin{minipage}[c]{\dimexpr\columnwidth-18pt\relax}\footnotesize\setlength{\parskip}{2pt}%
+}{%
+    \end{minipage}%
+  \end{lrbox}%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \colorbox{boxbg}{%
+    \textcolor{navyaccent}{\rule[\dimexpr-\dp\pmr@rqbox-5pt\relax]{2.5pt}{\dimexpr\ht\pmr@rqbox+\dp\pmr@rqbox+10pt\relax}}%
+    \hspace{5pt}\usebox{\pmr@rqbox}\hspace{6pt}%
+  }%
+  \endgroup
+  \par\smallskip
+}
+\makeatother
+
+\lstdefinestyle{pycode}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!75!black}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal!70!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\begin{document}
+
+\title{Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing, Equivalent Mutant Filtering, and Cascaded SLM--LLM Routing}
+
+\author{
+  \IEEEauthorblockN{Nguyen Thanh Binh}
+  \IEEEauthorblockA{\textit{FPT School of Business and Technology}\\
+  FPT University, Vietnam\\
+  Email: binh25ms13259@fsb.edu.vn}
+}
+
+\maketitle
+
+\begin{abstract}
+Automated unit test generation with Large Language Models (LLMs) improves structural code coverage on Python programs, yet deploying LLM-based generators on multi-file repositories faces three barriers: cross-file import failures vs.\ token inflation, unkillable equivalent mutants inside mutation loops, and high API cost when frontier LLMs handle every turn. We present \tool{}, an open-source framework uniting (C1)~token-budgeted cross-file AST/call-graph slicing scoring \texttt{cross\_file\_complexity}, (C2)~a precision-first two-stage Python equivalent mutant filter (five \$0 static AST rules + conservative 7B SLM) explicitly decoupled from coverage masking, and (C3)~a training-free execution-guided cascaded SLM$\rightarrow$LLM router bounded by a hard USD guard. Across 300 MultiFileTest runs ($20$ repositories, $7$ independent families) and 26 verified BugsInPy bugs, \tool{} achieves top mutation adequacy (\textbf{71.06\%} MS\textsubscript{all}, \textbf{79.80\%} MS\textsubscript{cov}; \textbf{73.68\%} by family; \textbf{+13.45\,pp} over CoverUp) while cutting Tier~2 API spend by \textbf{25.02\%} (\$1.3112 vs.\ \$1.7488, Wilcoxon $p < 0.001$) via \textbf{66.12\%} local 7B SLM offloading, Pareto-dominating Pure-LLM, and detects \textbf{57.7\%} of BugsInPy faults vs.\ \textbf{7.7\%} for CoverUp. Dual-rater auditing (180 mutants), live 6-project ablations, an XGBoost pre-router (-20.6\% runtime), and gated test-smell refactoring (-7.89\% smells at \$0) confirm our design.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Automated unit test generation, Python, mutation testing, equivalent mutant detection, model routing, call-graph slicing.
+\end{IEEEkeywords}
+
+\input{../compact_sections/introduction}
+\input{../compact_sections/approach}
+\input{../compact_sections/setup}
+\input{../compact_sections/results}
+\input{../compact_sections/threats}
+\input{../compact_sections/related_work}
+\input{../compact_sections/conclusion}
+
+\section*{Data Availability}
+All source code (\texttt{pymutroute v0.1.0}), CLI/GitHub Action/Streamlit dashboard artifacts, benchmark lockfiles, raw JSONL logs, manual mutant labels, and cryptographic verification (\texttt{REPRODUCE.md}, \texttt{results/MANIFEST.sha256}) are available at \texttt{[REPO\_URL\_PLACEHOLDER]}.
+
+\section*{Acknowledgment}
+The author would like to thank the faculty and advisors at the FPT School of Business and Technology, FPT University, Vietnam, for their constructive feedback and academic support throughout this research. The author also acknowledges the open-source communities behind MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and \texttt{Qwen2.5-Coder} for providing the benchmarks, baselines, and foundational tooling that made this empirical evaluation possible.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

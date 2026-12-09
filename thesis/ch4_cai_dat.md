@@ -39,10 +39,7 @@ pymutroute/
 
 Các mô-đun lõi được cài đặt tuân thủ chặt chẽ 4 bản ghi quyết định kiến trúc (ADR-0002 đến ADR-0005):
 
-1. **Lõi dùng chung (`types.py`, `config.py`, `logging_utils.py` — 269 câu lệnh):**
-   - `types.py` định nghĩa toàn bộ 12 cấu trúc dữ liệu bất biến (`Tier`, `ErrorKind`, `Message`, `Completion`, `Symbol`, `CodeContext`, `Mutant`, `FilterVerdict`, `FileCoverage`, `CoverageReport`, `RunResult`, `TaskState`).
-   - `config.py` nạp tệp YAML qua `load_config()`, kiểm định ràng buộc miền giá trị bằng Pydantic v2 và tự động áp dụng ghi đè từ các biến môi trường `PMR_SLM_*` và `PMR_LLM_*` nhằm không bao giờ lưu khóa bí mật vào kho mã nguồn.
-   - `logging_utils.py` ghi từng lời gọi mô hình theo chế độ append-only vào `results/<run_id>/llm_calls.jsonl`, kèm mã băm SHA-256 `prompt_hash`, số token, chi phí USD, độ trễ và dấu thời gian UTC.
+1. **Lõi dùng chung (`types.py`, `config.py`, `logging_utils.py` — 269 câu lệnh):** `types.py` định nghĩa toàn bộ 12 cấu trúc dữ liệu bất biến (`Tier`, `ErrorKind`, `Message`, `Completion`, `Symbol`, `CodeContext`, `Mutant`, `FilterVerdict`, `FileCoverage`, `CoverageReport`, `RunResult`, `TaskState`); `config.py` nạp tệp YAML qua `load_config()`, kiểm định ràng buộc miền giá trị bằng Pydantic v2 và tự động áp dụng ghi đè từ các biến môi trường `PMR_SLM_*` và `PMR_LLM_*` nhằm không bao giờ lưu khóa bí mật vào kho mã nguồn; `logging_utils.py` ghi từng lời gọi mô hình theo chế độ append-only vào `results/<run_id>/llm_calls.jsonl`, kèm mã băm SHA-256 `prompt_hash`, số token, chi phí USD, độ trễ và dấu thời gian UTC.
 2. **Mô-đun C1 (`slicer/` — 524 câu lệnh):** `RepoSymbolIndex` lập chỉ mục toàn bộ mô-đun và ràng buộc nhập, `CallGraphSlicer` giải relative import, chuỗi re-export qua `__init__.py` có chống vòng lặp, đóng gói ngữ cảnh theo ngân sách token và tính `cross_file_complexity` trước khi cắt giảm; `WholeFileSlicer` phục vụ nhánh ablation *w/o C1*.
 3. **Mô-đun Giao tiếp mô hình & Định tuyến C3 (`models/`, `router/` — 312 câu lệnh):** `OpenAICompatClient` giao tiếp chuẩn `/v1/chat/completions` bằng `httpx` (tự động thử lại lỗi 429/5xx, hỗ trợ inject `httpx.MockTransport` để kiểm thử offline), `pricing.py` quản lý bảng giá token theo model, `FakeModelClient` cho phép kiểm thử toàn bộ pipeline với chi phí \$0. `CascadedPolicy` thực thi chính xác bảng chân trị 3 ngưỡng $(k, m, T)$ và Budget Guard (`budget_cap_downgrade`).
 4. **Mô-đun Hộp cát thực thi (`runner/` — 160 câu lệnh):** `PytestSandboxRunner` cô lập tiến trình con qua `_sanitize_env()` (lọc sạch khóa API) và `start_new_session=True`, đo độ phủ dòng và nhánh bằng `coverage run --branch`, phân loại lỗi thành `ErrorKind` và hủy cả nhóm tiến trình bằng `SIGKILL` nếu vượt `timeout_s`. Tham số `runner.python_executable` cho phép lõi PyMutRoute (Python 3.12) kiểm thử dự án đích chạy trên các môi trường ảo Python 3.8–3.12 khác nhau.
@@ -93,7 +90,7 @@ Gói `pymutroute` được đóng gói thành chuẩn phân phối Python (`whee
 
 ## 4.5. Kết quả kiểm thử và đảm bảo chất lượng phần mềm
 
-Toàn bộ chất lượng kỹ thuật của mã nguồn PyMutRoute v0.1.0 được kiểm chứng tự động thông qua cổng chất lượng `make verify` trên môi trường Linux với Python `3.12.16` ở chi phí API `\$0,00` (sử dụng `FakeModelClient` và fixture cục bộ; kết quả gốc lưu tại `docs/testing_report.md`).
+Toàn bộ chất lượng kỹ thuật của mã nguồn PyMutRoute v0.1.0 được kiểm chứng tự động thông qua cổng chất lượng `make verify` trên môi trường Linux với Python `3.12.16` ở chi phí API **\$0,00** (sử dụng `FakeModelClient` và fixture cục bộ; kết quả gốc lưu tại `docs/testing_report.md`).
 
 ### 4.5.1. Tổng hợp kết quả cổng kiểm tra chất lượng (`make verify`)
 
@@ -140,4 +137,4 @@ Kết quả trên khẳng định độ tin cậy kỹ thuật cao của sản p
 
 ## 4.6. Tổng kết Chương 4
 
-Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm **PyMutRoute v0.1.0**. Hệ thống không chỉ dừng ở mức mã nguồn thực nghiệm mà đã hoàn thiện đầy đủ 3 giao diện sử dụng thực tế (CLI, GitHub Action, Web Dashboard), vượt qua 162 ca kiểm thử tự động với độ phủ 87% tổng thể (90,6% phần lõi) và đóng gói thành công tệp wheel cài đặt sạch. Sản phẩm hoàn thiện này là nền tảng vững chắc để tiến hành đánh giá thực nghiệm trên các mô hình ngôn ngữ thật và bộ dữ liệu chuẩn trong Chương 5 (`[TODO: số liệu P4.1–P4.7]`).
+Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm **PyMutRoute v0.1.0**. Hệ thống không chỉ dừng ở mức mã nguồn thực nghiệm mà đã hoàn thiện đầy đủ 3 giao diện sử dụng thực tế (CLI, GitHub Action, Web Dashboard), vượt qua 162 ca kiểm thử cốt lõi trong bảng trên với độ phủ 87% tổng thể (90,6% phần lõi) và đóng gói thành công tệp wheel cài đặt sạch; sau đó gói mã nguồn được mở rộng lên **38 tệp nguồn trong `src/pymutroute/`** (bổ sung mô-đun định tuyến dự đoán XGBoost `router/predictive.py` và mô-đun phát hiện/tái cấu trúc mùi kiểm thử `smells/` kèm bộ kiểm thử đơn vị riêng) và đều đạt sạch 100% `ruff`, `mypy --strict` và `pytest`. Sản phẩm hoàn thiện này là nền tảng vững chắc để trình bày toàn bộ kết quả thực nghiệm đa seed (`300/300` lượt chạy) và các đánh giá mở rộng ở Chương 5.

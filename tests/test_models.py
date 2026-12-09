@@ -186,6 +186,135 @@ def test_openai_compat_client_fails_fast_on_401_and_missing_usage_fallback() -> 
     assert comp.completion_tokens >= 1
 
 
+def test_openai_compat_client_fails_fast_on_cost_limit_exceeded_429() -> None:
+    attempts = {"count": 0}
+
+    def fail_quota(_request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        return httpx.Response(
+            429,
+            text='{"error":{"code":"cost_limit_exceeded","message":"Cost limit exceeded"}}',
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(fail_quota)) as http_client:
+        client = OpenAICompatClient(
+            base_url="https://mock.local/v1",
+            model_id="deepseek-v4-pro",
+            tier=Tier.LLM,
+            max_retries=2,
+            retry_backoff_s=0.0,
+            http_client=http_client,
+        )
+        with pytest.raises(ModelClientError, match="cost_limit_exceeded"):
+            client.complete([Message(role="user", content="hi")])
+    assert attempts["count"] == 1
+
+
+def test_openai_compat_client_retries_transient_429_beyond_default_max_retries() -> None:
+    attempts = {"count": 0}
+
+    def transient_429(_request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        if attempts["count"] <= 4:
+            return httpx.Response(429, text="<html>rate limited</html>")
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "ok-after-429"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(transient_429)) as http_client:
+        client = OpenAICompatClient(
+            base_url="https://mock.local/v1",
+            model_id="deepseek-v4-pro",
+            tier=Tier.LLM,
+            max_retries=2,
+            retry_backoff_s=0.0,
+            http_client=http_client,
+        )
+        comp = client.complete([Message(role="user", content="ping")])
+
+    assert attempts["count"] == 5
+    assert comp.text == "ok-after-429"
+
+
+def test_openai_compat_client_retries_cloudflare_520_522_and_200_error_envelope() -> None:
+    attempts = {"count": 0}
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            return httpx.Response(520, text="<html>origin error</html>")
+        if attempts["count"] == 2:
+            return httpx.Response(522, text="<html>origin timeout</html>")
+        if attempts["count"] == 3:
+            return httpx.Response(
+                200,
+                json={
+                    "type": "error",
+                    "error": {"type": "api_error", "message": "upstream server error"},
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "recovered"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        client = OpenAICompatClient(
+            base_url="https://mock.local/v1",
+            model_id="deepseek-v4-pro",
+            tier=Tier.LLM,
+            max_retries=2,
+            retry_backoff_s=0.0,
+            http_client=http_client,
+        )
+        comp = client.complete([Message(role="user", content="ping")])
+
+    assert attempts["count"] == 4
+    assert comp.text == "recovered"
+
+
+def test_openai_compat_client_retries_incomplete_chunked_read() -> None:
+    attempts = {"count": 0}
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        attempts["count"] += 1
+        if attempts["count"] <= 2:
+            raise httpx.RemoteProtocolError(
+                "peer closed connection without sending complete message body "
+                "(incomplete chunked read)"
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "chunk-ok"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        client = OpenAICompatClient(
+            base_url="https://mock.local/v1",
+            model_id="deepseek-v4-pro",
+            tier=Tier.LLM,
+            max_retries=2,
+            retry_backoff_s=0.0,
+            http_client=http_client,
+        )
+        comp = client.complete([Message(role="user", content="ping")])
+
+    assert attempts["count"] == 3
+    assert comp.text == "chunk-ok"
+
+
+
+
 @pytest.mark.live
 def test_live_slm_endpoint_ping() -> None:
     base_url = os.environ.get("PMR_SLM_BASE_URL")
