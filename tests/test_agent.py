@@ -1002,8 +1002,7 @@ class TestGenAgentLoop:
         )
         llm = FakeModelClient(
             [
-                "```python\ndef test_kill_both():\n"
-                "    # KILL_M1 KILL_M2\n    assert True\n```",
+                "```python\ndef test_kill_both():\n    # KILL_M1 KILL_M2\n    assert True\n```",
             ],
             model_id="gpt-4o",
             tier=Tier.LLM,
@@ -1022,9 +1021,7 @@ class TestGenAgentLoop:
         cfg = PyMutRouteConfig(
             routing=RoutingConfig(mode="cascaded", max_mutant_rounds=1),
         )
-        cfg = cfg.model_copy(
-            update={"mutation": cfg.mutation.model_copy(update={"batch_size": 2})}
-        )
+        cfg = cfg.model_copy(update={"mutation": cfg.mutation.model_copy(update={"batch_size": 2})})
         agent = TestGenAgent(
             slm_client=slm,
             llm_client=llm,
@@ -1227,5 +1224,3 @@ class TestGenAgentLoop:
         assert res.surviving_mutants == 2
         assert res.slm_calls == 2  # Phase A + batch 1 SLM (batch 2 skipped)
         assert res.llm_calls == 1  # batch 1 LLM killed 0 -> stopped early
-
-

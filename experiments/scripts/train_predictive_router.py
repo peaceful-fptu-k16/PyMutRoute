@@ -366,9 +366,9 @@ def train_and_evaluate(
         acc = sum(int(p == y) for p, y in zip(preds_05, y_te, strict=True)) / len(y_te)
         auc = float(roc_auc_score(y_te, probs)) if len(set(y_te)) > 1 else float("nan")
         f1 = float(f1_score(y_te, preds_05, zero_division=0))
-        fixed_acc = sum(
-            int(dataset[i]["fixed_t_escalate"] == y_all[i]) for i in test_idx
-        ) / len(test_idx)
+        fixed_acc = sum(int(dataset[i]["fixed_t_escalate"] == y_all[i]) for i in test_idx) / len(
+            test_idx
+        )
         fold_rows.append(
             {
                 "scope": f"lofo_family:{held_out}",
@@ -377,9 +377,7 @@ def train_and_evaluate(
                 "threshold": "0.50",
                 "roc_auc": f"{auc:.4f}" if not math.isnan(auc) else "nan",
                 "pr_auc": (
-                    f"{average_precision_score(y_te, probs):.4f}"
-                    if len(set(y_te)) > 1
-                    else "nan"
+                    f"{average_precision_score(y_te, probs):.4f}" if len(set(y_te)) > 1 else "nan"
                 ),
                 "accuracy": f"{acc:.4f}",
                 "f1": f"{f1:.4f}",

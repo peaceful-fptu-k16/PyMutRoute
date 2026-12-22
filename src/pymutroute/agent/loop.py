@@ -698,9 +698,7 @@ class TestGenAgent:
 
                             for _attempt in range(max_kill_attempts):
                                 pending_batch = [
-                                    m
-                                    for m in pending_batch
-                                    if m.mutant_id in current_surviving_ids
+                                    m for m in pending_batch if m.mutant_id in current_surviving_ids
                                 ]
                                 if not pending_batch:
                                     break
@@ -804,8 +802,8 @@ class TestGenAgent:
                                     no_cov_regression = _coverage_rank(
                                         symbol, run_result.coverage
                                     ) >= _coverage_rank(symbol, best_coverage)
-                                    killed_now = (
-                                        len(current_surviving_ids) - len(remaining_target_ids)
+                                    killed_now = len(current_surviving_ids) - len(
+                                        remaining_target_ids
                                     )
                                     if (
                                         not remaining_run.aborted

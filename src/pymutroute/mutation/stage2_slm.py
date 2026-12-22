@@ -163,9 +163,7 @@ class SlmEquivalenceFilter:
                 f"confidence_threshold must be within [0.0, 1.0], got {confidence_threshold}"
             )
         if self_consistency_passes < 1:
-            raise ValueError(
-                f"self_consistency_passes must be >= 1, got {self_consistency_passes}"
-            )
+            raise ValueError(f"self_consistency_passes must be >= 1, got {self_consistency_passes}")
         self._client = client
         self._confidence_threshold = confidence_threshold
         self._max_tokens = max_tokens

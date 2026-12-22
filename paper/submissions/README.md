@@ -46,10 +46,16 @@
 
 ## 4. Recompiling Locally via Tectonic Docker
 
-From repository root `D:\PyMutRoute`:
+From repository root (`$(pwd)` on Linux/macOS, `${PWD}` on PowerShell):
+
+```bash
+for v in issta2027 fse2027_tool ease2027 ase2027 qrs2027; do
+  docker run --rm -v "$(pwd):/work" -w "/work/paper/submissions/$v" dxjoke/tectonic-docker tectonic -X compile main.tex
+done
+```
 
 ```powershell
 foreach ($v in @("issta2027","fse2027_tool","ease2027","ase2027","qrs2027")) {
-  docker run --rm -v "D:/PyMutRoute:/work" -w "/work/paper/submissions/$v" dxjoke/tectonic-docker tectonic -X compile main.tex
+  docker run --rm -v "${PWD}:/work" -w "/work/paper/submissions/$v" dxjoke/tectonic-docker tectonic -X compile main.tex
 }
 ```

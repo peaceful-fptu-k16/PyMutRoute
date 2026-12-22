@@ -152,8 +152,7 @@ def _build_run_summary_table(report: PipelineReport) -> Table:
     table.add_row("Mean Branch Coverage", f"{report.mean_branch_coverage_pct:.2f}%")
     table.add_row(
         "Mutation Score",
-        f"{report.mutation_score_pct:.2f}% "
-        f"(killed {report.killed_mutants}/{report.total_mutants})",
+        f"{report.mutation_score_pct:.2f}% (killed {report.killed_mutants}/{report.total_mutants})",
     )
     table.add_row("Equivalent Mutants Filtered", str(report.filtered_equivalent_mutants))
     table.add_row("Surviving Mutants", str(report.surviving_mutants))
@@ -424,9 +423,7 @@ def init_cmd(
     console = Console()
     target = dest
     if target.exists() and not force:
-        console.print(
-            f"[red]Error:[/red] File already exists: {target}. Use --force to overwrite."
-        )
+        console.print(f"[red]Error:[/red] File already exists: {target}. Use --force to overwrite.")
         raise typer.Exit(code=1)
 
     target.parent.mkdir(parents=True, exist_ok=True)

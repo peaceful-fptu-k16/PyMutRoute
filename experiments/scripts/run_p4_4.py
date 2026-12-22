@@ -152,9 +152,7 @@ def build_sensitivity_specs(
                         project=project,
                         seed=seed,
                         routing_overrides=overrides,
-                        run_dir=(
-                            output_root / "sensitivity" / label / f"seed_{seed}" / project
-                        ),
+                        run_dir=(output_root / "sensitivity" / label / f"seed_{seed}" / project),
                     )
                 )
     return specs
@@ -397,7 +395,7 @@ def render_sensitivity_heatmap_svg(
         parts.append(
             f'<text x="{left_pad - 12}" y="{cy}" text-anchor="end" '
             f'font-family="Arial,sans-serif" font-size="13" fill="#334155">'
-            f'k={k_val}, m={m_val}</text>'
+            f"k={k_val}, m={m_val}</text>"
         )
         for col_idx, t_val in enumerate(t_vals):
             x = left_pad + col_idx * cell_w
@@ -430,7 +428,7 @@ def render_sensitivity_heatmap_svg(
                 parts.append(
                     f'<text x="{x + cell_w // 2}" y="{y + 42}" text-anchor="middle" '
                     f'font-family="Arial,sans-serif" font-size="11" fill="#475569">'
-                    f'{escape(text_sub)}</text>'
+                    f"{escape(text_sub)}</text>"
                 )
 
     parts.append("</svg>")

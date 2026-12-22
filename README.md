@@ -6,10 +6,10 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](CHANGELOG.md)
 [![Code Style: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64?logo=ruff&logoColor=black)](pyproject.toml)
 [![Type Checked: mypy strict](https://img.shields.io/badge/typing-mypy%20strict-2A6DB2)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-187%20passing-brightgreen)](docs/testing_report.md)
+[![Tests](https://img.shields.io/badge/tests-241%20passing-brightgreen)](docs/testing_report.md)
 
 [Architecture](#architecture) · [Key Results](#empirical-highlights) · [Quickstart](#quickstart) · [CLI & Dashboard](#interfaces--tooling) · [Reproducibility](#reproducibility--ablation-protocol) · [Citation](#citation)
 
@@ -60,27 +60,28 @@ flowchart TD
     EqFilter -->|"All Killed / Budget Met"| Out["Verified Test Suite +\nCLI · GitHub Action · Streamlit Dashboard · JSONL Logs"]
 ```
 
-Design decisions for each core subsystem are documented as Architecture Decision Records: [ADR-0001](docs/decisions/0001-project-agents-and-skills.md) · [ADR-0002 (Core Schema)](docs/decisions/0002-core-data-schema.md) · [ADR-0003 (C1 Slicing)](docs/decisions/0003-context-slicing-strategy.md) · [ADR-0004 (C2 AST Rules)](docs/decisions/0004-equivalent-mutant-stage1-rules.md) · [ADR-0005 (C3 Routing Triggers)](docs/decisions/0005-cascaded-routing-triggers.md).
+Design decisions for each core subsystem are documented as Architecture Decision Records: [ADR-0001](docs/decisions/0001-project-agents-and-skills.md) · [ADR-0002 (Core Schema)](docs/decisions/0002-core-data-schema.md) · [ADR-0003 (C1 Slicing)](docs/decisions/0003-context-slicing-strategy.md) · [ADR-0004 (C2 AST Rules)](docs/decisions/0004-equivalent-mutant-stage1-rules.md) · [ADR-0005 (C3 Routing Triggers)](docs/decisions/0005-cascaded-routing-triggers.md) · [ADR-0006 (MutationSession & Batch)](docs/decisions/0006-persistent-incremental-batch-mutation.md) · [ADR-0007 (Predictive Router v2)](docs/decisions/0007-cost-aware-predictive-router-v2.md) · [ADR-0008 (Parallelism & Early Stop)](docs/decisions/0008-parallel-execution-and-early-stopping.md).
 
 ---
 
 ## Empirical Highlights
 
-All numbers below are measured from logged, reproducible runs in isolated Docker sandboxes (`pymutroute-bench:py311`, `--network=none`) using `Qwen2.5-Coder-7B-Instruct` (Tier 1, T4 GPU) and `deepseek-v4-pro` (Tier 2). Full logs are maintained in [`docs/experiment_log.md`](docs/experiment_log.md).
+All baseline numbers below are measured from logged, reproducible **`v0.1.0`** runs in isolated Docker sandboxes (`pymutroute-bench:py311`, `--network=none`) using `Qwen2.5-Coder-7B-Instruct` (Tier 1, T4 GPU) and `deepseek-v4-pro` (Tier 2). Total verified spend through `v0.1.0` (incl. live P4.4/P4.8/P4.9): **\$14.9636 / \$50.00**. Full logs are maintained in [`docs/experiment_log.md`](docs/experiment_log.md); Roadmap v2.0 upgrades (`v0.2.0`) are tracked in [`docs/ROADMAP_V2.md`](docs/ROADMAP_V2.md).
 
-### 1. Multi-File Benchmark (`MultiFileTest` — 6 Diverse Project Families, Seed 42)
-Evaluated uniformly on `slugify`, `blackjack`, `fuzzywuzzy`, `keras_preprocessing`, `stock2`, and `svm` (macro average across 6 projects):
+### 1. Multi-File Benchmark (`MultiFileTest` — 20 Projects × 5 Methods × 3 Seeds = 300 Runs)
+Macro averages across all 20 repositories (`13,092` LOC) and 7 independent project families (`seeds = {42, 1337, 2026}`):
 
-| Method | Pass Rate | Line Cov | Branch Cov | Mutation Score (All) | Eq. Filtered (C2) | SLM / LLM Calls | Total Cost (USD) | Cost vs. `llm_only` |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Pynguin 0.48.0` | 40.90% | 70.89% | 57.68% | 15.18% | 0 | 0 / 0 | \$0.0000 | — |
-| `PyMutRoute (slm_only)` | 83.33% | 30.21% | 15.16% | 13.67% | 2 | 562 / 0 | \$0.0000 | — |
-| `CoverUp 0.6.3` | 99.84% | 90.47% | 85.34% | **79.27%** | 0 | 0 / 289 | \$0.1501 | — |
-| **`PyMutRoute (full)`** | **99.85%** | **93.64%** | **89.48%** | 77.47% | **22** *(6/6 projects)* | **522 / 236** | **\$0.2843** | **−29.78%** |
-| `PyMutRoute (llm_only)` | 100.00% | 98.28% | 96.48% | 75.72%\* | 23 | 119 / 222 | \$0.4048 | Baseline |
+| Method | Scope | Pass Rate | Line Cov | Branch Cov | Mutation Score (All) | MS (Cov) | SLM / LLM (avg/seed) | Cost / Seed (USD) | vs. `llm_only` |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Pynguin 0.48.0` | `all_20` | 46.11% ± 25.80% | 56.34% ± 29.88% | 41.82% ± 32.21% | 8.77% ± 13.47% | 18.70% | 0 / 0 | \$0.0000 | — |
+| `PyMutRoute (slm_only)` | `all_20` | 73.33% ± 33.51% | 21.76% ± 12.92% | 9.16% ± 14.89% | 4.59% ± 3.90% | 45.71% | 1,615.7 / 0 | \$0.0000 | — |
+| `CoverUp 0.6.3` | `all_20` | **98.02% ± 7.44%** | 86.11% ± 14.80% | 78.94% ± 20.73% | 57.61% ± 31.74% | 69.27% | 0 / 1,965.0 | \$0.9758 | — |
+| **`PyMutRoute (full)`** | **`all_20`** | 96.57% ± 14.89% | 89.04% ± 16.48% | 82.27% ± 19.08% | **71.06% ± 20.35%** | **79.80%** | **1,732.3 / 887.7** | **\$1.3112** | **−25.02%** |
+| `PyMutRoute (llm_only)` | `all_20` | 94.92% ± 16.29% | **91.27% ± 17.87%** | **86.90% ± 17.91%** | 68.82% ± 28.56% | 73.81% | 405.0 / 883.7 | \$1.7488 | Baseline |
+| **`PyMutRoute (full)`** | **`family_7`** | **98.88% ± 2.85%** | 91.50% ± 7.54% | 85.51% ± 10.30% | **73.68% ± 11.74%** | **82.33%** | — | **\$0.0473/proj** | **−33.2%** |
 
-- **Multi-file OOP & scientific strength:** On `blackjack` (multi-file OOP), `PyMutRoute (full)` achieves **90.76% MS All** (+17.66 pp over CoverUp) and **96.97% Branch Cov** (+33.33 pp). On `svm` (NumPy multi-file), it outperforms CoverUp across Line (+15.44 pp), Branch (+18.18 pp), and MS All (+2.96 pp) while being **36.1% cheaper** (\$0.0134 vs. \$0.0209).
-- **SLM offloading:** **68.9%** of all model calls (522/758) are served by the local Tier 1 SLM; C1 static slicing reduces total prompt tokens across all 20 `MultiFileTest` projects (997 symbols) by **70.2%**.
+- **Statistical honesty (Holm–Bonferroni `p_adj`):** On `all_20`, `full` reduces API cost vs. `llm_only` (`p_adj < 0.001`) and outperforms `pynguin`/`slm_only` on MS (`p_adj < 0.001`); `full` vs. `coverup` MS_all is `+13.45 pp` (`p_adj = 0.3073`) and `full` vs. `llm_only` Line/Branch deltas become non-significant after Holm–Bonferroni (`p_adj = 0.0579` / `0.0607`). On `family_7`, the exact Wilcoxon floor `p = 0.0156` adjusts to `p_adj = 0.0625`, motivating expansion to `n = 15` families in [`experiments/v2_benchmark_candidates.md`](experiments/v2_benchmark_candidates.md).
+- **SLM offloading & C1 slicing:** **66.12%** of `full` calls are served by Tier 1 SLM; C1 static slicing reduces static prompt tokens across 20 projects (997 symbols) by **70.2%**.
 
 ### 2. Real-Bug Detection (`BugsInPy` — 26 Verified Real Bugs across 6 Projects)
 Regression testing protocol (`PASS` on `fixed/` → `FAIL` on `buggy/`), evaluated in each bug's pinned `uv` environment:
@@ -95,7 +96,18 @@ Regression testing protocol (`PASS` on `fixed/` → `FAIL` on `buggy/`), evaluat
 | `black` | 6 | **4 / 6** (66.7%) | 0 / 6 (0.0%) | \$0.0869 | \$0.0103 |
 | **Total** | **26** | **15 / 26 (57.7%)** | **2 / 26 (7.7%)** | **\$0.2451** | **\$0.1417** |
 
-- **7.5× more real bugs caught (+50.0 pp)** than CoverUp at **\$0.0163 per bug detected**, including the multi-file bug `tqdm#2` and **2 real bugs (`tqdm#1`, `youtube-dl#43`) detected purely by SLM-only at \$0.0000**.
+- **7.5× more real bugs caught (+50.0 pp)** than CoverUp at **\$0.0163 per bug detected** (note: `CoverUp` hit container permission/timeout issues in v0.1.0; fair rerun protocol is staged for `V2.4.2`).
+
+### 3. C2 Audit, Predictive Router (P4.8) & Test Smells (P4.9)
+- **C2 Manual Audit (`180` stratified mutants):** `Accuracy = 91.11%`, `Recall = 77.78%`, `Precision = 33.33%`, `F1 = 46.67%`, Cohen's `κ = 0.2462` (`0.4773` on 158 decisive pairs); `v0.2.0` adds Rule 6 bytecode TCE, hard non-equivalent veto guards, and counterexample-first Stage-2 prompting (`confidence_threshold = 0.85`).
+- **P4.8 Live Predictive Router (6 repos, 84 symbols):** `-76.2%` SLM calls and `-20.6%` wall-clock latency (`13,595 s → 10,799 s`), but `+46.62%` API cost (`\$0.2843 → \$0.4168`); `v0.2.0` introduces `phase_a_fail` target, Platt calibration, and Tri-Zone cost-aware routing (ADR-0007).
+- **P4.9 AST Test Smells (300 suites + live refactor):** `full` averages `1.0252` smells/test vs. `1.4712` (`coverup`) and `1.5458` (`pynguin`); live local-SLM refactoring under `RegressionGate` accepted `9/31` files (`-7.89%` smells at `\$0` API).
+
+### 4. What's New in `v0.2.0` (Engineering Upgrades, Pending Live Re-Benchmark `V2.4.2`)
+- **Persistent/Incremental `MutationSession` & Batch Killing (`batch_size=3`)** eliminating redundant repo copies and `mutmut show` subprocesses.
+- **Cost-Aware Tri-Zone Predictive Router v2** with `textwrap.dedent()`, zero disk I/O in `decide()`, and Platt scaling.
+- **Adaptive Early Stopping**, **File-Grouped Parallelism** (`--workers`, per-tier semaphores), and thread-safe **`CachedEquivalenceFilter`**.
+- **Holm–Bonferroni `p_adj`**, **`TimingBreakdown` telemetry**, clean `pure_llm.yaml`, **`LICENSE` + `.gitattributes` + verified `MANIFEST.sha256` (`58/58`)**.
 
 ---
 
@@ -173,7 +185,7 @@ pymutroute report results/demo-mini-calc --format markdown
 PyMutRoute ships three production-ready interfaces designed for practical Software Engineering adoption:
 
 ### 1. Command-Line Interface (`pymutroute`)
-Built with `typer` + `rich`: `init`, `estimate-cost`, `run` (with ablation flags `--mode`, `--no-slicing`, `--no-eq-filter`, `--max-budget`), and `report` (`text`, `json`, `html`, `markdown`).
+Built with `typer` + `rich`: `init`, `estimate-cost`, `run` (with ablation & `v0.2.0` flags `--mode {cascaded,slm_only,llm_only,predictive}`, `--predictive-model`, `--predictive-threshold`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`, `--no-slicing`, `--no-eq-filter`, `--max-budget`), and `report` (`text`, `json`, `html`, `markdown`).
 
 ### 2. GitHub Action (`action.yml`)
 Drop [`examples/github/pymutroute.yml`](examples/github/pymutroute.yml) into `.github/workflows/` to automatically generate tests on Python Pull Requests, post/update a Markdown Coverage/Mutation/Cost summary comment, and upload generated test suites + HTML reports as artifacts:
@@ -184,6 +196,8 @@ Drop [`examples/github/pymutroute.yml`](examples/github/pymutroute.yml) into `.g
     project-dir: .
     source-pkg: my_package
     routing-mode: cascaded
+    workers: "1"
+    batch-mutants: "3"
     max-budget-usd: "0.50"
     post-pr-comment: "true"
     github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -196,7 +210,7 @@ Drop [`examples/github/pymutroute.yml`](examples/github/pymutroute.yml) into `.g
 ```
 
 ### 3. Interactive Web Dashboard (`dashboard/`)
-Launch the 4-tab Streamlit dashboard (*Overview & KPIs*, *Cost & Routing Analysis vs. Pure-LLM*, *Per-Symbol & Test Browser* with download buttons, and *Call-Graph Explorer*):
+Launch the 4-tab Streamlit dashboard (*Overview & KPIs* incl. `TimingBreakdown`, *Cost & Routing Analysis vs. Pure-LLM*, *Per-Symbol & Test Browser* with download buttons, and *Call-Graph Explorer*):
 
 ```bash
 streamlit run src/pymutroute/dashboard/app.py
@@ -206,14 +220,14 @@ streamlit run src/pymutroute/dashboard/app.py
 
 ## Reproducibility & Ablation Protocol
 
-Every run persists `config.yaml` (API keys masked as `"***"`), `metrics.json`, `per_symbol.csv`, `llm_calls.jsonl` (every prompt, response, token count, latency, and USD cost), and `generated_tests/` under `results/<run_id>/`.
+Every run persists `config.yaml` (API keys masked as `"***"`), `metrics.json` (incl. `timing`), `per_symbol.csv`, `llm_calls.jsonl` (every prompt, response, token count, latency, and USD cost), and `generated_tests/` under `results/<run_id>/`.
 
-- **6 Ready-to-Run Ablation Configs (`experiments/configs/`):** `full.yaml`, `wo_c1.yaml`, `wo_c2_s1.yaml`, `wo_c2_s2.yaml`, `slm_only.yaml`, `llm_only.yaml`.
+- **14 Ready-to-Run Configs (`experiments/configs/`):** 8 baseline/v1 configs (`full`, `wo_c1`, `wo_c2_s1`, `wo_c2_s2`, `slm_only`, `llm_only`, `pure_llm`, `predictive`) + 6 unified `v0.2.0` configs (`v2_full`, `v2_ablation_no_persistent`, `v2_ablation_no_batch`, `v2_ablation_no_early_stop`, `v2_ablation_no_parallel`, `v2_predictive_trizone`).
 - **Docker Evaluation Sandbox:** [`experiments/docker/Dockerfile`](experiments/docker/Dockerfile) (`python:3.11-slim-bookworm` + `pytest-cov==7.1.0` + `mutmut==3.8.1` + `pynguin==0.48.0` + `coverup==0.6.3`), executed with `--network=none`.
 - **Resumable Experiment Runners & Statistical Toolkit:**
-  - [`experiments/scripts/run_p4_1.py`](experiments/scripts/run_p4_1.py) (MultiFileTest RQ1–RQ2), [`experiments/scripts/run_p4_2.py`](experiments/scripts/run_p4_2.py) (26 verified BugsInPy real bugs)
-  - [`experiments/analysis/stats.py`](experiments/analysis/stats.py) (Wilcoxon signed-rank, Vargha–Delaney $\hat{A}_{12}$, Precision/Recall/F1, Cohen's $\kappa$), [`pareto.py`](experiments/analysis/pareto.py), [`make_tables.py`](experiments/analysis/make_tables.py), and [`experiments/labels/label_mutants.py`](experiments/labels/label_mutants.py).
-- **Quality & Integrity Gate:** Run `make verify` to execute repository integrity checks, `ruff check`, `mypy --strict` (34 source files), and the full offline test suite (**187 passing tests**, 87% overall / 90.6% core coverage).
+  - [`experiments/scripts/run_p4_1.py`](experiments/scripts/run_p4_1.py) (MultiFileTest RQ1–RQ2), [`experiments/scripts/run_p4_2.py`](experiments/scripts/run_p4_2.py) (26 verified BugsInPy real bugs), [`experiments/scripts/train_predictive_router.py`](experiments/scripts/train_predictive_router.py) (Platt calibration + Tri-Zone Pareto sweep)
+  - [`experiments/analysis/stats.py`](experiments/analysis/stats.py) (Wilcoxon signed-rank, **Holm–Bonferroni `p_adj`**, Vargha–Delaney $\hat{A}_{12}$, Precision/Recall/F1, Cohen's $\kappa$), [`pareto.py`](experiments/analysis/pareto.py), [`make_tables.py`](experiments/analysis/make_tables.py), and [`experiments/labels/label_mutants.py`](experiments/labels/label_mutants.py).
+- **Quality & Integrity Gate:** Run `make verify && make reproduce` to execute repository integrity checks, `ruff check`, `mypy --strict` (**38 source files**), the full offline test suite (**241 passing tests**), SHA-256 manifest verification (**58/58 artifacts**), and table/figure regeneration.
 
 ---
 
@@ -223,21 +237,22 @@ Every run persists `config.yaml` (API keys masked as `"***"`), `metrics.json`, `
 pymutroute/
 ├── src/pymutroute/
 │   ├── slicer/          # C1: AST symbol index, cross-file call-graph slicer & whole-file baseline
-│   ├── mutation/        # C2: Target-scoped mutmut engine, Stage-1 AST rules & Stage-2 SLM filter
-│   ├── router/          # C3: Pure execution-guided CascadedPolicy (k, m, T) & Budget Guard
+│   ├── mutation/        # C2: Persistent MutationSession, Stage-1 AST/TCE/veto & Stage-2 SLM/cache
+│   ├── router/          # C3: CascadedPolicy (k, m, T) & Tri-Zone PredictiveRouterPolicy
+│   ├── smells/          # P4.9: AST test-smell detector & RegressionGate SLM refactorer
 │   ├── models/          # Unified OpenAI/Anthropic HTTP client, FakeModelClient & token pricing
 │   ├── runner/          # Secret-stripped subprocess pytest + coverage.py sandbox
-│   ├── agent/           # Two-phase test synthesis, repair, coverage & mutant-killing loop
+│   ├── agent/           # Two-phase loop, batch mutant killing & adaptive early stopping
 │   ├── cli/             # Typer + Rich CLI & self-contained HTML/Markdown report renderers
 │   ├── dashboard/       # 4-tab Streamlit analytics dashboard + pure data layer
-│   └── pipeline.py      # End-to-end orchestrator with JSONL reproducibility logging
-├── experiments/         # Dockerfiles, benchmark locks, baselines, ablation configs & stats toolkit
-├── docs/                # Proposal, ROADMAP, SOTA survey (34 papers), ADRs, UML design & reports
-├── paper/               # IEEE LaTeX manuscript (main.tex, sections/, refs.bib)
-├── thesis/              # Master's thesis chapters (Vietnamese, Chapters 1–4 drafted)
-├── tests/               # 187 unit & E2E ablation tests + multi-file sample fixtures
+│   └── pipeline.py      # File-grouped parallel orchestrator with TimingBreakdown logging
+├── experiments/         # Dockerfiles, benchmark locks, v2 candidates, 14 configs & stats toolkit
+├── docs/                # Proposal, ROADMAP v1/v2, SOTA survey, ADRs 0001–0008, UML & reports
+├── paper/               # IEEE/ACM LaTeX manuscripts (main.tex, main_vi.tex, 5 venue packages)
+├── thesis/              # Master's thesis (Chapters 1–6, VI & EN) + defense slides
+├── tests/               # 241 unit & E2E tests + multi-file sample fixtures
 ├── action.yml           # Composite GitHub Action
-└── Makefile             # Standard dev & verification targets (make verify)
+└── Makefile             # Standard dev & reproduction targets (make verify, make reproduce)
 ```
 
 ---
@@ -249,7 +264,7 @@ If you use **PyMutRoute** in your research or software engineering workflow, ple
 ```bibtex
 @misc{pymutroute2026,
   title  = {PyMutRoute: Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing, Equivalent Mutant Filtering, and Cascaded SLM--LLM Routing},
-  author = {PyMutRoute Authors},
+  author = {Nguyen, Thanh Binh},
   year   = {2026},
   url    = {https://github.com/peaceful-fptu-k16/PyMutRoute}
 }

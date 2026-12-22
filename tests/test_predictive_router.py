@@ -346,9 +346,7 @@ def test_trizone_cost_aware_routing() -> None:
         threshold=0.80,
         fallback=fallback,
     )
-    assert not z1.decide(
-        TaskState(task_id="z1_1", target=sym, consecutive_failures=1)
-    ).escalated
+    assert not z1.decide(TaskState(task_id="z1_1", target=sym, consecutive_failures=1)).escalated
     assert z1.decide(TaskState(task_id="z1_2", target=sym, consecutive_failures=2)).escalated
 
     # Zone 2: 0.35 <= prob < 0.80 -> tight probe k=1 (escalates after 1 failure)
@@ -358,9 +356,7 @@ def test_trizone_cost_aware_routing() -> None:
         threshold=0.80,
         fallback=fallback,
     )
-    assert not z2.decide(
-        TaskState(task_id="z2_0", target=sym, consecutive_failures=0)
-    ).escalated
+    assert not z2.decide(TaskState(task_id="z2_0", target=sym, consecutive_failures=0)).escalated
     assert z2.decide(TaskState(task_id="z2_1", target=sym, consecutive_failures=1)).escalated
 
     # Zone 3 positive utility -> direct LLM escalation

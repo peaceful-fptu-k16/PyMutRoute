@@ -585,9 +585,7 @@ def _check_bytecode_tce(
 
 def _collect_raise_dumps(tree: ast.AST) -> list[str]:
     return [
-        ast.dump(n, include_attributes=False)
-        for n in ast.walk(tree)
-        if isinstance(n, ast.Raise)
+        ast.dump(n, include_attributes=False) for n in ast.walk(tree) if isinstance(n, ast.Raise)
     ]
 
 

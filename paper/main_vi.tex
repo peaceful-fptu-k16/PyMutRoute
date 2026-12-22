@@ -5,19 +5,25 @@
 % Packages & Unicode Font Support (XeTeX / Tectonic)
 % ==============================================================================
 \usepackage{fontspec}
-\setmainfont[
-  Path=/winfonts/,
-  BoldFont=timesbd.ttf,
-  ItalicFont=timesi.ttf,
-  BoldItalicFont=timesbi.ttf
-]{times.ttf}
-\setsansfont[
-  Path=/winfonts/,
-  BoldFont=arialbd.ttf,
-  ItalicFont=ariali.ttf,
-  BoldItalicFont=arialbi.ttf
-]{arial.ttf}
-\setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}
+\IfFileExists{/winfonts/times.ttf}{%
+  \setmainfont[
+    Path=/winfonts/,
+    BoldFont=timesbd.ttf,
+    ItalicFont=timesi.ttf,
+    BoldItalicFont=timesbi.ttf
+  ]{times.ttf}%
+  \setsansfont[
+    Path=/winfonts/,
+    BoldFont=arialbd.ttf,
+    ItalicFont=ariali.ttf,
+    BoldItalicFont=arialbi.ttf
+  ]{arial.ttf}%
+  \setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}%
+}{%
+  \setmainfont{Liberation Serif}%
+  \setsansfont{Liberation Sans}%
+  \setmonofont[Scale=0.82]{Liberation Mono}%
+}
 
 \usepackage{microtype}
 \usepackage{xurl}

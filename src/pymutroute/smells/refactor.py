@@ -270,8 +270,7 @@ def _build_refactor_messages(source: str, smells: tuple[TestSmell, ...]) -> list
         f"- Line {s.lineno} [{s.kind}] in {s.test_name}: {s.detail}" for s in smells
     )
     user_content = (
-        f"Detected test smells:\n{smell_lines}\n\n"
-        f"Original test file:\n```python\n{source}\n```"
+        f"Detected test smells:\n{smell_lines}\n\nOriginal test file:\n```python\n{source}\n```"
     )
     return [
         Message(role="system", content=_REFACTOR_SYSTEM_PROMPT),
@@ -341,9 +340,7 @@ class TestSmellRefactorer:
             timeout_s=timeout_s,
             mutation_score_fn=mutation_score_fn,
         )
-        smells_after = (
-            verdict.candidate.smell_count if verdict.accepted else report.total_smells
-        )
+        smells_after = verdict.candidate.smell_count if verdict.accepted else report.total_smells
         return RefactorResult(
             file_path=str(test_file).replace("\\", "/"),
             applied=verdict.accepted,

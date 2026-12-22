@@ -6,7 +6,7 @@ description: Ngữ cảnh gốc của dự án PyMutRoute (Đề án Thạc sĩ 
 # PyMutRoute — Ngữ cảnh dự án
 
 ## 1. Danh tính dự án
-- **Repo:** `/home/antigravity/pymutroute`
+- **Repo:** `.` (thư mục gốc dự án PyMutRoute)
 - **Tên đề án (VI):** Nghiên cứu và phát triển hệ thống sinh kiểm thử đơn vị tự động tối ưu chi phí cho dự án Python kết hợp định tuyến mô hình ngôn ngữ và kiểm thử đột biến.
 - **Tên paper (EN):** Cost-Aware Multi-File Python Unit Test Generation via Call-Graph Slicing, Equivalent Mutant Filtering, and Cascaded SLM–LLM Routing
 - **Mục tiêu kép:** (1) sản phẩm phần mềm bảo vệ Đề án Thạc sĩ KTPM; (2) paper nộp APSEC 2027 / ASE 2027 Tool Track → mở rộng IST/JSS / SANER 2028.

@@ -56,9 +56,9 @@
 - [ ] V2.4.3 *(Cần xác nhận API live)* Ablation kép: Component Ablation (C1/C2/C3) + Speed Optimization Ablation (6 giải pháp)
 
 ### V2.5 — Vệ sinh Repo, Tái lập 100%, CI & Đồng bộ Tài liệu
-- [ ] V2.5.1 Thêm `LICENSE` (MIT), `.gitattributes` (LF), chuẩn hóa CSV, sửa xung đột `MANIFEST.sha256` & `.gitignore` để `make reproduce` exit `0`
-- [ ] V2.5.2 Dọn `pynguin-report/` và file trùng, xóa đường dẫn cứng (`/home/antigravity/pymutroute`, `D:\PyMutRoute`, `/winfonts/`), nâng cấp CI & `verify_repo.py`
-- [ ] V2.5.3 Đồng bộ `README.md`, `REPRODUCE.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/ROADMAP.md`, `docs/risks.md`, `docs/reports/`, `defense_slides.md`, `paper/submissions/README.md`
+- [x] V2.5.1 Thêm `LICENSE` (MIT), `.gitattributes` (LF), chuẩn hóa CSV, sửa xung đột `MANIFEST.sha256` & `.gitignore` để `make reproduce` exit `0` (2026-12-22)
+- [x] V2.5.2 Dọn `pynguin-report/` và file trùng, xóa đường dẫn cứng (`/home/antigravity/pymutroute`, `D:\PyMutRoute`, `/winfonts/`), nâng cấp CI & `verify_repo.py` (2026-12-22)
+- [x] V2.5.3 Đồng bộ `README.md`, `REPRODUCE.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/ROADMAP.md`, `docs/risks.md`, `docs/reports/`, `defense_slides.md`, `paper/submissions/README.md` (2026-12-22)
 
 ### V2.6 — Đồng bộ Paper, Đề án & Gói Nộp (Sau V2.4.2–V2.4.3)
 - [ ] V2.6.1 Rà soát SOTA định kỳ, bổ sung `Straubinger et al.` & `AdverTest` vào `tab:sota`, chốt DOI Meta ACH & BibTeX
@@ -66,3 +66,4 @@
 
 ## 4. Nhật ký v2.0
 - 2026-12-22 · Khởi tạo nhánh `feat/roadmap-v2` từ `main` (`eab34f6`) theo Lộ trình A (Mốc 1–6 ngoại tuyến `$0`, dừng chờ xác nhận trước Mốc 7 live API).
+- 2026-12-22 · Hoàn tất Mốc 1–6 ngoại tuyến (`V2.0`, `V2.1`, `V2.2`, `V2.3`, `V2.4.1`, `V2.5`) với gói `pymutroute v0.2.0`, `MANIFEST.sha256` (`58/58` verified), `make verify` & `make reproduce` xanh. Dừng chờ kết nối endpoint SLM/LLM để bắt đầu Mốc 7 (`V2.4.2–V2.4.3` + `V2.6`).

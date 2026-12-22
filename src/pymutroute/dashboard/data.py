@@ -226,9 +226,7 @@ def _load_per_symbol_csv(csv_path: Path) -> tuple[PerSymbolRow, ...]:
                     branch_coverage_pct=_as_float(raw.get("branch_coverage_pct", 0.0)),
                     total_mutants=_as_int(raw.get("total_mutants", 0)),
                     killed_mutants=_as_int(raw.get("killed_mutants", 0)),
-                    filtered_equivalent_mutants=_as_int(
-                        raw.get("filtered_equivalent_mutants", 0)
-                    ),
+                    filtered_equivalent_mutants=_as_int(raw.get("filtered_equivalent_mutants", 0)),
                     surviving_mutants=_as_int(raw.get("surviving_mutants", 0)),
                     slm_calls=_as_int(raw.get("slm_calls", 0)),
                     llm_calls=_as_int(raw.get("llm_calls", 0)),

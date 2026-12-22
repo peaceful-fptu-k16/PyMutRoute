@@ -249,9 +249,7 @@ def _write_per_symbol_csv(csv_path: Path, results: Sequence[AgentResult]) -> Non
                     "phase_a_slm_s": t.phase_a_slm_s,
                     "phase_a_llm_s": t.phase_a_llm_s,
                     "phase_a_pytest_s": t.phase_a_pytest_s,
-                    "mutmut_total_s": round(
-                        t.mutmut_init_s + t.mutmut_exec_s + t.mutmut_show_s, 6
-                    ),
+                    "mutmut_total_s": round(t.mutmut_init_s + t.mutmut_exec_s + t.mutmut_show_s, 6),
                     "c2_filter_s": t.c2_filter_s,
                     "phase_b_slm_s": t.phase_b_slm_s,
                     "phase_b_llm_s": t.phase_b_llm_s,

@@ -191,11 +191,7 @@ def test_regression_gate_verify_rules() -> None:
 
 def test_refactorer_applies_improvement_and_rolls_back_on_regression(tmp_path: Path) -> None:
     test_file = tmp_path / "test_demo.py"
-    original = (
-        "def test_calc():\n"
-        "    assert 1 + 2 == 4\n"
-        "    assert 2 + 2 == 6\n"
-    )
+    original = "def test_calc():\n    assert 1 + 2 == 4\n    assert 2 + 2 == 6\n"
     test_file.write_text(original, encoding="utf-8")
 
     # Case 1: SLM proposes a clean version that preserves coverage & reduces smells
@@ -234,12 +230,7 @@ def test_refactorer_applies_improvement_and_rolls_back_on_regression(tmp_path: P
 
     # Case 2: Coverage drops -> must roll back original test file
     test_file.write_text(original, encoding="utf-8")
-    regressed_clean = (
-        "```python\n"
-        "def test_calc():\n"
-        '    assert True, "weakened"\n'
-        "```"
-    )
+    regressed_clean = '```python\ndef test_calc():\n    assert True, "weakened"\n```'
     runner_drop = _MappedRunner(
         {
             "weakened": RunResult(

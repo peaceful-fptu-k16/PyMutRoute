@@ -915,8 +915,7 @@ def test_mutation_session_reuses_workspace_caches_diffs_and_skips_uncovered(
         if "results" in cmd:
             if len(run_calls) == 1:
                 proc.stdout = (
-                    "demo.calc.x_inc__mutmut_1: survived\n"
-                    "demo.calc.x_dec__mutmut_2: survived\n"
+                    "demo.calc.x_inc__mutmut_1: survived\ndemo.calc.x_dec__mutmut_2: survived\n"
                 )
             else:
                 proc.stdout = "demo.calc.x_inc__mutmut_1: killed\n"
@@ -959,14 +958,10 @@ def test_mutation_session_reuses_workspace_caches_diffs_and_skips_uncovered(
                 timeout_s=30,
             )
             assert second.aborted is False
-            assert [m.mutant_id for m in second.surviving_mutants] == [
-                "demo.calc.x_dec__mutmut_2"
-            ]
+            assert [m.mutant_id for m in second.surviving_mutants] == ["demo.calc.x_dec__mutmut_2"]
             # Only inc mutant was re-executed; dec was statically kept surviving.
             assert "demo.calc.x_inc__mutmut_1" in run_calls[1]
             assert "demo.calc.x_dec__mutmut_2" not in run_calls[1]
             assert len(set(workspaces)) == 1
             assert len(show_calls) == 2  # diff cache prevented any repeat `mutmut show`
         assert not ws.exists()
-
-

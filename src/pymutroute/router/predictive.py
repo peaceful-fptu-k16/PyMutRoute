@@ -250,9 +250,7 @@ def build_state_features(
     features["branch_coverage_pct"] = float(state.branch_coverage_pct)
     features["last_error_syntax"] = 1.0 if state.last_error_kind == ErrorKind.SYNTAX else 0.0
     features["last_error_import"] = 1.0 if state.last_error_kind == ErrorKind.IMPORT else 0.0
-    features["last_error_assertion"] = (
-        1.0 if state.last_error_kind == ErrorKind.ASSERTION else 0.0
-    )
+    features["last_error_assertion"] = 1.0 if state.last_error_kind == ErrorKind.ASSERTION else 0.0
     features["last_error_runtime"] = 1.0 if state.last_error_kind == ErrorKind.RUNTIME else 0.0
     features["last_error_timeout"] = 1.0 if state.last_error_kind == ErrorKind.TIMEOUT else 0.0
     return features
@@ -336,8 +334,7 @@ class PredictiveRouterPolicy:
 
         if self.cost_weight > 0.0 and state.round_index == 0:
             utility = (
-                prob * self.estimated_slm_latency_s
-                - self.cost_weight * self.estimated_llm_cost_usd
+                prob * self.estimated_slm_latency_s - self.cost_weight * self.estimated_llm_cost_usd
             )
             if utility < 0.0:
                 return self._probe_fallback().decide(state)

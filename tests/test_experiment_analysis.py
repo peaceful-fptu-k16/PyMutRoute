@@ -670,7 +670,3 @@ def test_v2_ablation_configs_load_valid(
         assert cfg.routing.predictive_low_threshold == pytest.approx(0.35)
         assert cfg.routing.predictive_threshold == pytest.approx(0.80)
         assert cfg.routing.predictive_cost_weight == pytest.approx(5000.0)
-
-
-
-

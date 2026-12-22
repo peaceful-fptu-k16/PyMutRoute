@@ -2,8 +2,9 @@ cff-version: 1.2.0
 title: "PyMutRoute: Cost-Aware Multi-File Python Unit Test Generation"
 message: "If you use PyMutRoute or its benchmark/mutant-label replication artifacts, please cite this software."
 type: software
-version: 0.1.0
-date-released: "2026-12-08"
+version: 0.2.0
+date-released: "2026-12-22"
+repository-code: "https://github.com/peaceful-fptu-k16/PyMutRoute"
 license: MIT
 authors:
   - family-names: "Nguyen"

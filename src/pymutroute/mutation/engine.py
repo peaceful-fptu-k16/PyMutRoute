@@ -186,9 +186,7 @@ def _resolve_file_lineno(
                     return min(matches, key=lambda ln: abs(ln - candidate))
 
     # Last-resort unique line match within the file.
-    unique_matches = [
-        idx + 1 for idx, text in enumerate(file_lines) if text.strip() == first_orig
-    ]
+    unique_matches = [idx + 1 for idx, text in enumerate(file_lines) if text.strip() == first_orig]
     if len(unique_matches) == 1:
         return unique_matches[0]
     return fallback
@@ -527,9 +525,7 @@ class MutmutEngine:
             def _stub_mutant(mutant_id: str) -> Mutant:
                 rel_path = _fallback_path_from_mutant_id(mutant_id)
                 file_path = (
-                    (project_root / rel_path).resolve()
-                    if not rel_path.is_absolute()
-                    else rel_path
+                    (project_root / rel_path).resolve() if not rel_path.is_absolute() else rel_path
                 )
                 return Mutant(
                     mutant_id=mutant_id,
@@ -759,9 +755,7 @@ class MutationSession:
             shutil.rmtree(self._staging_dir, ignore_errors=True)
         self._staging_dir = _stage_tests_in_project(workspace, test_dir, self._source_pkg)
         test_selection = self._staging_dir.relative_to(workspace).as_posix()
-        only_mutate_rel = _resolve_only_mutate_rel(
-            workspace, self._project_root, self._target_file
-        )
+        only_mutate_rel = _resolve_only_mutate_rel(workspace, self._project_root, self._target_file)
         pyproject_path = workspace / "pyproject.toml"
         original_pyproject = (
             pyproject_path.read_text(encoding="utf-8") if pyproject_path.is_file() else None

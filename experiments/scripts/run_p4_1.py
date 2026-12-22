@@ -798,9 +798,7 @@ def _run_pymutroute_project(
     config = load_config(cfg_path)
     effective_budget = 0.0 if config.routing.mode == "slm_only" else max_budget_usd
     routing_cfg = (
-        config.routing.model_copy(update=routing_overrides)
-        if routing_overrides
-        else config.routing
+        config.routing.model_copy(update=routing_overrides) if routing_overrides else config.routing
     )
     config = config.model_copy(
         update={
@@ -1510,8 +1508,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             with ThreadPoolExecutor(max_workers=args.jobs) as pool:
                 futures = [
-                    pool.submit(_run_one, seed, method, project)
-                    for seed, method, project in combos
+                    pool.submit(_run_one, seed, method, project) for seed, method, project in combos
                 ]
                 for fut in as_completed(futures):
                     exc = fut.exception()

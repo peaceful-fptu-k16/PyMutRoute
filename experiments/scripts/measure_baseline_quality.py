@@ -385,8 +385,7 @@ def evaluate_project(
             )
 
         self_shadowing = not (proj_dir / "__init__.py").is_file() and (
-            (proj_dir / f"{project}.py").is_file()
-            or (proj_dir / project / "__init__.py").is_file()
+            (proj_dir / f"{project}.py").is_file() or (proj_dir / project / "__init__.py").is_file()
         )
         uses_qualified = _detect_qualified_package_imports(tests_dir, project, proj_dir)
         avoid_sub_path = self_shadowing and uses_qualified

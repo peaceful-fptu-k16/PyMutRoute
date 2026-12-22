@@ -1,6 +1,6 @@
 # ROADMAP — PyMutRoute
 
-> Nguồn sự thật về tiến độ. Ký hiệu: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[!]` bị chặn.
+> Nguồn sự thật về tiến độ (`v0.1.0`). Bản nâng cấp `v0.2.0` xem tại [ROADMAP_V2.md](ROADMAP_V2.md). Ký hiệu: `[ ]` chưa làm · `[~]` đang làm · `[x]` xong · `[!]` bị chặn.
 > Mốc khởi động: 2026-11-30 (Tuần 1). Mục tiêu nộp: APSEC 2027 / ASE 2027 Tool Track (tháng 6–7/2027).
 
 ## P0 — Hạ tầng dự án (Tuần 0)
@@ -59,7 +59,7 @@
 ## P5 — Viết & Nộp (Tuần 20–24) · pmr-writer
 - [x] P5.1 Paper EN bản nháp đầy đủ (`paper/main.tex` + `sections/*.tex`, trọn bộ số liệu 300/300, BugsInPy, C2, P4.8/P4.9, 0 TODO) (2026-12-08)
 - [x] P5.2 Phản biện mô phỏng 3 reviewer → sửa (`docs/reviews/paper_round1.md` & `paper_round2.md`, hiệu chỉnh Holm–Bonferroni + chặn biên FP C2, đạt 0 🔴 / 0 🟠) (2026-12-08)
-- [x] P5.3 Replication package (`REPRODUCE.md`, `CITATION.cff`, `scripts/build_replication_manifest.py`, `results/MANIFEST.sha256` 51 tạo tác) (2026-12-08)
+- [x] P5.3 Replication package (`REPRODUCE.md`, `CITATION.cff`, `scripts/build_replication_manifest.py`, `results/MANIFEST.sha256` 58 tạo tác) (2026-12-08)
 - [x] P5.4 Quyển đề án VI (`thesis/ch1`–`ch6` đồng bộ trọn bộ 300/300, `26/26` BugsInPy, `180` C2, P4.7/P4.8/P4.9, 0 `[TODO]`/`[CHỜ]`) (2026-12-08)
 - [x] P5.5 Slide bảo vệ + checklist + xuất 4 bản PDF chuẩn xuất bản (`thesis/slides/defense_slides.md` 15 slide + `docs/submission_checklist.md` + `paper/main.pdf`, `paper/main_vi.pdf`, `thesis/de_an_thac_si.pdf`, `thesis/masters_thesis_en.pdf` với tác giả Nguyễn Thanh Bình / Nguyen Thanh Binh, sơ đồ vector TikZ/pgfplots, 0 lỗi tràn lề) (2026-12-09)
 
@@ -84,5 +84,5 @@
 - 2026-11-29 · P4.2 (26/26 BugsInPy) · Hoàn tất `experiments/scripts/run_p4_2.py` & `results/summary/rq1_bugs.csv` (chi phí **\$0.5326**, lũy kế **\$1.6577/\$50**): `PyMutRoute-full` phát hiện **15/26 (57.7%)** bug thật trên 6/6 dự án (gồm bug đa tệp `tqdm#2`; 2 bug `tqdm#1`, `youtube-dl#43` phát hiện bằng **SLM-only \$0.00**; TB **\$0.0163/bug**) so với `CoverUp` **2/26 (7.7%)** (+50.0pp).
 - 2026-12-08 · ROADMAP · Bổ sung chính thức P4.8 (Predictive router XGBoost) và P4.9 (Phát hiện & tái cấu trúc test smells) vào Phase 4 từ Backlog (Phương án A).
 - 2026-12-08 · P4.1 (300/300) · Hoàn tất toàn bộ 6 đợt P4.1 (20 dự án × 5 phương pháp × 3 seed = 300/300 tổ hợp), tổng lũy kế \$13.2604/\$50, chạy lại `run_p4_3.py` xuất bảng & kiểm định thống kê đa seed.
-- 2026-12-08 · P4.7, P4.8/P4.9 (3-seed) & P5.1–P5.5 · Sửa `run_p4_3.py` (7 họ + LOC thực), chạy P4.8 LOFO CV trên `1.056` symbol (95,36% Acc) & P4.9 kiểm toán `300` bộ test (`1,0252` smell/test), hoàn thiện paper EN + phản biện 2 vòng (`0` 🔴), gói tái lập SHA-256 (`51` tạo tác), quyển đề án VI (`ch1`–`ch6`), slide bảo vệ (15 slide) và `submission_checklist.md`.
+- 2026-12-08 · P4.7, P4.8/P4.9 (3-seed) & P5.1–P5.5 · Sửa `run_p4_3.py` (7 họ + LOC thực), chạy P4.8 LOFO CV trên `1.056` symbol (95,36% Acc) & P4.9 kiểm toán `300` bộ test (`1,0252` smell/test), hoàn thiện paper EN + phản biện 2 vòng (`0` 🔴), gói tái lập SHA-256 (`58` tạo tác), quyển đề án VI (`ch1`–`ch6`), slide bảo vệ (14+3 slide) và `submission_checklist.md`.
 - 2026-12-09 · Hoàn thiện Live P4.4/P4.8/P4.9, nâng cấp trình bày & biên dịch 4 bản PDF (VI+EN) · Chạy live 100% `P4.4` (ablation 18/18 + 6 điểm axial sensitivity), `P4.8` (`-20,6%` wall-clock, `-76,2%` SLM calls), `P4.9` (`$0` API, giảm `-7,89%` smells dưới RegressionGate, bảo toàn 100% pass/MS), chốt chi phí **`$14.9636 / $50.00`**, cập nhật tác giả **Nguyễn Thanh Bình / Nguyen Thanh Binh**, biên soạn & xuất trọn bộ 4 PDF chuẩn xuất bản không tràn lề (`paper/main.pdf`, `paper/main_vi.pdf`, `thesis/de_an_thac_si.pdf`, `thesis/masters_thesis_en.pdf`) kèm sơ đồ vector TikZ/pgfplots, và xác minh xanh toàn bộ `MANIFEST.sha256` / `verify_repo` / `ruff` / `mypy` / `pytest`.

@@ -2,18 +2,27 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/*"]
   pull_request:
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install
         run: make install
       - name: Verify repo + lint + type + test
         run: make verify
+      - name: Check formatting
+        run: .venv/bin/python -m ruff format --check .
+      - name: Verify replication manifest
+        run: .venv/bin/python scripts/build_replication_manifest.py --verify
+      - name: Build distribution packages
+        run: .venv/bin/python -m build

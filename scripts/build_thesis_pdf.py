@@ -251,11 +251,7 @@ def _preamble(lang: str) -> str:
     bib_lbl = "Tài liệu tham khảo" if is_vi else "References"
     tab_lbl = "Bảng" if is_vi else "Table"
     fig_lbl = "Hình" if is_vi else "Figure"
-    hdr_title = (
-        "Đề án Thạc sĩ KTPM -- PyMutRoute"
-        if is_vi
-        else "Master's Thesis -- PyMutRoute"
-    )
+    hdr_title = "Đề án Thạc sĩ KTPM -- PyMutRoute" if is_vi else "Master's Thesis -- PyMutRoute"
     cover_and_front = _COVER_FRONT_VI if is_vi else _COVER_FRONT_EN
 
     base = r"""\documentclass[12pt,a4paper]{report}
@@ -263,19 +259,25 @@ def _preamble(lang: str) -> str:
 \usepackage{setspace}
 \onehalfspacing
 \usepackage{fontspec}
-\setmainfont[
-  Path=/winfonts/,
-  BoldFont=timesbd.ttf,
-  ItalicFont=timesi.ttf,
-  BoldItalicFont=timesbi.ttf
-]{times.ttf}
-\setsansfont[
-  Path=/winfonts/,
-  BoldFont=arialbd.ttf,
-  ItalicFont=ariali.ttf,
-  BoldItalicFont=arialbi.ttf
-]{arial.ttf}
-\setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}
+\IfFileExists{/winfonts/times.ttf}{%
+  \setmainfont[
+    Path=/winfonts/,
+    BoldFont=timesbd.ttf,
+    ItalicFont=timesi.ttf,
+    BoldItalicFont=timesbi.ttf
+  ]{times.ttf}%
+  \setsansfont[
+    Path=/winfonts/,
+    BoldFont=arialbd.ttf,
+    ItalicFont=ariali.ttf,
+    BoldItalicFont=arialbi.ttf
+  ]{arial.ttf}%
+  \setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}%
+}{%
+  \setmainfont{Liberation Serif}%
+  \setsansfont{Liberation Sans}%
+  \setmonofont[Scale=0.82]{Liberation Mono}%
+}
 \usepackage{microtype}
 \usepackage{xurl}
 \usepackage{amsmath,amssymb,amsfonts}
@@ -475,9 +477,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                     if vi
                     else "System-level Use Case diagram for PyMutRoute."
                 ),
-                "__SYS__": (
-                    "Hệ thống PyMutRoute v0.1.0" if vi else "PyMutRoute v0.1.0 System"
-                ),
+                "__SYS__": ("Hệ thống PyMutRoute v0.1.0" if vi else "PyMutRoute v0.1.0 System"),
                 "__DEV__": "Lập trình viên Python" if vi else "Python Developer",
                 "__CI__": "Kỹ sư CI/CD" if vi else "CI/CD Engineer",
                 "__RES__": "Nhà nghiên cứu" if vi else "Researcher",
@@ -735,9 +735,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                 ),
                 "__M6__": r"\texttt{M\_act} (AST \$0 $\rightarrow$ SLM $T{=}0$)",
                 "__M7__": (
-                    "Diệt mutant (không tụt độ phủ)"
-                    if vi
-                    else "Kill mutant (no cov regression)"
+                    "Diệt mutant (không tụt độ phủ)" if vi else "Kill mutant (no cov regression)"
                 ),
                 "__M8__": (
                     r"Lưu $t^\star$ + \texttt{checkpoint.jsonl}"
@@ -978,9 +976,7 @@ def _pgfplots_pareto(lang: str) -> str:
             "__PYN__": "Pynguin (\$0,00; 8,8\%)" if vi else "Pynguin (\$0.00; 8.8\%)",
             "__COV__": "CoverUp (\$0,98; 57,6\%)" if vi else "CoverUp (\$0.98; 57.6\%)",
             "__FULL__": (
-                "PyMutRoute Full (\$1,31; 71,1\%)"
-                if vi
-                else "PyMutRoute Full (\$1.31; 71.1\%)"
+                "PyMutRoute Full (\$1,31; 71,1\%)" if vi else "PyMutRoute Full (\$1.31; 71.1\%)"
             ),
             "__DSLM__": "Pure-SLM (Bị trị)" if vi else "Pure-SLM (Dominated)",
             "__DLLM__": (
@@ -1038,14 +1034,10 @@ def _pgfplots_sensitivity(lang: str) -> str:
         {
             "__DEF__": "Mặc định" if vi else "Default",
             "__LEG1__": (
-                r"MS\textsubscript{all} TB (\%)"
-                if vi
-                else r"Mean MS\textsubscript{all} (\%)"
+                r"MS\textsubscript{all} TB (\%)" if vi else r"Mean MS\textsubscript{all} (\%)"
             ),
             "__LEG2__": (
-                r"Thời gian tổng ($\times 100$\,s)"
-                if vi
-                else r"Total Runtime ($\times 100$\,s)"
+                r"Thời gian tổng ($\times 100$\,s)" if vi else r"Total Runtime ($\times 100$\,s)"
             ),
             "__CAP__": (
                 "Quét độ nhạy 6 điểm theo trục quanh cấu hình mặc định $(k=2, m=1, T=5)$."
@@ -1298,10 +1290,7 @@ def _render_table(
     x_indices: list[int] = []
     if allow_tabularx:
         for i in range(ncols):
-            if raw_aligns[i] == "l" and (
-                (col_lens[i] > 20)
-                or (ncols <= 4 and col_lens[i] > 16)
-            ):
+            if raw_aligns[i] == "l" and ((col_lens[i] > 20) or (ncols <= 4 and col_lens[i] > 16)):
                 x_indices.append(i)
         if not x_indices and ncols <= 4 and total_chars > 65:
             x_indices.append(col_lens.index(max(col_lens)))
@@ -1314,9 +1303,7 @@ def _render_table(
     tabcolsep_pt = 3.5 if ncols >= 7 else 4.5
     tabcolsep_cmd = f"\\setlength{{\\tabcolsep}}{{{tabcolsep_pt}pt}}"
     clean_cap = (
-        re.sub(r"^\*\*(?:Bảng|Table)\s+[\d.]+:\*\*\s*", "", caption.strip())
-        if caption
-        else ""
+        re.sub(r"^\*\*(?:Bảng|Table)\s+[\d.]+:\*\*\s*", "", caption.strip()) if caption else ""
     )
 
     use_longtable = len(rows) >= 8 and has_x and total_chars > 130
@@ -1358,12 +1345,14 @@ def _render_table(
             lines.append(r"    \rowcolor{hdrbg}")
             hdr = " & ".join(f"\\textbf{{{_format_inline(c)}}}" for c in rows[0])
             lines.append(f"    {hdr} \\\\")
-        lines.extend([
-            r"    \midrule",
-            r"    \endhead",
-            r"    \bottomrule",
-            r"    \endfoot",
-        ])
+        lines.extend(
+            [
+                r"    \midrule",
+                r"    \endhead",
+                r"    \bottomrule",
+                r"    \endfoot",
+            ]
+        )
         for row in rows[1:]:
             padded = [row[i] if i < len(row) else "" for i in range(ncols)]
             body = " & ".join(_format_inline(c) for c in padded)
@@ -1439,9 +1428,7 @@ def _render_code_block(block_lines: list[str]) -> str:
         r"\par\smallskip\noindent" + "\n"
         r"\fcolorbox{navyaccent!40}{boxbg}{%" + "\n"
         r"\begin{minipage}{\dimexpr\textwidth-16pt\relax}" + "\n"
-        r"\ttfamily\footnotesize\raggedright\setlength{\parindent}{0pt}" + "\n"
-        + inner
-        + "\n"
+        r"\ttfamily\footnotesize\raggedright\setlength{\parindent}{0pt}" + "\n" + inner + "\n"
         r"\end{minipage}%" + "\n"
         r"}\par\smallskip"
     )
@@ -1629,9 +1616,7 @@ def convert_markdown_chapter(md_text: str, *, lang: str, chapter_num: int) -> st
         if stripped.startswith(">"):
             close_lists()
             quote_text = stripped.lstrip(">").strip()
-            out.append(
-                f"\\begin{{thesisquote}}{_format_inline(quote_text)}\\end{{thesisquote}}"
-            )
+            out.append(f"\\begin{{thesisquote}}{_format_inline(quote_text)}\\end{{thesisquote}}")
             i += 1
             continue
 

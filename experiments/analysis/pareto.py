@@ -261,8 +261,7 @@ def render_pareto_svg(
             "Pareto-optimal</text>",
             f'  <rect x="{lx - 0.5}" y="{ly + 17}" width="9" height="9" '
             'fill="#94a3b8" stroke="#475569" stroke-width="1.2"/>',
-            f'  <text x="{lx + 16}" y="{ly + 25}" font-size="11" fill="#374151">'
-            "Dominated</text>",
+            f'  <text x="{lx + 16}" y="{ly + 25}" font-size="11" fill="#374151">Dominated</text>',
             "</svg>",
         ]
     )

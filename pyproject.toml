@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymutroute"
-version = "0.1.0"
+version = "0.2.0"
 description = "Cost-aware multi-file Python unit test generation via call-graph slicing, equivalent mutant filtering, and cascaded SLM-LLM routing."
 readme = "README.md"
 requires-python = ">=3.11"

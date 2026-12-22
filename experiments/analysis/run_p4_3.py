@@ -186,9 +186,7 @@ def aggregate_families(
             avail = [by_pm[(p, meth)] for p in members if (p, meth) in by_pm]
             if not avail:
                 continue
-            by_fm[(fam, meth)] = {
-                c: sum(a[c] for a in avail) / len(avail) for c in cols
-            }
+            by_fm[(fam, meth)] = {c: sum(a[c] for a in avail) / len(avail) for c in cols}
     return by_fm, family_order
 
 
@@ -506,9 +504,7 @@ def run_analysis(
                 "full_detected": f"{tot_f}/{tot_n} ({100.0 * tot_f / tot_n:.1f}%)",
                 "full_cost_usd": round(sum(bug_agg[p]["full_cost"] for p in bug_projects), 4),
                 "coverup_detected": f"{tot_c}/{tot_n} ({100.0 * tot_c / tot_n:.1f}%)",
-                "coverup_cost_usd": round(
-                    sum(bug_agg[p]["coverup_cost"] for p in bug_projects), 4
-                ),
+                "coverup_cost_usd": round(sum(bug_agg[p]["coverup_cost"] for p in bug_projects), 4),
             }
         )
         write_csv(

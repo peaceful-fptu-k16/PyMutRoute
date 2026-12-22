@@ -888,8 +888,8 @@ def run_pymutroute_on_bug(
         raw_slm.close()
         llm_client.close()
 
-    fixed_passed, buggy_failed, detected, passing_nodes, failing_nodes = (
-        evaluate_regression_tests(venv_python, fixed_dir, buggy_dir, generated_files)
+    fixed_passed, buggy_failed, detected, passing_nodes, failing_nodes = evaluate_regression_tests(
+        venv_python, fixed_dir, buggy_dir, generated_files
     )
 
     elapsed_s = round(time.perf_counter() - t0, 3)
@@ -1181,8 +1181,8 @@ def run_coverup_on_bug(
         conftest_leftover.unlink()
 
     generated_files = sorted(gen_dir.glob("test_*.py"))
-    fixed_passed, buggy_failed, detected, passing_nodes, failing_nodes = (
-        evaluate_regression_tests(venv_python, fixed_dir, buggy_dir, generated_files)
+    fixed_passed, buggy_failed, detected, passing_nodes, failing_nodes = evaluate_regression_tests(
+        venv_python, fixed_dir, buggy_dir, generated_files
     )
 
     elapsed_s = round(time.perf_counter() - t0, 3)
@@ -1348,9 +1348,7 @@ def main(argv: list[str] | None = None) -> int:
                 fixed_dir, buggy_dir, venv_py = checkout_bug_pair(bug, Path(tmp))
                 slicer = build_slicer(fixed_dir, slicer_cfg)
                 discovered = slicer.discover_symbols(fixed_dir)
-                syms = extract_modified_symbols(
-                    buggy_dir, fixed_dir, bug.changed_files, discovered
-                )
+                syms = extract_modified_symbols(buggy_dir, fixed_dir, bug.changed_files, discovered)
                 sym_str = ", ".join(f"{s.module}.{s.qualname}" for s in syms) or "<NONE>"
                 print(
                     f"[DRY] {bug.key:14s} py{bug.python_version} "
@@ -1483,9 +1481,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[p4.2] BUDGET CAP REACHED: {exc}", file=sys.stderr, flush=True)
         return 4
 
-    final_cost = rebuild_summary_csv(
-        args.output_root, args.summary_csv, all_bugs, VALID_METHODS
-    )
+    final_cost = rebuild_summary_csv(args.output_root, args.summary_csv, all_bugs, VALID_METHODS)
     print(
         f"[p4.2] Completed. Summary saved to {args.summary_csv} (total_cost=${final_cost:.4f})",
         flush=True,

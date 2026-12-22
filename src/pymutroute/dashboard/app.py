@@ -91,9 +91,7 @@ def _render_overview_tab(st: Any, bundle: RunBundle, cost_cmp: CostComparison) -
 
     if bundle.timing:
         st.markdown("### Timing Breakdown (s)")
-        stage_items = [
-            (k, v) for k, v in bundle.timing.items() if k != "wall_total_s" and v >= 0.0
-        ]
+        stage_items = [(k, v) for k, v in bundle.timing.items() if k != "wall_total_s" and v >= 0.0]
         if stage_items:
             st.bar_chart(
                 {

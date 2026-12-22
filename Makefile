@@ -1,4 +1,4 @@
-.PHONY: help venv install lint format type test check verify check-models sync-skills tables reproduce
+.PHONY: help venv install lint format type test check verify check-models tables reproduce
 
 PY ?= .venv/bin/python
 
@@ -11,6 +11,8 @@ help:
 	@echo "make check        - lint + type + test"
 	@echo "make check-models - kiểm tra cấu hình & kết nối SLM/LLM endpoint"
 	@echo "make verify       - kiểm tra toàn vẹn repo (skill, agent, docs) + check"
+	@echo "make tables       - tái tạo thống kê Holm-Bonferroni, Pareto & bảng LaTeX/MD"
+	@echo "make reproduce    - kiểm chứng MANIFEST.sha256 + make tables"
 
 venv:
 	test -d .venv || python3 -m venv .venv

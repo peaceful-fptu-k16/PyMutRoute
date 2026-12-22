@@ -505,5 +505,3 @@ def test_pipeline_parallel_deterministic_order_and_smell_refactor(tmp_path: Path
     assert len(list(refactor_report.generated_tests_dir.glob("test_*.py"))) == 6
     metrics = json.loads(refactor_report.metrics_path.read_text(encoding="utf-8"))
     assert metrics["llm_usage"]["slm_calls"] >= metrics["summary"]["slm_calls"]
-
-

@@ -342,4 +342,3 @@ def test_discover_symbols_deduplicates_class_methods_by_default(tmp_path: Path) 
     callee_pairs = {(c.module, c.qualname) for c in ctx.callees}
     assert ("calc.engine", "Calculator.add") in callee_pairs
     assert ("calc.engine", "Calculator._helper") in callee_pairs
-

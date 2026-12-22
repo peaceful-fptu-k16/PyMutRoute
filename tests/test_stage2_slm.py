@@ -369,4 +369,3 @@ class TestC2V2Upgrades:
         assert second.cost_usd == 0.0
         assert cached.cache_hits == 1
         assert len(client.calls) == 1
-

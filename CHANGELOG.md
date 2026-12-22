@@ -4,6 +4,27 @@ All notable changes to **PyMutRoute** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-22
+
+Roadmap v2.0 upgrade (`feat/roadmap-v2`) building on completed Phase 4–5 empirical evaluation (`P4.1–P4.9`, `P5.1–P5.5`: 300/300 MultiFileTest runs, 26/26 BugsInPy bugs, 180-mutant C2 audit, live P4.4/P4.8/P4.9, thesis VI/EN, and 5 venue packages; total verified live spend through v0.1.0: `$14.9636 / $50.00`).
+
+### Fixed
+
+- **Mutation & Sandbox Integrity (`V2.0`):** Fixed `mutmut results` timeout false-kills via `MutationRunResult.aborted`, rejected `NaN`/`Infinity` confidence values in C2 Stage 2, isolated `mutmut` into temporary workspace copies with process-group termination (`start_new_session=True` + `os.killpg(..., SIGKILL)`) and `PYTHONHASHSEED=0`, expanded `_sanitize_env`, added budget checks inside the C2 loop, and preserved Phase A progress on `ModelClientError`.
+- **Predictive Router Feature Extraction (`V2.3.1`):** Added `textwrap.dedent()` in `extract_ast_features()` so indented class methods parse accurately, and precomputed symbol features (`precompute_symbol_features`, `allow_disk_fallback=False`) to eliminate disk I/O inside `decide()`.
+- **RegressionGate Safety (`V2.3.4`):** Moved the `cand_smells >= base_smells` check ahead of baseline `runner.run()` and wrapped candidate execution in `try/except` rollback.
+- **Reproducibility & Portability (`V2.5`):** Added root `LICENSE` (MIT) and `.gitattributes` (LF), normalized CRLF CSVs and stripped UTF-8 BOM from `mutants_rater2.csv`, removed tracked `pynguin-report/` and duplicate `mutants_rater2_template.csv`, un-ignored `results/models/*.json`, fixed `results/MANIFEST.sha256` verification (`58/58` verified artifacts on disk), removed hardcoded machine paths across `.agents/` and `paper/submissions/README.md`, and added `/winfonts/` fallback to Liberation fonts in XeTeX preambles.
+
+### Added
+
+- **Timing Telemetry & Clean Baseline (`V2.0`):** Added `TimingBreakdown` to `AgentResult`, `per_symbol.csv`, `metrics.json["timing"]`, `PipelineReport.timing`, and Streamlit Dashboard Overview; added `experiments/configs/pure_llm.yaml` (`stage1_enabled: false`, `stage2_enabled: false`).
+- **Persistent/Incremental Mutation & Batch Killing (`V2.1`, ADR-0006):** Added `MutationConfig`, `MutationSession` (single temp workspace copy, diff cache, incremental `covered_lines` skip), `group_mutants_for_batch()`, `build_batch_mutant_kill_prompt()`, and partial-kill carryover (`batch_size=3` default).
+- **C2 Precision Upgrades & Caching (`V2.2`):** Restricted Stage-1 `_is_pure_expr` to conservative AST nodes, added Rule 6 bytecode TCE and `check_non_equivalent_veto` hard guards, upgraded Stage 2 to counterexample-first prompting with `confidence_threshold=0.85` and `self_consistency_passes`, and added thread-safe `CachedEquivalenceFilter`.
+- **Cost-Aware Tri-Zone Predictive Router v2 (`V2.3.1`, ADR-0007):** Added Platt scaling (`calibration_a`, `calibration_b`) on `JsonTreeEnsemble`, Tri-Zone routing (`low_threshold`, `threshold`, `cost_weight`), and `--target phase_a_fail`, `--scale-pos-weight auto`, `--calibrate`, and `--pareto-out` in `train_predictive_router.py`.
+- **Adaptive Early Stopping, File-Grouped Parallelism & Parity (`V2.3.2–V2.3.4`, ADR-0008):** Added Phase A/B adaptive early stopping in `BudgetConfig`, `ExecutionConfig` (`max_workers`, per-tier semaphores, caching, optional `enable_smell_refactor`), CLI flags (`--mode predictive`, `--predictive-model`, `--predictive-threshold`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`), and `action.yml` parity (`env: PMR_RUN_DIR`).
+- **Holm–Bonferroni Statistics & v2 Ablation Suite (`V2.4.1`):** Implemented `holm_bonferroni()` in `experiments/analysis/stats.py`, emitted `p_adj` and `significant_adj_005` in `rq1_rq2_stats.{csv,tex,md}`, added 6 `experiments/configs/v2_*.yaml` configs, and created `experiments/v2_benchmark_candidates.md` (8 candidate repos for `n=15` families).
+- **Hardened CI & Repo Verification (`V2.5`):** Expanded `.github/workflows/ci.yml` (`feat/*`, Python `3.11`/`3.12`, `ruff format --check`, manifest check, `python -m build`) and `scripts/verify_repo.py` (`LICENSE`, `.gitattributes`, `.agents/` portability, reverse ROADMAP/card sync, manifest entry existence).
+
 ## [0.1.0] - 2026-11-28
 
 First complete software engineering release covering **Phase 0 (Infrastructure)**, **Phase 1 (Survey & Benchmark Setup)**, **Phase 2 (Core Engine — C1/C2/C3)**, and **Phase 3 (Productization & Packaging)**.

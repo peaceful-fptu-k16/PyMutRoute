@@ -1,4 +1,4 @@
-﻿mutant_id,project,module,line,original,mutated,stage1_filtered,stage2_filtered,stage2_confidence,predicted_equivalent,label,reason,rater
+mutant_id,project,module,line,original,mutated,stage1_filtered,stage2_filtered,stage2_confidence,predicted_equivalent,label,reason,rater
 mahjong.round.xǁMahjongRoundǁ__init____mutmut_9,mahjong,mahjong/round.py,19,self.direction = 1,self.direction = None,false,false,0.9000,false,killable,A newly constructed round exposes direction 1 versus None.,rater2
 stock.structure.x_validate_attributes__mutmut_4,stock,stock/structure.py,53,elif callable(val) and val.__annotations__:,elif callable(None) and val.__annotations__:,false,false,1.0000,false,killable,An annotated callable no longer enters the callable-validation branch because callable(None) is False.,rater2
 gin_rummy.move.xǁPickupDiscardMoveǁ__init____mutmut_9,gin_rummy,gin_rummy/move.py,55,"raise GinRummyProgramError(""action must be PickUpDiscardAction."")","raise GinRummyProgramError(""ACTION MUST BE PICKUPDISCARDACTION."")",false,false,1.0000,false,killable,The wrong-action exception message changes case; a message assertion distinguishes it.,rater2

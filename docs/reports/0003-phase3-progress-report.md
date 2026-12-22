@@ -1,6 +1,6 @@
 # Báo cáo tiến độ Đề án — Hoàn thành Phase 3 (Sản phẩm Kỹ thuật Phần mềm v0.1.0)
 
-**Học viên:** `<Họ tên>` · **GVHD:** `<Họ tên>` · **Ngày báo cáo:** 2026-11-27
+**Học viên:** Nguyễn Thanh Bình · **GVHD:** `<Họ tên>` · **Ngày báo cáo:** 2026-11-27
 **Đề tài:** Nghiên cứu và phát triển hệ thống sinh kiểm thử đơn vị tự động tối ưu chi phí cho dự án Python kết hợp định tuyến mô hình ngôn ngữ và kiểm thử đột biến
 
 ## 1. Công việc đã hoàn thành (Phase 3 — P3.1 đến P3.5)

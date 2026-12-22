@@ -66,16 +66,16 @@ def _render_symbol_rows(per_symbol_rows: Sequence[Mapping[str, Any]]) -> str:
 
         parts.append(
             "<tr>"
-            f"<td><code>{symbol}</code><div class=\"sub-text\">{module}</div></td>"
+            f'<td><code>{symbol}</code><div class="sub-text">{module}</div></td>'
             f"<td>{status_badge}</td>"
-            f"<td class=\"num\">{line_cov:.1f}%</td>"
-            f"<td class=\"num\">{branch_cov:.1f}%</td>"
-            f"<td class=\"num\">{killed}/{total_mut}</td>"
-            f"<td class=\"num\">{eq_filtered}</td>"
-            f"<td class=\"num\">{slm_calls}</td>"
-            f"<td class=\"num\">{llm_calls}</td>"
-            f"<td class=\"num\" title=\"{reasons}\">{escalations}</td>"
-            f"<td class=\"num\">${cost_usd:.4f}</td>"
+            f'<td class="num">{line_cov:.1f}%</td>'
+            f'<td class="num">{branch_cov:.1f}%</td>'
+            f'<td class="num">{killed}/{total_mut}</td>'
+            f'<td class="num">{eq_filtered}</td>'
+            f'<td class="num">{slm_calls}</td>'
+            f'<td class="num">{llm_calls}</td>'
+            f'<td class="num" title="{reasons}">{escalations}</td>'
+            f'<td class="num">${cost_usd:.4f}</td>'
             "</tr>"
         )
     return "\n".join(parts)

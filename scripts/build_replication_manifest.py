@@ -53,7 +53,8 @@ def generate_manifest(
     rel_paths = collect_artifact_paths(root)
     lines = [f"{sha256_file(root / rel)}  {rel.as_posix()}" for rel in rel_paths]
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with manifest_path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines) + "\n")
     return manifest_path, len(lines)
 
 

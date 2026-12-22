@@ -313,8 +313,6 @@ def test_openai_compat_client_retries_incomplete_chunked_read() -> None:
     assert comp.text == "chunk-ok"
 
 
-
-
 @pytest.mark.live
 def test_live_slm_endpoint_ping() -> None:
     base_url = os.environ.get("PMR_SLM_BASE_URL")
