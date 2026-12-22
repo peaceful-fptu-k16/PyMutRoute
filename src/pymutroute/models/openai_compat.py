@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import random
 import sys
+import threading
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -69,6 +70,33 @@ class OpenAICompatClient:
                 limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=15.0),
             )
         )
+        self._retry_lock = threading.Lock()
+        self._transient_retries = 0
+        self._retry_overhead_s = 0.0
+        self._retry_events: list[str] = []
+
+    def _record_retry(self, reason: str, wasted_s: float) -> None:
+        with self._retry_lock:
+            self._transient_retries += 1
+            self._retry_overhead_s += max(0.0, wasted_s)
+            if len(self._retry_events) < 50:
+                self._retry_events.append(reason[:160])
+
+    def retry_stats(self) -> dict[str, Any]:
+        """Return thread-safe snapshot of transient retry count, overhead seconds, and samples."""
+        with self._retry_lock:
+            return {
+                "retries": self._transient_retries,
+                "overhead_s": round(self._retry_overhead_s, 4),
+                "events": list(self._retry_events),
+            }
+
+    def reset_retry_stats(self) -> None:
+        """Reset recorded transient retry statistics."""
+        with self._retry_lock:
+            self._transient_retries = 0
+            self._retry_overhead_s = 0.0
+            self._retry_events.clear()
 
     @property
     def tier(self) -> Tier:
@@ -156,12 +184,14 @@ class OpenAICompatClient:
             return min(20.0, base_delay * exp_factor) + random.uniform(0.0, 0.5)
 
         for attempt in range(max_429_retries + 1):
+            attempt_start = time.perf_counter()
             try:
                 response = self._client.post(url, json=payload, headers=headers)
             except httpx.HTTPError as exc:
                 last_error = f"HTTP transport error: {exc}"
                 if attempt < max_transient_retries:
                     delay = _transient_delay(attempt)
+                    self._record_retry(last_error, (time.perf_counter() - attempt_start) + delay)
                     logger.warning(
                         "Transient error calling %s (attempt %d/%d): %s; retrying in %.2fs",
                         self._model_id,
@@ -182,6 +212,9 @@ class OpenAICompatClient:
                     last_error = f"Malformed JSON payload from {self._model_id}: {exc}"
                     if attempt < max_transient_retries:
                         delay = _transient_delay(attempt)
+                        self._record_retry(
+                            last_error, (time.perf_counter() - attempt_start) + delay
+                        )
                         logger.warning(
                             "Malformed JSON from %s (attempt %d/%d); retrying in %.2fs",
                             self._model_id,
@@ -208,6 +241,9 @@ class OpenAICompatClient:
                         raise ModelClientError(last_error)
                     if attempt < max_transient_retries:
                         delay = _transient_delay(attempt)
+                        self._record_retry(
+                            last_error, (time.perf_counter() - attempt_start) + delay
+                        )
                         logger.warning(
                             "Upstream error payload from %s (attempt %d/%d); retrying in %.2fs",
                             self._model_id,
@@ -247,6 +283,7 @@ class OpenAICompatClient:
                                 30.0,
                                 max(self._retry_backoff_s * 4.0, 2.0) * (2**attempt),
                             ) + random.uniform(0.0, 1.0)
+                    self._record_retry(last_error, (time.perf_counter() - attempt_start) + delay)
                     logger.warning(
                         "Rate limit 429 from %s (attempt %d/%d); retrying in %.2fs",
                         self._model_id,
@@ -262,6 +299,7 @@ class OpenAICompatClient:
             if response.status_code in _CLOUDFLARE_ORIGIN_CODES:
                 if attempt < max_transient_retries:
                     delay = _transient_delay(attempt)
+                    self._record_retry(last_error, (time.perf_counter() - attempt_start) + delay)
                     logger.warning(
                         "Cloudflare origin error %d from %s (attempt %d/%d); retrying in %.2fs",
                         response.status_code,
@@ -277,6 +315,7 @@ class OpenAICompatClient:
 
             if response.status_code in _RETRYABLE_STATUS_CODES and attempt < self._max_retries:
                 delay = self._retry_backoff_s * (2**attempt)
+                self._record_retry(last_error, (time.perf_counter() - attempt_start) + delay)
                 logger.warning(
                     "Retryable status %d from %s (attempt %d/%d); retrying in %.2fs",
                     response.status_code,

@@ -340,3 +340,38 @@ def test_openai_compat_client_default_keepalive_limits() -> None:
         pool = client._client._transport._pool  # type: ignore[attr-defined]
         assert pool._max_keepalive_connections == 4
         assert pool._keepalive_expiry == pytest.approx(15.0)
+
+
+def test_openai_compat_client_retry_stats_and_reset() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        _ = request
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(503, text="temporary overload")
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
+        client = OpenAICompatClient(
+            base_url="https://mock.local/v1",
+            model_id="deepseek-v4-pro",
+            tier=Tier.LLM,
+            max_retries=2,
+            retry_backoff_s=0.0,
+            http_client=http_client,
+        )
+        comp = client.complete([Message(role="user", content="ping")])
+        assert comp.text == "ok"
+        stats = client.retry_stats()
+        assert stats["retries"] == 1
+        assert stats["overhead_s"] >= 0.0
+        assert len(stats["events"]) == 1
+        client.reset_retry_stats()
+        assert client.retry_stats() == {"retries": 0, "overhead_s": 0.0, "events": []}

@@ -1353,6 +1353,18 @@ def _run_pymutroute_project(
                     + "\n",
                     encoding="utf-8",
                 )
+            slm_retry_fn = getattr(raw_slm, "retry_stats", None)
+            llm_retry_fn = getattr(raw_llm, "retry_stats", None)
+            slm_retry = (
+                slm_retry_fn()
+                if callable(slm_retry_fn)
+                else {"retries": 0, "overhead_s": 0.0, "events": []}
+            )
+            llm_retry = (
+                llm_retry_fn()
+                if callable(llm_retry_fn)
+                else {"retries": 0, "overhead_s": 0.0, "events": []}
+            )
             raw_slm.close()
             raw_llm.close()
 
@@ -1374,6 +1386,16 @@ def _run_pymutroute_project(
     else:
         elapsed_s = cpu_sum_elapsed_s
 
+    total_retries = int(slm_retry["retries"]) + int(llm_retry["retries"])
+    retry_overhead_s = round(float(slm_retry["overhead_s"]) + float(llm_retry["overhead_s"]), 4)
+    network_retries = {
+        "slm_retries": int(slm_retry["retries"]),
+        "llm_retries": int(llm_retry["retries"]),
+        "total_retries": total_retries,
+        "retry_overhead_s": retry_overhead_s,
+    }
+    timing_contaminated = total_retries > 0
+
     if exclude_errors and (errored_symbols or len(ordered_records) < len(target_symbols)):
         return {
             "project": project,
@@ -1386,6 +1408,8 @@ def _run_pymutroute_project(
             "cost_usd": round(cumulative_cost, 6),
             "elapsed_s": elapsed_s,
             "symbol_jobs": effective_symbol_jobs,
+            "network_retries": network_retries,
+            "timing_contaminated": timing_contaminated,
         }
 
     fieldnames = [
@@ -1481,12 +1505,31 @@ def _run_pymutroute_project(
         "elapsed_s": elapsed_s,
         "cpu_sum_elapsed_s": cpu_sum_elapsed_s,
         "symbol_jobs": effective_symbol_jobs,
+        "network_retries": network_retries,
+        "timing_contaminated": timing_contaminated,
         "timing": timing_summary,
         "llm_usage": asdict(usage),
     }
     (run_dir / "gen_metrics.json").write_text(
         json.dumps(gen_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    if exclude_errors and timing_contaminated and retry_log_root is not None:
+        _append_retry_note(
+            retry_log_root,
+            {
+                "method": method,
+                "seed": seed,
+                "project": project,
+                "stage": "timing_retry_affected",
+                "reason": (
+                    f"slm_retries={slm_retry['retries']}, "
+                    f"llm_retries={llm_retry['retries']}, "
+                    f"retry_overhead_s={retry_overhead_s:.2f}s "
+                    f"(measured_elapsed_s={elapsed_s:.2f}s)"
+                ),
+                "partial_cost_usd": total_cost_usd,
+            },
+        )
     return gen_meta
 
 
@@ -1840,6 +1883,16 @@ def main(argv: list[str] | None = None) -> int:
                 f"[p4.1][gen-only] ({cnt}/{total_combos}) "
                 f"{method}/seed_{seed}/{project}: "
                 f"cost=${float(gen_meta.get('cost_usd', 0.0)):.4f}",
+                flush=True,
+            )
+            return
+
+        if args.exclude_errors and gen_meta.get("timing_contaminated"):
+            with state_lock:
+                spent_this_run += new_cost
+            print(
+                f"[p4.1][noted-timing-retry] {method}/seed_{seed}/{project}: "
+                f"network_retries={gen_meta.get('network_retries')}; excluded from eval/CSV.",
                 flush=True,
             )
             return

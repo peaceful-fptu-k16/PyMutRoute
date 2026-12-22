@@ -253,3 +253,71 @@ def test_p41_exclude_errors_and_concurrency_flags(tmp_path: Path) -> None:
     notes_md = (retry_root / "retry_notes.md").read_text(encoding="utf-8")
     assert "# Retry Notes (Excluded Errors)" in notes_md
     assert "tiny.ops.bad" in notes_md
+
+
+def test_p41_flags_timing_contaminated_on_transient_retries(tmp_path: Path) -> None:
+    dataset_root = tmp_path / "dataset"
+    proj_dir = dataset_root / "tiny"
+    proj_dir.mkdir(parents=True)
+    (proj_dir / "__init__.py").write_text("", encoding="utf-8")
+    (proj_dir / "ops.py").write_text(
+        "def inc(x: int) -> int:\n    return x + 1\n", encoding="utf-8"
+    )
+
+    class _RetryingFakeAgent:
+        def __init__(self, **kwargs: object) -> None:
+            llm_client = kwargs["llm_client"]
+            raw_llm = getattr(llm_client, "_inner", llm_client)
+            raw_llm._record_retry("HTTP transport error: read timeout", 3.5)  # type: ignore[attr-defined]
+
+        def run(
+            self,
+            symbol: Symbol,
+            context: object,
+            *,
+            project_dir: Path,
+            source_pkg: str,
+            initial_cost_usd: float = 0.0,
+        ) -> AgentResult:
+            _ = (context, project_dir, source_pkg, initial_cost_usd)
+            return AgentResult(
+                symbol=symbol,
+                best_test_code="def test_inc(): assert True\n",
+                passed=True,
+                coverage=CoverageReport(line_coverage_pct=100.0),
+                total_mutants=1,
+                killed_mutants=1,
+                filtered_equivalent_mutants=0,
+                surviving_mutants=0,
+                slm_calls=1,
+                llm_calls=1,
+                escalations=1,
+                escalation_reasons=(),
+                total_cost_usd=0.001,
+                total_tokens=15,
+                elapsed_s=4.0,
+            )
+
+    retry_root = tmp_path / "out"
+    run_dir = retry_root / "v2_full" / "seed_42" / "tiny"
+    with (
+        patch.object(p41, "DATASET_DIR", dataset_root),
+        patch("pymutroute.agent.loop.TestGenAgent", _RetryingFakeAgent),
+    ):
+        meta = p41._run_pymutroute_project(
+            method="v2_full",
+            project="tiny",
+            seed=42,
+            run_dir=run_dir,
+            max_budget_usd=1.0,
+            max_consecutive_slm_errors=3,
+            exclude_errors=True,
+            retry_log_root=retry_root,
+        )
+
+    assert meta["timing_contaminated"] is True
+    assert meta["network_retries"]["llm_retries"] == 1
+    assert meta["network_retries"]["retry_overhead_s"] == 3.5
+    notes_md = (retry_root / "retry_notes.md").read_text(encoding="utf-8")
+    assert "timing_retry_affected" in notes_md
+    assert "llm_retries=1" in notes_md
