@@ -487,7 +487,19 @@ def test_p4_3_multiseed_and_family_aggregation(tmp_path: Path) -> None:
     assert res["families"] == 2
     assert res["seeds"] == [42, 1337]
     assert (summary_dir / "rq1_summary.csv").is_file()
-    assert (summary_dir / "rq1_rq2_stats.csv").is_file()
+    stats_csv = summary_dir / "rq1_rq2_stats.csv"
+    assert stats_csv.is_file()
+    with stats_csv.open("r", encoding="utf-8", newline="") as handle:
+        stat_rows = list(csv.DictReader(handle))
+    assert stat_rows
+    for srow in stat_rows:
+        assert "p_adj" in srow and "significant_adj_005" in srow
+        p_raw = float(srow["p_value"])
+        p_adj = float(srow["p_adj"])
+        assert 0.0 <= p_adj <= 1.0
+        assert p_adj >= p_raw - 1e-4
+    tex_text = (tmp_path / "paper_tables" / "rq1_rq2_stats.tex").read_text(encoding="utf-8")
+    assert r"p\_adj" in tex_text
     assert (tmp_path / "paper_figures" / "pareto.svg").is_file()
 
 
@@ -576,6 +588,89 @@ def test_load_project_locs_from_benchmarks_lock() -> None:
     assert locs["blackjack"] == 401
     assert locs["nolimitholdem"] == 1562
     assert sum(locs.values()) == 13092
+
+
+def test_holm_bonferroni_monotonicity_ties_and_validation() -> None:
+    from experiments.analysis.stats import holm_bonferroni
+
+    assert holm_bonferroni([]) == []
+
+    # n=7 exact Wilcoxon floor with m=4 comparisons: 0.015625 * 4 = 0.0625 (> 0.05)
+    raw = [0.015625, 0.046875, 0.21875, 0.375]
+    assert holm_bonferroni(raw) == [0.0625, 0.140625, 0.4375, 0.4375]
+
+    # Ties preserve equal ordering and monotonicity + clamping at 1.0
+    tied = [0.02, 0.40, 0.02, 0.90]
+    adj_tied = holm_bonferroni(tied)
+    assert adj_tied == [0.08, 0.8, 0.08, 0.9]
+
+    clamped = [0.5, 0.6, 0.7]
+    assert holm_bonferroni(clamped) == [1.0, 1.0, 1.0]
+
+    with pytest.raises(ValueError, match="finite"):
+        holm_bonferroni([0.1, float("nan")])
+    with pytest.raises(ValueError, match=r"\[0.0, 1.0\]"):
+        holm_bonferroni([-0.01])
+    with pytest.raises(ValueError, match=r"\[0.0, 1.0\]"):
+        holm_bonferroni([1.2])
+
+
+@pytest.mark.parametrize(
+    ("filename", "tag", "mode", "persistent", "batch_size", "max_workers", "enable_cache"),
+    [
+        ("v2_full.yaml", "v2_full", "cascaded", True, 3, 2, True),
+        (
+            "v2_ablation_no_persistent.yaml",
+            "v2_ablation_no_persistent",
+            "cascaded",
+            False,
+            3,
+            2,
+            True,
+        ),
+        ("v2_ablation_no_batch.yaml", "v2_ablation_no_batch", "cascaded", True, 1, 2, True),
+        (
+            "v2_ablation_no_early_stop.yaml",
+            "v2_ablation_no_early_stop",
+            "cascaded",
+            True,
+            3,
+            2,
+            True,
+        ),
+        ("v2_ablation_no_parallel.yaml", "v2_ablation_no_parallel", "cascaded", True, 3, 1, False),
+        ("v2_predictive_trizone.yaml", "v2_predictive_trizone", "predictive", True, 3, 2, True),
+    ],
+)
+def test_v2_ablation_configs_load_valid(
+    filename: str,
+    tag: str,
+    mode: str,
+    persistent: bool,
+    batch_size: int,
+    max_workers: int,
+    enable_cache: bool,
+) -> None:
+    cfg = load_config(CONFIGS_DIR / filename, env={})
+    assert cfg.logging.tag == tag
+    assert cfg.routing.mode == mode
+    assert cfg.mutation.persistent_session is persistent
+    assert cfg.mutation.incremental is persistent
+    assert cfg.mutation.batch_size == batch_size
+    assert cfg.execution.max_workers == max_workers
+    assert cfg.execution.enable_cache is enable_cache
+    assert cfg.models.slm.timeout_s == pytest.approx(120.0)
+    assert cfg.budget.max_mutants_per_symbol == 5
+    assert cfg.eq_filter.confidence_threshold == pytest.approx(0.85)
+    assert cfg.eq_filter.veto_guards_enabled is True
+    if filename == "v2_ablation_no_early_stop.yaml":
+        assert cfg.budget.early_stop_cov_patience == 99
+        assert cfg.budget.early_stop_target_ms_pct == pytest.approx(100.0)
+    if filename == "v2_predictive_trizone.yaml":
+        assert cfg.routing.predictive_low_threshold == pytest.approx(0.35)
+        assert cfg.routing.predictive_threshold == pytest.approx(0.80)
+        assert cfg.routing.predictive_cost_weight == pytest.approx(5000.0)
+
 
 
 

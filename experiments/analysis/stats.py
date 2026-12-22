@@ -3,6 +3,7 @@
 Implements:
 - Wilcoxon signed-rank test (exact DP for small untied samples, tie-corrected normal
   approximation otherwise)
+- Holm-Bonferroni step-down multiple-testing p-value adjustment
 - Vargha-Delaney A12 nonparametric effect size
 - Binary classification Precision / Recall / F1 / Accuracy
 - Cohen's kappa inter-rater agreement
@@ -291,6 +292,28 @@ def cohens_kappa(rater1: Sequence[str], rater2: Sequence[str]) -> CohenKappaResu
     )
 
 
+def holm_bonferroni(p_values: Sequence[float]) -> list[float]:
+    """Apply Holm-Bonferroni step-down adjustment to a family of p-values.
+
+    Enforces monotonicity across sorted ranks and clamps outputs to ``[0.0, 1.0]``.
+    """
+    m = len(p_values)
+    if m == 0:
+        return []
+    for idx, p in enumerate(p_values):
+        if not math.isfinite(p) or not (0.0 <= p <= 1.0):
+            raise ValueError(f"p-value at index {idx} must be finite in [0.0, 1.0], got {p}")
+
+    indexed = sorted(enumerate(p_values), key=lambda pair: (pair[1], pair[0]))
+    adjusted = [0.0] * m
+    running_max = 0.0
+    for rank, (orig_idx, p_val) in enumerate(indexed):
+        scaled = (m - rank) * p_val
+        running_max = max(running_max, scaled)
+        adjusted[orig_idx] = round(min(1.0, running_max), 8)
+    return adjusted
+
+
 __all__ = [
     "ClassificationMetrics",
     "CohenKappaResult",
@@ -298,6 +321,7 @@ __all__ = [
     "WilcoxonResult",
     "classification_metrics",
     "cohens_kappa",
+    "holm_bonferroni",
     "mean_std",
     "vargha_delaney_a12",
     "wilcoxon_signed_rank",

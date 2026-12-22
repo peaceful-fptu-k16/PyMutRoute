@@ -51,7 +51,7 @@ _TABLE_METADATA: dict[str, tuple[str, str]] = {
         "tab:rq1-summary",
     ),
     "rq1_rq2_stats": (
-        "Wilcoxon Signed-Rank Tests and Vargha-Delaney A12 Effect Sizes",
+        "Wilcoxon Signed-Rank Tests (Holm-Bonferroni Adjusted) and Vargha-Delaney A12 Effect Sizes",
         "tab:rq1-rq2-stats",
     ),
     "pareto_frontier": (

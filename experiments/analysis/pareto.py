@@ -100,6 +100,7 @@ def export_pareto_csv(points: Sequence[ParetoPoint], out_path: Path) -> Path:
         writer = csv.DictWriter(
             handle,
             fieldnames=["label", "cost_usd", "mutation_score_pct", "is_pareto"],
+            lineterminator="\n",
         )
         writer.writeheader()
         for pt in points:

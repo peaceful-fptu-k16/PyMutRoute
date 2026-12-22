@@ -51,7 +51,7 @@
 - [x] V2.3.4 Vá `RegressionGate` (check sớm + `try/finally` rollback) + đồng bộ CLI (`--mode predictive`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`), `action.yml`, và Dashboard + ADR-0007/0008 (2026-12-22)
 
 ### V2.4 — Thực nghiệm Thống nhất `v0.2.0` & Củng cố Thống kê
-- [ ] V2.4.1 *(Ngoại tuyến `$0`)* Cài **Holm–Bonferroni (`p_adj`)** vào `stats.py`/`run_p4_3.py`/`make_tables.py`, tạo config v2 ablation kép, lập danh mục dự án mở rộng `n ≥ 12` họ (`experiments/v2_benchmark_candidates.md`)
+- [x] V2.4.1 *(Ngoại tuyến `$0`)* Cài **Holm–Bonferroni (`p_adj`)** vào `stats.py`/`run_p4_3.py`/`make_tables.py`, tạo config v2 ablation kép, lập danh mục dự án mở rộng `n ≥ 12` họ (`experiments/v2_benchmark_candidates.md`) (2026-12-22)
 - [ ] V2.4.2 *(Cần xác nhận API live)* Chạy lại thực nghiệm chính 3 seeds (`v2_full`, `pure_llm`, `CoverUp`) + cross-model API chính hãng + BugsInPy công bằng
 - [ ] V2.4.3 *(Cần xác nhận API live)* Ablation kép: Component Ablation (C1/C2/C3) + Speed Optimization Ablation (6 giải pháp)
 

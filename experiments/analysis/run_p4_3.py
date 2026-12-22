@@ -28,7 +28,12 @@ from experiments.analysis.pareto import (
     export_pareto_csv,
     export_pareto_svg,
 )
-from experiments.analysis.stats import mean_std, vargha_delaney_a12, wilcoxon_signed_rank
+from experiments.analysis.stats import (
+    holm_bonferroni,
+    mean_std,
+    vargha_delaney_a12,
+    wilcoxon_signed_rank,
+)
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SUMMARY_DIR = ROOT / "results" / "summary"
@@ -79,7 +84,7 @@ def load_csv_rows(path: Path) -> list[dict[str, str]]:
 def write_csv(path: Path, fieldnames: list[str], rows: list[dict[str, object]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -384,6 +389,8 @@ def run_analysis(
 
     # 3. Pairwise Wilcoxon signed-rank + Vargha-Delaney A12 (All projects + Family-aggregated)
     stat_rows: list[dict[str, object]] = []
+    raw_p_values: list[float] = []
+    group_indices: dict[tuple[str, str], list[int]] = defaultdict(list)
     metrics_to_test = [
         ("line_cov_pct", "higher"),
         ("branch_cov_pct", "higher"),
@@ -407,6 +414,9 @@ def run_analysis(
                 a12 = vargha_delaney_a12(xs, ys)
                 mean_full = sum(xs) / len(xs)
                 mean_base = sum(ys) / len(ys)
+                row_idx = len(stat_rows)
+                raw_p_values.append(w.p_value)
+                group_indices[(scope_name, metric_col)].append(row_idx)
                 stat_rows.append(
                     {
                         "scope": scope_name,
@@ -420,10 +430,18 @@ def run_analysis(
                         "wilcoxon_stat": round(w.statistic, 4),
                         "p_value": round(w.p_value, 4),
                         "significant_005": w.significant,
+                        "p_adj": 0.0,
+                        "significant_adj_005": False,
                         "a12": round(a12.a12, 4),
                         "effect_magnitude": a12.magnitude,
                     }
                 )
+
+    for indices in group_indices.values():
+        adj_ps = holm_bonferroni([raw_p_values[i] for i in indices])
+        for row_idx, adj_p in zip(indices, adj_ps, strict=True):
+            stat_rows[row_idx]["p_adj"] = round(adj_p, 4)
+            stat_rows[row_idx]["significant_adj_005"] = adj_p < 0.05
 
     write_csv(
         summary_dir / "rq1_rq2_stats.csv",
@@ -439,6 +457,8 @@ def run_analysis(
             "wilcoxon_stat",
             "p_value",
             "significant_005",
+            "p_adj",
+            "significant_adj_005",
             "a12",
             "effect_magnitude",
         ],
