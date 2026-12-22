@@ -49,6 +49,7 @@
 - [x] V2.3.2 Adaptive Early Stopping (Phase A coverage patience & Phase B target MS / zero-kill batches) (2026-12-22)
 - [x] V2.3.3 `ExecutionConfig` (`max_workers`, semaphore theo tier, caching) + song song hóa theo tệp nguồn trong `pipeline.py` (2026-12-22)
 - [x] V2.3.4 Vá `RegressionGate` (check sớm + `try/finally` rollback) + đồng bộ CLI (`--mode predictive`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`), `action.yml`, và Dashboard + ADR-0007/0008 (2026-12-22)
+- [x] V2.3.5 Siết chặt vòng lặp hot-path & đồng bộ `run_p4_1.py` (`MUTANT_UNDER_TEST` direct verify vượt cache cũ `mutmut 3.8.1`, C2 dừng sớm ở `max_mutants`, bỏ `coverage json` khi test fail, lọc trùng/thoái lui coverage trước `mutmut`, mang tiếp tier LLM ở Phase B, phạm vi symbol-local cho coverage Phase A & `build_coverage_prompt`, song song hóa cấp symbol trong `pipeline.py`, HTTP keep-alive, memoize SHA-256 tệp, `mutmut_show_s` song song, và wall-clock thực + `TimingBreakdown` + cache/semaphore v2 trong `run_p4_1.py`) (2026-12-22)
 
 ### V2.4 — Thực nghiệm Thống nhất `v0.2.0` & Củng cố Thống kê
 - [x] V2.4.1 *(Ngoại tuyến `$0`)* Cài **Holm–Bonferroni (`p_adj`)** vào `stats.py`/`run_p4_3.py`/`make_tables.py`, tạo config v2 ablation kép, lập danh mục dự án mở rộng `n ≥ 12` họ (`experiments/v2_benchmark_candidates.md`) (2026-12-22)
@@ -67,3 +68,4 @@
 ## 4. Nhật ký v2.0
 - 2026-12-22 · Khởi tạo nhánh `feat/roadmap-v2` từ `main` (`eab34f6`) theo Lộ trình A (Mốc 1–6 ngoại tuyến `$0`, dừng chờ xác nhận trước Mốc 7 live API).
 - 2026-12-22 · Hoàn tất Mốc 1–6 ngoại tuyến (`V2.0`, `V2.1`, `V2.2`, `V2.3`, `V2.4.1`, `V2.5`) với gói `pymutroute v0.2.0`, `MANIFEST.sha256` (`58/58` verified), `make verify` & `make reproduce` xanh. Dừng chờ kết nối endpoint SLM/LLM để bắt đầu Mốc 7 (`V2.4.2–V2.4.3` + `V2.6`).
+- 2026-12-22 · Hoàn tất Mốc 6b (`V2.3.5` ngoại tuyến `$0`): vá 9 điểm nghẽn hot-path (`MUTANT_UNDER_TEST` direct verify, C2 dừng sớm, bỏ `coverage json` khi fail, lọc trùng/thoái lui trước `mutmut`, tier carryover, symbol-local coverage, song song hóa cấp symbol, HTTP keep-alive + SHA-256 memoization, `mutmut_show_s` song song, và đồng bộ toàn diện `run_p4_1.py` với wall-clock thực + `TimingBreakdown`). Sẵn sàng cho Mốc 7.

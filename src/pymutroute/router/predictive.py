@@ -332,7 +332,7 @@ class PredictiveRouterPolicy:
                 return self._probe_fallback().decide(state)
             return self.fallback.decide(state)
 
-        if self.cost_weight > 0.0 and state.round_index == 0:
+        if self.cost_weight > 0.0:
             utility = (
                 prob * self.estimated_slm_latency_s - self.cost_weight * self.estimated_llm_cost_usd
             )

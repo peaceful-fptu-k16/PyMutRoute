@@ -428,3 +428,49 @@ def test_fit_platt_scaling_and_sweep_trizone_pareto() -> None:
     assert row["extra_llm_calls"] == 0
     assert row["est_time_saved_s"] == 40.0
     assert row["est_extra_cost_usd"] == 0.0
+
+
+def test_trizone_cost_weight_applies_in_phase_b_rounds() -> None:
+    from pymutroute.router.policies import CascadedPolicy
+
+    model = JsonTreeEnsemble(
+        feature_names=(),
+        base_margin=2.5,  # prob ~= 0.924
+        trees=({"nodeid": 0, "leaf": 0.0},),
+    )
+    sym = _dummy_symbol()
+    fallback = CascadedPolicy(max_fail_rounds=2, max_mutant_rounds=1)
+    policy = PredictiveRouterPolicy(
+        model=model,
+        low_threshold=0.35,
+        threshold=0.80,
+        cost_weight=50000.0,
+        estimated_slm_latency_s=25.0,
+        estimated_llm_cost_usd=0.002,
+        fallback=fallback,
+    )
+    # Fresh Phase B batch (round_index > 0, no failures/mutant retries yet) stays SLM.
+    dec_fresh = policy.decide(
+        TaskState(
+            task_id="pb_fresh",
+            target=sym,
+            round_index=3,
+            consecutive_failures=0,
+            surviving_mutant_rounds=0,
+        )
+    )
+    assert dec_fresh.tier == Tier.SLM
+    assert dec_fresh.escalated is False
+
+    # After 1 failed mutant attempt in Phase B, fallback escalation MUST still fire.
+    dec_retry = policy.decide(
+        TaskState(
+            task_id="pb_retry",
+            target=sym,
+            round_index=4,
+            consecutive_failures=0,
+            surviving_mutant_rounds=1,
+        )
+    )
+    assert dec_retry.tier == Tier.LLM
+    assert dec_retry.escalated is True

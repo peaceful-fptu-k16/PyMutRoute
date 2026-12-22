@@ -965,3 +965,159 @@ def test_mutation_session_reuses_workspace_caches_diffs_and_skips_uncovered(
             assert len(set(workspaces)) == 1
             assert len(show_calls) == 2  # diff cache prevented any repeat `mutmut show`
         assert not ws.exists()
+
+
+def test_mutation_session_verify_direct_env_fast_path(tmp_path: Path) -> None:
+    """When mutmut 3.x trampoline layout exists, verify_mutants runs pytest directly."""
+    import sys
+
+    src_pkg = tmp_path / "demo"
+    src_pkg.mkdir()
+    (src_pkg / "__init__.py").write_text("", encoding="utf-8")
+    (src_pkg / "calc.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+
+    engine = MutmutEngine(python_executable=sys.executable, max_children=2)
+    with engine.open_session(tmp_path, "demo", incremental=True) as session:
+        ws = session._ensure_workspace()
+        staging = Path(ws) / "_pmr_mutmut_tests_demo"
+        staging.mkdir(parents=True)
+        (staging / "conftest.py").write_text(
+            "import pathlib, sys\n"
+            "cwd = pathlib.Path.cwd()\n"
+            "if str(cwd) not in sys.path:\n"
+            "    sys.path.insert(0, str(cwd))\n",
+            encoding="utf-8",
+        )
+        session._staging_dir = staging
+
+        # Simulate mutmut 3.x trampoline inside workspace/mutants/
+        mut_pkg = ws / "mutants" / "demo"
+        mut_pkg.mkdir(parents=True)
+        (mut_pkg / "__init__.py").write_text("", encoding="utf-8")
+        (mut_pkg / "calc.py").write_text(
+            "import os\n"
+            "def add(a, b):\n"
+            "    m = os.environ.get('MUTANT_UNDER_TEST')\n"
+            "    if m == 'demo.calc.x_add__mutmut_1':\n"
+            "        return a - b\n"
+            "    return a + b\n",
+            encoding="utf-8",
+        )
+        (ws / "mutants" / staging.name).mkdir(parents=True)
+
+        new_test = "from demo.calc import add\n\ndef test_kill_sub():\n    assert add(3, 2) == 5\n"
+        with patch.object(session, "_execute_mutmut") as mock_exec:
+            res = session.verify_mutants(
+                new_test,
+                "test_calc_new.py",
+                ["demo.calc.x_add__mutmut_1", "demo.calc.x_add__mutmut_2"],
+                timeout_s=30,
+            )
+            mock_exec.assert_not_called()
+
+        assert res.aborted is False
+        assert res.total_mutants == 2
+        assert res.killed_count == 1
+        assert [m.mutant_id for m in res.surviving_mutants] == ["demo.calc.x_add__mutmut_2"]
+
+        # Exit code 5 (no tests collected) falls back instead of fabricating kills.
+        with patch.object(
+            session,
+            "_execute_mutmut",
+            return_value=(2, 0, ["demo.calc.x_add__mutmut_1", "demo.calc.x_add__mutmut_2"], False),
+        ) as mock_fallback:
+            fb = session.verify_mutants(
+                "# no tests collected\n",
+                "test_empty.py",
+                ["demo.calc.x_add__mutmut_1", "demo.calc.x_add__mutmut_2"],
+                timeout_s=30,
+            )
+            mock_fallback.assert_called_once()
+        assert fb.killed_count == 0
+        assert len(fb.surviving_mutants) == 2
+
+
+def test_mutmut_parallel_show_preserves_order_and_populates_show_s(tmp_path: Path) -> None:
+    import time as _time
+
+    src_pkg = tmp_path / "demo"
+    src_pkg.mkdir()
+    (src_pkg / "calc.py").write_text("def f(x):\n    return x + 1\n", encoding="utf-8")
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_calc.py").write_text("def test_f(): assert True\n", encoding="utf-8")
+
+    ids = [f"demo.calc.x_f__mutmut_{i}" for i in range(1, 5)]
+
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = (cmd, kwargs)
+        proc = MagicMock()
+        proc.pid = 88888
+        proc.communicate.return_value = ("", "")
+        return proc
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = kwargs
+        proc = MagicMock()
+        proc.returncode = 0
+        proc.stderr = ""
+        if "results" in cmd:
+            proc.stdout = "\n".join(f"{mid}: survived" for mid in ids)
+        elif "show" in cmd:
+            _time.sleep(0.03)
+            mid = cmd[-1]
+            idx = mid.split("_")[-1]
+            proc.stdout = (
+                "--- demo/calc.py\n+++ demo/calc.py\n@@ -1,2 +1,2 @@\n"
+                f" def f(x):\n-    return x + 1\n+    return x + {idx}\n"
+            )
+        else:
+            proc.stdout = ""
+        return proc
+
+    engine = MutmutEngine(max_children=2)
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+    ):
+        res = engine.run(tmp_path, "demo", tests_dir, covered_only=True, timeout_s=30)
+
+    assert [m.mutant_id for m in res.surviving_mutants] == ids
+    assert res.show_s > 0.0
+
+
+def test_cached_equivalence_filter_memoizes_file_sha_by_stat(tmp_path: Path) -> None:
+    from pymutroute.mutation.stage2_slm import CachedEquivalenceFilter
+    from pymutroute.types import FilterVerdict
+
+    src = tmp_path / "mod.py"
+    src.write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+
+    class _Inner:
+        def is_equivalent(self, mutant: Mutant, context: object = None) -> FilterVerdict:
+            _ = (mutant, context)
+            return FilterVerdict(is_equivalent=False, stage=1, confidence=1.0, reason="diff")
+
+    flt = CachedEquivalenceFilter(_Inner())
+    m1 = Mutant("m1", src, 2, "return a + b", "return a - b", diff="d1")
+    m2 = Mutant("m2", src, 2, "return a + b", "return a * b", diff="d2")
+
+    read_count = 0
+    orig_read_bytes = Path.read_bytes
+
+    def _counting_read(self: Path) -> bytes:
+        nonlocal read_count
+        if self == src:
+            read_count += 1
+        return orig_read_bytes(self)
+
+    with patch.object(Path, "read_bytes", _counting_read):
+        flt.is_equivalent(m1)
+        flt.is_equivalent(m2)
+    assert read_count == 1
+
+    # Modifying file invalidates stat key and forces a fresh hash read.
+    src.write_text("def add(a, b):\n    return a + b + 0\n", encoding="utf-8")
+    with patch.object(Path, "read_bytes", _counting_read):
+        flt.is_equivalent(m1)
+    assert read_count == 2

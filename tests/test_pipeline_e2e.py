@@ -505,3 +505,65 @@ def test_pipeline_parallel_deterministic_order_and_smell_refactor(tmp_path: Path
     assert len(list(refactor_report.generated_tests_dir.glob("test_*.py"))) == 6
     metrics = json.loads(refactor_report.metrics_path.read_text(encoding="utf-8"))
     assert metrics["llm_usage"]["slm_calls"] >= metrics["summary"]["slm_calls"]
+
+
+def test_pipeline_parallelizes_symbols_within_single_file(tmp_path: Path) -> None:
+    """Two symbols in the same file must run concurrently when max_workers=2."""
+    import threading
+
+    proj_dir = tmp_path / "single_file_proj"
+    pkg_dir = proj_dir / "singlepkg"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "math_ops.py").write_text(
+        "def inc(x: int) -> int:\n    return x + 1\n\ndef dec(x: int) -> int:\n    return x - 1\n",
+        encoding="utf-8",
+    )
+
+    barrier = threading.Barrier(2, timeout=5.0)
+    both_entered = False
+
+    def sync_slm(messages: Sequence[Message]) -> str:
+        nonlocal both_entered
+        user_text = messages[-1].content if messages else ""
+        barrier.wait()
+        both_entered = True
+        if "Target symbol: `inc`" in user_text:
+            return (
+                "```python\nfrom singlepkg.math_ops import inc\n"
+                "def test_i(): assert inc(1) == 2\n```"
+            )
+        return (
+            "```python\nfrom singlepkg.math_ops import dec\ndef test_d(): assert dec(2) == 1\n```"
+        )
+
+    class _ZeroMutantsEngine:
+        def run(
+            self,
+            project_dir: Path,
+            source_pkg: str,
+            test_dir: Path,
+            *,
+            covered_only: bool = True,
+            timeout_s: int = 120,
+        ) -> MutationRunResult:
+            _ = (project_dir, source_pkg, test_dir, covered_only, timeout_s)
+            return MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
+
+    cfg = PyMutRouteConfig(
+        routing=RoutingConfig(mode="slm_only"),
+        budget=BudgetConfig(max_cost_usd=0.0, max_rounds=1),
+        execution=ExecutionConfig(max_workers=2, slm_concurrency=2, llm_concurrency=2),
+    )
+    report = run_pipeline(
+        proj_dir,
+        "singlepkg",
+        cfg,
+        output_dir=tmp_path / "single_par_out",
+        slm_client=FakeModelClient(sync_slm, model_id="fake-slm", tier=Tier.SLM),
+        llm_client=FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM),
+        runner=PytestSandboxRunner(),
+        mutation_engine=_ZeroMutantsEngine(),
+    )
+    assert both_entered is True
+    assert report.symbols_passed == 2

@@ -329,3 +329,14 @@ def test_live_slm_endpoint_ping() -> None:
     ) as client:
         comp = client.complete([Message(role="user", content="Reply with OK.")], max_tokens=5)
     assert comp.text != ""
+
+
+def test_openai_compat_client_default_keepalive_limits() -> None:
+    with OpenAICompatClient(
+        base_url="https://mock.local/v1",
+        model_id="gpt-4o",
+        tier=Tier.LLM,
+    ) as client:
+        pool = client._client._transport._pool  # type: ignore[attr-defined]
+        assert pool._max_keepalive_connections == 4
+        assert pool._keepalive_expiry == pytest.approx(15.0)

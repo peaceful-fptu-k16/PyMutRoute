@@ -297,6 +297,7 @@ class CachedEquivalenceFilter:
         self._inner = inner
         self._lock = threading.Lock()
         self._cache: dict[tuple[str, str, str, str], FilterVerdict] = {}
+        self._file_sha_cache: dict[tuple[str, int, int], str] = {}
         self.cache_hits = 0
 
     @property
@@ -305,16 +306,26 @@ class CachedEquivalenceFilter:
             return len(self._cache)
 
     def _cache_key(self, mutant: Mutant, context: CodeContext | None) -> tuple[str, str, str, str]:
+        file_sha = ""
         if mutant.file_path.is_file():
             try:
-                src_bytes = mutant.file_path.read_bytes()
+                resolved = str(mutant.file_path.resolve())
+                st = mutant.file_path.stat()
+                stat_key = (resolved, st.st_mtime_ns, st.st_size)
+                with self._lock:
+                    cached_sha = self._file_sha_cache.get(stat_key)
+                if cached_sha is not None:
+                    file_sha = cached_sha
+                else:
+                    file_sha = hashlib.sha256(mutant.file_path.read_bytes()).hexdigest()
+                    with self._lock:
+                        self._file_sha_cache[stat_key] = file_sha
             except OSError:
-                src_bytes = b""
+                file_sha = hashlib.sha256(b"").hexdigest()
         elif context is not None:
-            src_bytes = context.source.encode("utf-8")
+            file_sha = hashlib.sha256(context.source.encode("utf-8")).hexdigest()
         else:
-            src_bytes = b""
-        file_sha = hashlib.sha256(src_bytes).hexdigest()
+            file_sha = hashlib.sha256(b"").hexdigest()
         return (file_sha, mutant.diff, mutant.original_line, mutant.mutated_line)
 
     def is_equivalent(

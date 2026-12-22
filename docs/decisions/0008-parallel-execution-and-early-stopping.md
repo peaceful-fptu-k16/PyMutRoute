@@ -28,3 +28,8 @@ Ngoài nút thắt khởi tạo `mutmut` (đã xử lý ở ADR-0006), `v0.1.0` 
 ## Hệ quả
 - Sẵn sàng mở rộng song song I/O với LLM API mà không quá tải GPU SLM cục bộ.
 - Cho phép đo tách bạch từng tối ưu qua `v2_ablation_no_early_stop.yaml` và `v2_ablation_no_parallel.yaml`.
+
+## Cập nhật bổ sung (V2.3.5 — 2026-12-22)
+1. **Song song hóa cấp symbol trong `pipeline.py`:** Thay vì gom nhóm theo `file_path` (làm nghẽn các repo chỉ có 1–2 tệp như `slugify`, `svm`, `fuzzywuzzy`), `run_pipeline` gửi trực tiếp từng `(idx, symbol)` vào `ThreadPoolExecutor`. Điều này an toàn vì `PytestSandboxRunner` dùng `-p no:cacheprovider` + thư mục `.coverage` tạm riêng biệt, còn `MutationSession` sao chép workspace cô lập cho từng symbol.
+2. **Xác minh trực tiếp qua `MUTANT_UNDER_TEST` trong `MutationSession.verify_mutants`:** Do `mutmut 3.8.1` lưu đệm `.meta` và `mutmut-stats.json` (có thể bỏ sót test mới), khi layout trampoline `workspace/mutants/<staging>` tồn tại trên đĩa, `verify_mutants` ghi test mới vào cả hai nơi và chạy `pytest -x -q -p no:cacheprovider` trực tiếp với `MUTANT_UNDER_TEST=<id>` (song song theo `max_children`, giới hạn `killpg`, và fallback về `_execute_mutmut` kèm xóa `mutmut-stats.json` nếu gặp exit code `4`/`5`).
+3. **Đồng bộ `experiments/scripts/run_p4_1.py` với `v0.2.0` và đo wall-clock thực:** Tái sử dụng chung 1 `slicer`/bản đồ context, client bọc `_SemaphoreModelClientProxy`, `CachedEquivalenceFilter`, và đặc trưng tiền tính toán của `PredictiveRouterPolicy` trong mỗi project; đo thời gian wall-clock thực qua `.wall_clock.json` (thay cho tổng CPU `elapsed_s` của các symbol song song); ghi đủ cột `TimingBreakdown` vào `checkpoint.jsonl`, `per_symbol.csv` (LF) và `gen_metrics.json["timing"]`.

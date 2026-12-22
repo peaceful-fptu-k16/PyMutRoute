@@ -189,3 +189,35 @@ def test_sandbox_runner_strips_sensitive_env_vars(
         "DATABASE_URL",
     ):
         assert key not in env
+
+
+def test_runner_skips_coverage_export_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proj = _copy_mini_calc(tmp_path)
+    fail_file = proj / "test_fail_cov.py"
+    fail_file.write_text("def test_boom():\n    assert 1 == 2\n", encoding="utf-8")
+    pass_file = proj / "test_pass_cov.py"
+    pass_file.write_text(
+        "from mini_calc.ops import add\ndef test_ok():\n    assert add(1, 2) == 3\n",
+        encoding="utf-8",
+    )
+
+    calls = 0
+    runner = PytestSandboxRunner(python_executable=sys.executable)
+    orig_export = runner._export_coverage
+
+    def _counting_export(*args: object, **kwargs: object) -> object:
+        nonlocal calls
+        calls += 1
+        return orig_export(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(runner, "_export_coverage", _counting_export)
+
+    fail_res = runner.run(proj, fail_file, source_pkg="mini_calc", timeout_s=20.0)
+    assert fail_res.passed is False
+    assert calls == 0
+
+    pass_res = runner.run(proj, pass_file, source_pkg="mini_calc", timeout_s=20.0)
+    assert pass_res.passed is True
+    assert calls == 1

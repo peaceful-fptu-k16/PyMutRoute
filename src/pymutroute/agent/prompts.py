@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from pymutroute.types import CodeContext, CoverageReport, Message, Mutant, RunResult
 
@@ -80,21 +81,74 @@ def build_repair_prompt(
     ]
 
 
+def _symbol_scoped_coverage(
+    context: CodeContext,
+    coverage_report: CoverageReport,
+) -> tuple[float, tuple[int, ...], tuple[tuple[int, int], ...]]:
+    """Scope line coverage and missed items to ``context.target`` when file data matches."""
+    target = context.target
+    target_resolved = target.file_path.resolve()
+    target_posix = target_resolved.as_posix()
+
+    for file_cov in coverage_report.file_reports:
+        cov_posix = Path(file_cov.file_path).as_posix()
+        if (
+            cov_posix == target_posix
+            or target_posix.endswith(f"/{cov_posix}")
+            or cov_posix.endswith(f"/{target.file_path.name}")
+        ):
+            if target.end_lineno >= target.lineno > 0:
+                covered = [
+                    ln for ln in file_cov.covered_lines if target.lineno <= ln <= target.end_lineno
+                ]
+                missed = tuple(
+                    ln for ln in file_cov.missed_lines if target.lineno <= ln <= target.end_lineno
+                )
+                missed_br = tuple(
+                    (src, dst)
+                    for src, dst in file_cov.missed_branches
+                    if target.lineno <= src <= target.end_lineno
+                )
+            else:
+                covered = list(file_cov.covered_lines)
+                missed = file_cov.missed_lines
+                missed_br = file_cov.missed_branches
+            total = len(covered) + len(missed)
+            line_pct = (
+                round(100.0 * len(covered) / total, 2)
+                if total > 0
+                else coverage_report.line_coverage_pct
+            )
+            return line_pct, missed, missed_br
+    return (
+        coverage_report.line_coverage_pct,
+        coverage_report.missed_lines,
+        coverage_report.missed_branches,
+    )
+
+
 def build_coverage_prompt(
     context: CodeContext,
     test_code: str,
     coverage_report: CoverageReport,
 ) -> list[Message]:
     """Phase (c): Build prompt to expand a passing test suite to cover missed lines/branches."""
-    missed_lines = ", ".join(str(ln) for ln in coverage_report.missed_lines) or "none"
-    missed_branches = (
-        ", ".join(f"{src}->{dst}" for src, dst in coverage_report.missed_branches) or "none"
+    sym_line_pct, sym_missed_lines, sym_missed_branches = _symbol_scoped_coverage(
+        context, coverage_report
+    )
+    missed_lines = ", ".join(str(ln) for ln in sym_missed_lines) or "none"
+    missed_branches = ", ".join(f"{src}->{dst}" for src, dst in sym_missed_branches) or "none"
+    cov_line = (
+        f"Current line coverage: {sym_line_pct:.1f}% "
+        f"(package: {coverage_report.line_coverage_pct:.1f}%)"
+        if abs(sym_line_pct - coverage_report.line_coverage_pct) > 1e-6
+        else f"Current line coverage: {sym_line_pct:.1f}%"
     )
     user_content = (
         "The current pytest suite passes, but coverage is incomplete. "
         "Return an updated complete pytest file keeping all existing passing tests and adding "
         "new tests targeting the uncovered lines and branches.\n\n"
-        f"Current line coverage: {coverage_report.line_coverage_pct:.1f}%\n"
+        f"{cov_line}\n"
         f"Current branch coverage: {coverage_report.branch_coverage_pct:.1f}%\n"
         f"Missed lines: {missed_lines}\n"
         f"Missed branches: {missed_branches}\n\n"

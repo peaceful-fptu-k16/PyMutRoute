@@ -17,6 +17,7 @@ class MutationRunResult:
     killed_count: int
     surviving_mutants: tuple[Mutant, ...] = ()
     aborted: bool = False
+    show_s: float = 0.0
 
 
 @runtime_checkable

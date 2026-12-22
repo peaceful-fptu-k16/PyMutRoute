@@ -66,7 +66,7 @@ class OpenAICompatClient:
             if http_client is not None
             else httpx.Client(
                 timeout=httpx.Timeout(timeout_s),
-                limits=httpx.Limits(max_keepalive_connections=0),
+                limits=httpx.Limits(max_keepalive_connections=4, keepalive_expiry=15.0),
             )
         )
 

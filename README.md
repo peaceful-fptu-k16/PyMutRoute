@@ -9,7 +9,7 @@
 [![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](CHANGELOG.md)
 [![Code Style: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64?logo=ruff&logoColor=black)](pyproject.toml)
 [![Type Checked: mypy strict](https://img.shields.io/badge/typing-mypy%20strict-2A6DB2)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-241%20passing-brightgreen)](docs/testing_report.md)
+[![Tests](https://img.shields.io/badge/tests-256%20passing-brightgreen)](docs/testing_report.md)
 
 [Architecture](#architecture) · [Key Results](#empirical-highlights) · [Quickstart](#quickstart) · [CLI & Dashboard](#interfaces--tooling) · [Reproducibility](#reproducibility--ablation-protocol) · [Citation](#citation)
 

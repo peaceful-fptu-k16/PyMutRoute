@@ -1,0 +1,122 @@
+"""Unit tests for experiments/scripts/run_p4_1.py v0.2.0 parity and wall-clock timing."""
+
+from __future__ import annotations
+
+import csv
+import json
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+from experiments.scripts import run_p4_1 as p41
+
+from pymutroute.agent.loop import AgentResult
+from pymutroute.mutation.stage2_slm import CachedEquivalenceFilter
+from pymutroute.types import CoverageReport, Symbol, TimingBreakdown
+
+
+def test_p41_valid_methods_and_cli_defaults() -> None:
+    expected_v2 = {
+        "pure_llm",
+        "predictive",
+        "v2_full",
+        "v2_ablation_no_persistent",
+        "v2_ablation_no_batch",
+        "v2_ablation_no_early_stop",
+        "v2_ablation_no_parallel",
+        "v2_predictive_trizone",
+    }
+    assert expected_v2.issubset(set(p41.VALID_METHODS))
+    parsed = p41.parse_args(["--methods", "v2_full", "pure_llm"])
+    assert parsed.methods == ["v2_full", "pure_llm"]
+    assert parsed.max_children is None
+    assert parsed.symbol_jobs is None
+    default_parsed = p41.parse_args([])
+    assert default_parsed.methods == list(p41.DEFAULT_RQ1_METHODS)
+
+
+def test_p41_run_pymutroute_project_v2_wall_clock_cache_and_timing(tmp_path: Path) -> None:
+    dataset_root = tmp_path / "dataset"
+    proj_dir = dataset_root / "tiny"
+    proj_dir.mkdir(parents=True)
+    (proj_dir / "__init__.py").write_text("", encoding="utf-8")
+    (proj_dir / "ops.py").write_text(
+        "def f1(x: int) -> int:\n    return x + 1\n\ndef f2(x: int) -> int:\n    return x + 2\n",
+        encoding="utf-8",
+    )
+
+    seen_eq_types: list[type[object]] = []
+
+    class _FakeAgent:
+        def __init__(self, **kwargs: object) -> None:
+            seen_eq_types.append(type(kwargs["eq_filter"]))
+
+        def run(
+            self,
+            symbol: Symbol,
+            context: object,
+            *,
+            project_dir: Path,
+            source_pkg: str,
+            initial_cost_usd: float = 0.0,
+        ) -> AgentResult:
+            _ = (context, project_dir, source_pkg, initial_cost_usd)
+            time.sleep(0.15)
+            return AgentResult(
+                symbol=symbol,
+                best_test_code="def test_ok(): assert True\n",
+                passed=True,
+                coverage=CoverageReport(line_coverage_pct=100.0, branch_coverage_pct=100.0),
+                total_mutants=2,
+                killed_mutants=2,
+                filtered_equivalent_mutants=0,
+                surviving_mutants=0,
+                slm_calls=1,
+                llm_calls=0,
+                escalations=0,
+                escalation_reasons=(),
+                total_cost_usd=0.0,
+                total_tokens=10,
+                elapsed_s=0.15,
+                timing=TimingBreakdown(
+                    phase_a_slm_s=0.05,
+                    mutmut_init_s=0.06,
+                    mutmut_show_s=0.02,
+                    c2_filter_s=0.02,
+                    wall_total_s=0.15,
+                ),
+            )
+
+    run_dir = tmp_path / "out" / "v2_full" / "seed_42" / "tiny"
+    with (
+        patch.object(p41, "DATASET_DIR", dataset_root),
+        patch("pymutroute.agent.loop.TestGenAgent", _FakeAgent),
+    ):
+        meta = p41._run_pymutroute_project(
+            method="v2_full",
+            project="tiny",
+            seed=42,
+            run_dir=run_dir,
+            max_budget_usd=0.25,
+            max_consecutive_slm_errors=3,
+        )
+
+    assert seen_eq_types == [CachedEquivalenceFilter]
+    assert meta["symbol_jobs"] == 2
+    assert meta["symbols_processed"] == 2
+    assert meta["symbols_passed"] == 2
+    assert meta["cpu_sum_elapsed_s"] >= 0.28
+    assert meta["elapsed_s"] < meta["cpu_sum_elapsed_s"]
+    assert meta["timing"]["mutmut_show_s"] == 0.04
+    assert meta["timing"]["wall_total_s"] == meta["elapsed_s"]
+
+    saved_meta = json.loads((run_dir / "gen_metrics.json").read_text(encoding="utf-8"))
+    assert saved_meta["timing"]["c2_filter_s"] == 0.04
+
+    csv_bytes = (run_dir / "per_symbol.csv").read_bytes()
+    assert b"\r\n" not in csv_bytes
+    with (run_dir / "per_symbol.csv").open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 2
+    assert "timing_mutmut_show_s" in rows[0]
+    assert "timing_slice_s" in rows[0]

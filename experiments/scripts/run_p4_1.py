@@ -53,12 +53,27 @@ DEFAULT_PROJECTS: tuple[str, ...] = (
     "stock2",
     "svm",
 )
-VALID_METHODS: tuple[str, ...] = (
+DEFAULT_RQ1_METHODS: tuple[str, ...] = (
     "pynguin",
     "coverup",
     "slm_only",
     "llm_only",
     "full",
+)
+VALID_METHODS: tuple[str, ...] = (
+    "pynguin",
+    "coverup",
+    "slm_only",
+    "llm_only",
+    "pure_llm",
+    "full",
+    "predictive",
+    "v2_full",
+    "v2_ablation_no_persistent",
+    "v2_ablation_no_batch",
+    "v2_ablation_no_early_stop",
+    "v2_ablation_no_parallel",
+    "v2_predictive_trizone",
 )
 
 PILOT_REUSE_SOURCES: dict[str, tuple[str, Path]] = {
@@ -770,12 +785,12 @@ def _run_pymutroute_project(
     run_dir: Path,
     max_budget_usd: float,
     max_consecutive_slm_errors: int,
-    max_children: int = 2,
-    symbol_jobs: int = 1,
+    max_children: int | None = None,
+    symbol_jobs: int | None = None,
     config_name: str | None = None,
     routing_overrides: dict[str, int] | None = None,
 ) -> dict[str, Any]:
-    """Run PyMutRoute (``slm_only``, ``llm_only``, ``full``) with per-symbol checkpointing."""
+    """Run PyMutRoute (v1 or v2 configs) with per-symbol checkpointing and v0.2.0 parity."""
     from dataclasses import replace as dc_replace
 
     from pymutroute.agent.loop import TestGenAgent, _safe_test_filename
@@ -783,9 +798,14 @@ def _run_pymutroute_project(
     from pymutroute.logging_utils import LLMCallLogger
     from pymutroute.models.openai_compat import ModelClientError, OpenAICompatClient
     from pymutroute.mutation.engine import MutmutEngine
-    from pymutroute.mutation.stage2_slm import build_equivalence_filter
-    from pymutroute.pipeline import _filter_package_symbols, _sanitized_config_dict
+    from pymutroute.mutation.stage2_slm import CachedEquivalenceFilter, build_equivalence_filter
+    from pymutroute.pipeline import (
+        _filter_package_symbols,
+        _sanitized_config_dict,
+        _SemaphoreModelClientProxy,
+    )
     from pymutroute.router.policies import build_router
+    from pymutroute.router.predictive import PredictiveRouterPolicy, precompute_symbol_features
     from pymutroute.runner.pytest_runner import PytestSandboxRunner
     from pymutroute.slicer.ast_slicer import build_slicer
     from pymutroute.types import Symbol, Tier
@@ -797,6 +817,10 @@ def _run_pymutroute_project(
 
     config = load_config(cfg_path)
     effective_budget = 0.0 if config.routing.mode == "slm_only" else max_budget_usd
+    effective_max_children = (
+        max_children if max_children is not None else config.mutation.max_children
+    )
+    effective_symbol_jobs = symbol_jobs if symbol_jobs is not None else config.execution.max_workers
     routing_cfg = (
         config.routing.model_copy(update=routing_overrides) if routing_overrides else config.routing
     )
@@ -810,6 +834,8 @@ def _run_pymutroute_project(
             ),
             "routing": routing_cfg,
             "budget": config.budget.model_copy(update={"max_cost_usd": effective_budget}),
+            "mutation": config.mutation.model_copy(update={"max_children": effective_max_children}),
+            "execution": config.execution.model_copy(update={"max_workers": effective_symbol_jobs}),
         }
     )
 
@@ -817,6 +843,7 @@ def _run_pymutroute_project(
     gen_dir = run_dir / "generated_tests"
     gen_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path = run_dir / "checkpoint.jsonl"
+    wall_path = run_dir / ".wall_clock.json"
 
     sanitized_cfg = _sanitized_config_dict(config)
     (run_dir / "config.yaml").write_text(
@@ -833,6 +860,20 @@ def _run_pymutroute_project(
                 done_records.append(loaded_rec)
                 done_keys.add(f"{loaded_rec['module']}.{loaded_rec['symbol']}")
 
+    if wall_path.is_file():
+        try:
+            prior_wall_s = float(
+                json.loads(wall_path.read_text(encoding="utf-8")).get("wall_elapsed_s", 0.0)
+            )
+        except (ValueError, OSError, json.JSONDecodeError):
+            prior_wall_s = 0.0
+    elif done_records:
+        prior_wall_s = sum(float(r.get("elapsed_s", 0.0)) for r in done_records) / max(
+            1, effective_symbol_jobs
+        )
+    else:
+        prior_wall_s = 0.0
+
     cumulative_cost = sum(float(r.get("total_cost_usd", 0.0)) for r in done_records)
     call_logger = LLMCallLogger(run_id=run_dir.name, results_dir=run_dir.parent)
 
@@ -840,9 +881,12 @@ def _run_pymutroute_project(
     llm_cfg = config.models.llm
     uses_slm = config.routing.mode in {"slm_only", "cascaded", "predictive"}
     consecutive_slm_errors = 0
+    newly_processed = 0
     sym_lock = threading.Lock()
     stop_sym_event = threading.Event()
     sym_fatal: list[BaseException] = []
+    run_wall_s = 0.0
+    proj_t0 = time.perf_counter()
 
     with tempfile.TemporaryDirectory(prefix=f"pmr_p41_{method}_{project}_") as tmp_str:
         tmp_work = Path(tmp_str).resolve()
@@ -851,251 +895,317 @@ def _run_pymutroute_project(
         slicer = build_slicer(tmp_work, config.slicing)
         discovered = slicer.discover_symbols(tmp_work)
         target_symbols = _filter_package_symbols(discovered, project)
+        contexts_by_key: dict[str, Any] = {}
+        slice_times: dict[str, float] = {}
+        for sym in target_symbols:
+            sym_key = f"{sym.module}.{sym.qualname}"
+            if sym_key in done_keys:
+                slice_times[sym_key] = 0.0
+                continue
+            t_slice = time.perf_counter()
+            contexts_by_key[sym_key] = slicer.slice(
+                sym, max_tokens=config.slicing.max_context_tokens
+            )
+            slice_times[sym_key] = round(time.perf_counter() - t_slice, 6)
+
         print(
             f"[p4.1][{method}] {project} (seed={seed}): "
             f"symbols={len(target_symbols)} resumed={len(done_records)} "
             f"cum_cost=${cumulative_cost:.5f} cap=${effective_budget:.2f} "
-            f"sym_jobs={symbol_jobs}",
+            f"sym_jobs={effective_symbol_jobs} max_children={effective_max_children}",
             flush=True,
         )
 
-        def _make_agent_bundle(
-            work_dir: Path,
-        ) -> tuple[Any, Any, OpenAICompatClient, OpenAICompatClient]:
-            loc_slm = OpenAICompatClient(
-                base_url=slm_cfg.base_url,
-                model_id=slm_cfg.model,
-                tier=Tier.SLM,
-                api_key=slm_cfg.api_key,
-                timeout_s=slm_cfg.timeout_s,
-                max_retries=slm_cfg.max_retries,
-                call_logger=call_logger,
-            )
-            loc_llm = OpenAICompatClient(
-                base_url=llm_cfg.base_url,
-                model_id=llm_cfg.model,
-                tier=Tier.LLM,
-                api_key=llm_cfg.api_key,
-                timeout_s=llm_cfg.timeout_s,
-                max_retries=llm_cfg.max_retries,
-                call_logger=call_logger,
-            )
-            loc_slicer = build_slicer(work_dir, config.slicing)
-            loc_router = build_router(config.routing, config.budget)
-            loc_eq = build_equivalence_filter(
-                config.eq_filter, slm_client=loc_slm, seed=slm_cfg.seed
-            )
-            loc_runner = PytestSandboxRunner(python_executable=config.runner.python_executable)
-            loc_mut = MutmutEngine(
-                python_executable=config.runner.python_executable,
-                max_children=max_children,
-            )
-            loc_agent = TestGenAgent(
-                slm_client=loc_slm,
-                llm_client=loc_llm,
-                router=loc_router,
-                runner=loc_runner,
-                eq_filter=loc_eq,
-                config=config,
-                mutation_engine=loc_mut,
-            )
-            return loc_slicer, loc_agent, loc_slm, loc_llm
-
-        def _run_symbol(
-            symbol: Symbol,
-            work_dir: Path,
-            loc_slicer: Any,
-            loc_agent: Any,
-        ) -> None:
-            nonlocal consecutive_slm_errors, cumulative_cost
-            if stop_sym_event.is_set():
-                return
-            sym_key = f"{symbol.module}.{symbol.qualname}"
-            with sym_lock:
-                if sym_key in done_keys:
-                    return
-                if effective_budget > 0.0 and cumulative_cost >= effective_budget:
-                    print(
-                        f"[p4.1][{method}] Project budget cap reached for {project} "
-                        f"(${cumulative_cost:.5f} >= ${effective_budget:.5f}); stopping.",
-                        flush=True,
-                    )
-                    stop_sym_event.set()
-                    return
-                init_cost = cumulative_cost
-
-            context = loc_slicer.slice(symbol, max_tokens=config.slicing.max_context_tokens)
-            t_sym = time.perf_counter()
-            try:
-                res = loc_agent.run(
-                    symbol,
-                    context,
-                    project_dir=work_dir,
-                    source_pkg=project,
-                    initial_cost_usd=init_cost,
+        raw_slm = OpenAICompatClient(
+            base_url=slm_cfg.base_url,
+            model_id=slm_cfg.model,
+            tier=Tier.SLM,
+            api_key=slm_cfg.api_key,
+            timeout_s=slm_cfg.timeout_s,
+            max_retries=slm_cfg.max_retries,
+            call_logger=call_logger,
+        )
+        raw_llm = OpenAICompatClient(
+            base_url=llm_cfg.base_url,
+            model_id=llm_cfg.model,
+            tier=Tier.LLM,
+            api_key=llm_cfg.api_key,
+            timeout_s=llm_cfg.timeout_s,
+            max_retries=llm_cfg.max_retries,
+            call_logger=call_logger,
+        )
+        try:
+            eff_slm: Any = (
+                _SemaphoreModelClientProxy(
+                    raw_slm, threading.Semaphore(config.execution.slm_concurrency)
                 )
+                if effective_symbol_jobs > 1
+                else raw_slm
+            )
+            eff_llm: Any = (
+                _SemaphoreModelClientProxy(
+                    raw_llm, threading.Semaphore(config.execution.llm_concurrency)
+                )
+                if effective_symbol_jobs > 1
+                else raw_llm
+            )
+            router = build_router(config.routing, config.budget)
+            if isinstance(router, PredictiveRouterPolicy) and contexts_by_key:
+                pending_syms = [
+                    s for s in target_symbols if f"{s.module}.{s.qualname}" in contexts_by_key
+                ]
+                router = dc_replace(
+                    router,
+                    symbol_features=precompute_symbol_features(pending_syms, contexts_by_key),
+                    allow_disk_fallback=False,
+                )
+            eq_filter = build_equivalence_filter(
+                config.eq_filter, slm_client=eff_slm, seed=slm_cfg.seed
+            )
+            if config.execution.enable_cache:
+                eq_filter = CachedEquivalenceFilter(eq_filter)
+            runner = PytestSandboxRunner(python_executable=config.runner.python_executable)
+            mut_engine = MutmutEngine(
+                python_executable=config.runner.python_executable,
+                max_children=effective_max_children,
+            )
+            agent = TestGenAgent(
+                slm_client=eff_slm,
+                llm_client=eff_llm,
+                router=router,
+                runner=runner,
+                eq_filter=eq_filter,
+                config=config,
+                mutation_engine=mut_engine,
+            )
+
+            def _run_symbol(symbol: Symbol) -> None:
+                nonlocal consecutive_slm_errors, cumulative_cost, newly_processed
+                if stop_sym_event.is_set():
+                    return
+                sym_key = f"{symbol.module}.{symbol.qualname}"
                 with sym_lock:
-                    consecutive_slm_errors = 0
-                if res.best_test_code:
-                    (gen_dir / _safe_test_filename(symbol)).write_text(
-                        res.best_test_code, encoding="utf-8"
-                    )
-                rec: dict[str, Any] = {
-                    "symbol": res.symbol.qualname,
-                    "module": res.symbol.module,
-                    "file_path": str(res.symbol.file_path),
-                    "passed": res.passed,
-                    "line_coverage_pct": res.coverage.line_coverage_pct,
-                    "branch_coverage_pct": res.coverage.branch_coverage_pct,
-                    "total_mutants": res.total_mutants,
-                    "killed_mutants": res.killed_mutants,
-                    "filtered_equivalent_mutants": res.filtered_equivalent_mutants,
-                    "surviving_mutants": res.surviving_mutants,
-                    "slm_calls": res.slm_calls,
-                    "llm_calls": res.llm_calls,
-                    "escalations": res.escalations,
-                    "escalation_reasons": "; ".join(res.escalation_reasons),
-                    "total_cost_usd": round(res.total_cost_usd, 10),
-                    "total_tokens": res.total_tokens,
-                    "elapsed_s": round(res.elapsed_s, 4),
-                }
-            except ModelClientError as exc:
-                if _is_llm_quota_or_rate_limit(exc):
-                    err = LLMQuotaOrRateLimitError(
-                        f"LLM API quota/rate-limit error on {sym_key}: {exc}"
+                    if sym_key in done_keys:
+                        return
+                    if effective_budget > 0.0 and cumulative_cost >= effective_budget:
+                        print(
+                            f"[p4.1][{method}] Project budget cap reached for {project} "
+                            f"(${cumulative_cost:.5f} >= ${effective_budget:.5f}); stopping.",
+                            flush=True,
+                        )
+                        stop_sym_event.set()
+                        return
+                    init_cost = cumulative_cost
+
+                context = contexts_by_key[sym_key]
+                slice_dt = slice_times.get(sym_key, 0.0)
+                t_sym = time.perf_counter()
+                try:
+                    res = agent.run(
+                        symbol,
+                        context,
+                        project_dir=tmp_work,
+                        source_pkg=project,
+                        initial_cost_usd=init_cost,
                     )
                     with sym_lock:
-                        sym_fatal.append(err)
-                    stop_sym_event.set()
-                    raise err from exc
-                if uses_slm and _is_slm_tunnel_error(exc):
-                    with sym_lock:
-                        consecutive_slm_errors += 1
-                        err_cnt = consecutive_slm_errors
-                    print(
-                        f"[p4.1][{method}] SLM transport error "
-                        f"({err_cnt}/{max_consecutive_slm_errors}) on {sym_key}: {exc}",
-                        flush=True,
-                    )
-                    if err_cnt >= max_consecutive_slm_errors:
-                        tun_err = SLMTunnelDownError(
-                            f"SLM tunnel unreachable after {err_cnt} "
-                            f"consecutive errors (last symbol: {sym_key}): {exc}"
+                        consecutive_slm_errors = 0
+                    if res.best_test_code:
+                        (gen_dir / _safe_test_filename(symbol)).write_text(
+                            res.best_test_code, encoding="utf-8"
+                        )
+                    t = res.timing
+                    rec: dict[str, Any] = {
+                        "symbol": res.symbol.qualname,
+                        "module": res.symbol.module,
+                        "file_path": str(res.symbol.file_path),
+                        "passed": res.passed,
+                        "line_coverage_pct": res.coverage.line_coverage_pct,
+                        "branch_coverage_pct": res.coverage.branch_coverage_pct,
+                        "total_mutants": res.total_mutants,
+                        "killed_mutants": res.killed_mutants,
+                        "filtered_equivalent_mutants": res.filtered_equivalent_mutants,
+                        "surviving_mutants": res.surviving_mutants,
+                        "slm_calls": res.slm_calls,
+                        "llm_calls": res.llm_calls,
+                        "escalations": res.escalations,
+                        "escalation_reasons": "; ".join(res.escalation_reasons),
+                        "total_cost_usd": round(res.total_cost_usd, 10),
+                        "total_tokens": res.total_tokens,
+                        "elapsed_s": round(res.elapsed_s, 4),
+                        "timing_slice_s": round(slice_dt, 6),
+                        "timing_phase_a_slm_s": round(t.phase_a_slm_s, 6),
+                        "timing_phase_a_llm_s": round(t.phase_a_llm_s, 6),
+                        "timing_phase_a_pytest_s": round(t.phase_a_pytest_s, 6),
+                        "timing_mutmut_init_s": round(t.mutmut_init_s, 6),
+                        "timing_mutmut_exec_s": round(t.mutmut_exec_s, 6),
+                        "timing_mutmut_show_s": round(t.mutmut_show_s, 6),
+                        "timing_c2_filter_s": round(t.c2_filter_s, 6),
+                        "timing_phase_b_slm_s": round(t.phase_b_slm_s, 6),
+                        "timing_phase_b_llm_s": round(t.phase_b_llm_s, 6),
+                        "timing_phase_b_pytest_s": round(t.phase_b_pytest_s, 6),
+                    }
+                except ModelClientError as exc:
+                    if _is_llm_quota_or_rate_limit(exc):
+                        err = LLMQuotaOrRateLimitError(
+                            f"LLM API quota/rate-limit error on {sym_key}: {exc}"
                         )
                         with sym_lock:
-                            sym_fatal.append(tun_err)
+                            sym_fatal.append(err)
                         stop_sym_event.set()
-                        raise tun_err from exc
-                    return
-                sym_elapsed = round(time.perf_counter() - t_sym, 4)
-                print(f"[p4.1][{method}] ModelClientError on {sym_key}: {exc}", flush=True)
-                rec = {
-                    "symbol": symbol.qualname,
-                    "module": symbol.module,
-                    "file_path": str(symbol.file_path),
-                    "passed": False,
-                    "line_coverage_pct": 0.0,
-                    "branch_coverage_pct": 0.0,
-                    "total_mutants": 0,
-                    "killed_mutants": 0,
-                    "filtered_equivalent_mutants": 0,
-                    "surviving_mutants": 0,
-                    "slm_calls": 0,
-                    "llm_calls": 0,
-                    "escalations": 0,
-                    "escalation_reasons": f"error: {type(exc).__name__}: {exc}",
-                    "total_cost_usd": 0.0,
-                    "total_tokens": 0,
-                    "elapsed_s": sym_elapsed,
-                }
-            except Exception as exc:
-                sym_elapsed = round(time.perf_counter() - t_sym, 4)
+                        raise err from exc
+                    if uses_slm and _is_slm_tunnel_error(exc):
+                        with sym_lock:
+                            consecutive_slm_errors += 1
+                            err_cnt = consecutive_slm_errors
+                        print(
+                            f"[p4.1][{method}] SLM transport error "
+                            f"({err_cnt}/{max_consecutive_slm_errors}) on {sym_key}: {exc}",
+                            flush=True,
+                        )
+                        if err_cnt >= max_consecutive_slm_errors:
+                            tun_err = SLMTunnelDownError(
+                                f"SLM tunnel unreachable after {err_cnt} "
+                                f"consecutive errors (last symbol: {sym_key}): {exc}"
+                            )
+                            with sym_lock:
+                                sym_fatal.append(tun_err)
+                            stop_sym_event.set()
+                            raise tun_err from exc
+                        return
+                    sym_elapsed = round(time.perf_counter() - t_sym, 4)
+                    print(f"[p4.1][{method}] ModelClientError on {sym_key}: {exc}", flush=True)
+                    rec = {
+                        "symbol": symbol.qualname,
+                        "module": symbol.module,
+                        "file_path": str(symbol.file_path),
+                        "passed": False,
+                        "line_coverage_pct": 0.0,
+                        "branch_coverage_pct": 0.0,
+                        "total_mutants": 0,
+                        "killed_mutants": 0,
+                        "filtered_equivalent_mutants": 0,
+                        "surviving_mutants": 0,
+                        "slm_calls": 0,
+                        "llm_calls": 0,
+                        "escalations": 0,
+                        "escalation_reasons": f"error: {type(exc).__name__}: {exc}",
+                        "total_cost_usd": 0.0,
+                        "total_tokens": 0,
+                        "elapsed_s": sym_elapsed,
+                        "timing_slice_s": round(slice_dt, 6),
+                        "timing_phase_a_slm_s": 0.0,
+                        "timing_phase_a_llm_s": 0.0,
+                        "timing_phase_a_pytest_s": 0.0,
+                        "timing_mutmut_init_s": 0.0,
+                        "timing_mutmut_exec_s": 0.0,
+                        "timing_mutmut_show_s": 0.0,
+                        "timing_c2_filter_s": 0.0,
+                        "timing_phase_b_slm_s": 0.0,
+                        "timing_phase_b_llm_s": 0.0,
+                        "timing_phase_b_pytest_s": 0.0,
+                    }
+                except Exception as exc:
+                    sym_elapsed = round(time.perf_counter() - t_sym, 4)
+                    print(
+                        f"[p4.1][{method}] ERROR on {sym_key}: {type(exc).__name__}: {exc}",
+                        flush=True,
+                    )
+                    rec = {
+                        "symbol": symbol.qualname,
+                        "module": symbol.module,
+                        "file_path": str(symbol.file_path),
+                        "passed": False,
+                        "line_coverage_pct": 0.0,
+                        "branch_coverage_pct": 0.0,
+                        "total_mutants": 0,
+                        "killed_mutants": 0,
+                        "filtered_equivalent_mutants": 0,
+                        "surviving_mutants": 0,
+                        "slm_calls": 0,
+                        "llm_calls": 0,
+                        "escalations": 0,
+                        "escalation_reasons": f"error: {type(exc).__name__}: {exc}",
+                        "total_cost_usd": 0.0,
+                        "total_tokens": 0,
+                        "elapsed_s": sym_elapsed,
+                        "timing_slice_s": round(slice_dt, 6),
+                        "timing_phase_a_slm_s": 0.0,
+                        "timing_phase_a_llm_s": 0.0,
+                        "timing_phase_a_pytest_s": 0.0,
+                        "timing_mutmut_init_s": 0.0,
+                        "timing_mutmut_exec_s": 0.0,
+                        "timing_mutmut_show_s": 0.0,
+                        "timing_c2_filter_s": 0.0,
+                        "timing_phase_b_slm_s": 0.0,
+                        "timing_phase_b_llm_s": 0.0,
+                        "timing_phase_b_pytest_s": 0.0,
+                    }
+
+                with sym_lock:
+                    cumulative_cost += float(rec.get("total_cost_usd", 0.0))
+                    done_records.append(rec)
+                    done_keys.add(sym_key)
+                    newly_processed += 1
+                    with ckpt_path.open("a", encoding="utf-8") as cf:
+                        cf.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    cnt_done = len(done_records)
+                    cur_cum = cumulative_cost
                 print(
-                    f"[p4.1][{method}] ERROR on {sym_key}: {type(exc).__name__}: {exc}",
+                    f"[p4.1][{method}] ({cnt_done}/{len(target_symbols)}) {sym_key}: "
+                    f"pass={rec['passed']} eq={rec['filtered_equivalent_mutants']} "
+                    f"slm/llm={rec['slm_calls']}/{rec['llm_calls']} esc={rec['escalations']} "
+                    f"cost=${rec['total_cost_usd']:.5f} cum=${cur_cum:.5f} "
+                    f"({rec['elapsed_s']:.1f}s)",
                     flush=True,
                 )
-                rec = {
-                    "symbol": symbol.qualname,
-                    "module": symbol.module,
-                    "file_path": str(symbol.file_path),
-                    "passed": False,
-                    "line_coverage_pct": 0.0,
-                    "branch_coverage_pct": 0.0,
-                    "total_mutants": 0,
-                    "killed_mutants": 0,
-                    "filtered_equivalent_mutants": 0,
-                    "surviving_mutants": 0,
-                    "slm_calls": 0,
-                    "llm_calls": 0,
-                    "escalations": 0,
-                    "escalation_reasons": f"error: {type(exc).__name__}: {exc}",
-                    "total_cost_usd": 0.0,
-                    "total_tokens": 0,
-                    "elapsed_s": sym_elapsed,
-                }
 
-            with sym_lock:
-                cumulative_cost += float(rec.get("total_cost_usd", 0.0))
-                done_records.append(rec)
-                done_keys.add(sym_key)
-                with ckpt_path.open("a", encoding="utf-8") as cf:
-                    cf.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                cnt_done = len(done_records)
-                cur_cum = cumulative_cost
-            print(
-                f"[p4.1][{method}] ({cnt_done}/{len(target_symbols)}) {sym_key}: "
-                f"pass={rec['passed']} eq={rec['filtered_equivalent_mutants']} "
-                f"slm/llm={rec['slm_calls']}/{rec['llm_calls']} esc={rec['escalations']} "
-                f"cost=${rec['total_cost_usd']:.5f} cum=${cur_cum:.5f} "
-                f"({rec['elapsed_s']:.1f}s)",
-                flush=True,
-            )
-
-        if symbol_jobs <= 1:
-            loc_slicer, loc_agent, loc_slm, loc_llm = _make_agent_bundle(tmp_work)
-            try:
-                for symbol in target_symbols:
-                    if stop_sym_event.is_set():
-                        break
-                    _run_symbol(symbol, tmp_work, loc_slicer, loc_agent)
-            finally:
-                loc_slm.close()
-                loc_llm.close()
-        else:
             pending = [
                 sym for sym in target_symbols if f"{sym.module}.{sym.qualname}" not in done_keys
             ]
-
-            def _run_isolated_symbol(symbol: Symbol) -> None:
-                if stop_sym_event.is_set():
-                    return
-                with tempfile.TemporaryDirectory(prefix=f"pmr_sym_{method}_{project}_") as w_str:
-                    w_dir = Path(w_str).resolve()
-                    _prepare_tmp_project_copy(project, w_dir)
-                    rel = symbol.file_path.resolve().relative_to(tmp_work)
-                    w_sym = dc_replace(symbol, file_path=w_dir / rel)
-                    loc_slicer, loc_agent, loc_slm, loc_llm = _make_agent_bundle(w_dir)
-                    try:
-                        _run_symbol(w_sym, w_dir, loc_slicer, loc_agent)
-                    finally:
-                        loc_slm.close()
-                        loc_llm.close()
-
-            with ThreadPoolExecutor(max_workers=symbol_jobs) as sym_pool:
-                sym_futs = [sym_pool.submit(_run_isolated_symbol, sym) for sym in pending]
-                for fut in as_completed(sym_futs):
-                    exc = fut.exception()
-                    if exc is not None and not isinstance(
-                        exc, (SLMTunnelDownError, LLMQuotaOrRateLimitError)
-                    ):
-                        stop_sym_event.set()
-                        raise exc
-            if sym_fatal:
-                raise sym_fatal[0]
+            if effective_symbol_jobs <= 1:
+                for symbol in pending:
+                    if stop_sym_event.is_set():
+                        break
+                    _run_symbol(symbol)
+            else:
+                with ThreadPoolExecutor(max_workers=effective_symbol_jobs) as sym_pool:
+                    sym_futs = [sym_pool.submit(_run_symbol, sym) for sym in pending]
+                    for fut in as_completed(sym_futs):
+                        exc = fut.exception()
+                        if exc is not None and not isinstance(
+                            exc, (SLMTunnelDownError, LLMQuotaOrRateLimitError)
+                        ):
+                            stop_sym_event.set()
+                            raise exc
+                if sym_fatal:
+                    raise sym_fatal[0]
+        finally:
+            run_wall_s = time.perf_counter() - proj_t0
+            if newly_processed > 0:
+                wall_path.write_text(
+                    json.dumps(
+                        {
+                            "wall_elapsed_s": round(prior_wall_s + run_wall_s, 4),
+                            "symbol_jobs": effective_symbol_jobs,
+                        },
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+            raw_slm.close()
+            raw_llm.close()
 
     if not call_logger.log_path.exists():
         call_logger.log_path.write_text("", encoding="utf-8")
     usage = call_logger.summarize()
+
+    sym_order = {f"{s.module}.{s.qualname}": i for i, s in enumerate(target_symbols)}
+    ordered_records = sorted(
+        done_records,
+        key=lambda r: sym_order.get(f"{r['module']}.{r['symbol']}", len(sym_order)),
+    )
 
     fieldnames = [
         "symbol",
@@ -1115,27 +1225,79 @@ def _run_pymutroute_project(
         "total_cost_usd",
         "total_tokens",
         "elapsed_s",
+        "timing_slice_s",
+        "timing_phase_a_slm_s",
+        "timing_phase_a_llm_s",
+        "timing_phase_a_pytest_s",
+        "timing_mutmut_init_s",
+        "timing_mutmut_exec_s",
+        "timing_mutmut_show_s",
+        "timing_c2_filter_s",
+        "timing_phase_b_slm_s",
+        "timing_phase_b_llm_s",
+        "timing_phase_b_pytest_s",
     ]
     with (run_dir / "per_symbol.csv").open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer = csv.DictWriter(fh, fieldnames=fieldnames, restval=0.0, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(done_records)
+        writer.writerows(ordered_records)
 
     symbols_total = len(target_symbols)
-    symbols_passed = sum(1 for r in done_records if r["passed"])
-    eq_filtered = sum(int(r["filtered_equivalent_mutants"]) for r in done_records)
-    slm_calls = sum(int(r["slm_calls"]) for r in done_records)
-    llm_calls = sum(int(r["llm_calls"]) for r in done_records)
-    escalations = sum(int(r["escalations"]) for r in done_records)
-    total_cost_usd = round(sum(float(r["total_cost_usd"]) for r in done_records), 6)
-    elapsed_s = round(sum(float(r["elapsed_s"]) for r in done_records), 2)
+    symbols_passed = sum(1 for r in ordered_records if r["passed"])
+    eq_filtered = sum(int(r["filtered_equivalent_mutants"]) for r in ordered_records)
+    slm_calls = sum(int(r["slm_calls"]) for r in ordered_records)
+    llm_calls = sum(int(r["llm_calls"]) for r in ordered_records)
+    escalations = sum(int(r["escalations"]) for r in ordered_records)
+    total_cost_usd = round(sum(float(r["total_cost_usd"]) for r in ordered_records), 6)
+    cpu_sum_elapsed_s = round(sum(float(r["elapsed_s"]) for r in ordered_records), 2)
+    if newly_processed == len(ordered_records) and ordered_records:
+        elapsed_s = round(run_wall_s, 2)
+    elif prior_wall_s > 0.0 or newly_processed > 0:
+        elapsed_s = round(prior_wall_s + run_wall_s, 2)
+    else:
+        elapsed_s = cpu_sum_elapsed_s
+
+    timing_summary: dict[str, float] = {
+        "slice_s": round(sum(float(r.get("timing_slice_s", 0.0)) for r in ordered_records), 6),
+        "phase_a_slm_s": round(
+            sum(float(r.get("timing_phase_a_slm_s", 0.0)) for r in ordered_records), 6
+        ),
+        "phase_a_llm_s": round(
+            sum(float(r.get("timing_phase_a_llm_s", 0.0)) for r in ordered_records), 6
+        ),
+        "phase_a_pytest_s": round(
+            sum(float(r.get("timing_phase_a_pytest_s", 0.0)) for r in ordered_records), 6
+        ),
+        "mutmut_init_s": round(
+            sum(float(r.get("timing_mutmut_init_s", 0.0)) for r in ordered_records), 6
+        ),
+        "mutmut_exec_s": round(
+            sum(float(r.get("timing_mutmut_exec_s", 0.0)) for r in ordered_records), 6
+        ),
+        "mutmut_show_s": round(
+            sum(float(r.get("timing_mutmut_show_s", 0.0)) for r in ordered_records), 6
+        ),
+        "c2_filter_s": round(
+            sum(float(r.get("timing_c2_filter_s", 0.0)) for r in ordered_records), 6
+        ),
+        "phase_b_slm_s": round(
+            sum(float(r.get("timing_phase_b_slm_s", 0.0)) for r in ordered_records), 6
+        ),
+        "phase_b_llm_s": round(
+            sum(float(r.get("timing_phase_b_llm_s", 0.0)) for r in ordered_records), 6
+        ),
+        "phase_b_pytest_s": round(
+            sum(float(r.get("timing_phase_b_pytest_s", 0.0)) for r in ordered_records), 6
+        ),
+        "wall_total_s": elapsed_s,
+    }
 
     gen_meta: dict[str, Any] = {
         "project": project,
         "method": method,
         "seed": seed,
         "symbols_total": symbols_total,
-        "symbols_processed": len(done_records),
+        "symbols_processed": len(ordered_records),
         "symbols_passed": symbols_passed,
         "eq_filtered": eq_filtered,
         "slm_calls": slm_calls,
@@ -1143,6 +1305,9 @@ def _run_pymutroute_project(
         "escalations": escalations,
         "cost_usd": total_cost_usd,
         "elapsed_s": elapsed_s,
+        "cpu_sum_elapsed_s": cpu_sum_elapsed_s,
+        "symbol_jobs": effective_symbol_jobs,
+        "timing": timing_summary,
         "llm_usage": asdict(usage),
     }
     (run_dir / "gen_metrics.json").write_text(
@@ -1173,7 +1338,7 @@ def _write_summary_csv(
 
     summary_csv.parent.mkdir(parents=True, exist_ok=True)
     with summary_csv.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=SUMMARY_CSV_COLUMNS)
+        writer = csv.DictWriter(fh, fieldnames=SUMMARY_CSV_COLUMNS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return rows
@@ -1192,7 +1357,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--methods",
         nargs="+",
         choices=VALID_METHODS,
-        default=list(VALID_METHODS),
+        default=list(DEFAULT_RQ1_METHODS),
         help="Methods to run.",
     )
     parser.add_argument(
@@ -1241,8 +1406,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--max-children",
         type=int,
-        default=2,
-        help="Parallel mutmut workers during Docker generation/evaluation.",
+        default=None,
+        help=(
+            "Parallel mutmut workers; defaults to config.mutation.max_children (2 for Docker eval)."
+        ),
     )
     parser.add_argument(
         "--jobs",
@@ -1253,8 +1420,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--symbol-jobs",
         type=int,
-        default=1,
-        help="Number of symbols per project to run concurrently for PyMutRoute.",
+        default=None,
+        help="Concurrent symbols per project; defaults to config.execution.max_workers.",
     )
     parser.add_argument(
         "--coverup-concurrency",
@@ -1367,7 +1534,7 @@ def main(argv: list[str] | None = None) -> int:
                         )
                 return
 
-        is_paid = method in {"coverup", "llm_only", "full"}
+        is_paid = method not in {"pynguin", "slm_only"}
         with state_lock:
             remaining_total = max(0.0, args.total_budget_cap - spent_this_run)
             cur_spent = spent_this_run
@@ -1465,7 +1632,7 @@ def main(argv: list[str] | None = None) -> int:
             collected_root=collected_root,
             eval_out=run_dir / "eval",
             image=args.image,
-            max_children=args.max_children,
+            max_children=args.max_children if args.max_children is not None else 2,
         )
 
         record = _build_eval_record(

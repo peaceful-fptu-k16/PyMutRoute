@@ -7,7 +7,6 @@ import json
 import logging
 import threading
 import time
-from collections import defaultdict
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
@@ -475,16 +474,11 @@ def run_pipeline(
                 if idx not in results_by_idx:
                     break
         else:
-            groups: dict[Path, list[tuple[int, Symbol]]] = defaultdict(list)
-            for idx, symbol in enumerate(target_symbols):
-                groups[symbol.file_path].append((idx, symbol))
-
-            def _run_file_group(items: list[tuple[int, Symbol]]) -> None:
-                for idx, sym in items:
-                    _process_symbol(idx, sym)
-
             with ThreadPoolExecutor(max_workers=config.execution.max_workers) as pool:
-                futures = [pool.submit(_run_file_group, items) for items in groups.values()]
+                futures = [
+                    pool.submit(_process_symbol, idx, symbol)
+                    for idx, symbol in enumerate(target_symbols)
+                ]
                 for fut in futures:
                     fut.result()
 

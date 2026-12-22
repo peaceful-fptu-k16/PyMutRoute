@@ -221,6 +221,8 @@ class PytestSandboxRunner:
                 f"--rootdir={project_root}",
                 "-o",
                 "addopts=",
+                "-p",
+                "no:cacheprovider",
                 "--tb=short",
                 "-q",
                 str(resolved_test),
@@ -267,7 +269,11 @@ class PytestSandboxRunner:
             returncode = proc.returncode if proc.returncode is not None else -1
             error_kind = classify_error(returncode, stdout, stderr)
             passed_cnt, failed_cnt, errored_cnt = _parse_pytest_counts(f"{stdout}\n{stderr}")
-            coverage = self._export_coverage(project_root, env, cov_file, cov_json)
+            coverage = (
+                self._export_coverage(project_root, env, cov_file, cov_json)
+                if returncode == 0
+                else CoverageReport()
+            )
 
             error_msg = "" if returncode == 0 else _extract_error_message(stdout, stderr)
             return RunResult(

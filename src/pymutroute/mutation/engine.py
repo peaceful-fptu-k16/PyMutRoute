@@ -13,7 +13,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from pymutroute.mutation.base import MutationRunResult
@@ -538,21 +541,25 @@ class MutmutEngine:
                 )
 
             mutants: list[Mutant] = []
+            show_s = 0.0
             if not fetch_diffs:
                 for mutant_id in surviving_ids:
                     mutants.append(_stub_mutant(mutant_id))
             else:
-                diffs_fetched = 0
+                ids_to_fetch: list[str] = []
+                want_set: set[str] = set()
                 for mutant_id in surviving_ids:
                     want_diff = (mutant_id_filter is None or mutant_id_filter(mutant_id)) and (
-                        max_diffs is None or diffs_fetched < max_diffs
+                        max_diffs is None or len(ids_to_fetch) < max_diffs
                     )
-                    if not want_diff:
-                        mutants.append(_stub_mutant(mutant_id))
-                        continue
+                    if want_diff:
+                        ids_to_fetch.append(mutant_id)
+                        want_set.add(mutant_id)
+
+                def _fetch_one(mid: str) -> Mutant:
                     try:
                         show_proc = subprocess.run(
-                            self._mutmut_cmd("show", mutant_id),
+                            self._mutmut_cmd("show", mid),
                             cwd=workspace,
                             env=env,
                             capture_output=True,
@@ -564,23 +571,37 @@ class MutmutEngine:
                     except subprocess.TimeoutExpired:
                         logger.warning(
                             "mutmut show timed out for %s in %s; skipping diff",
-                            mutant_id,
+                            mid,
                             workspace,
                         )
                         show_stdout = ""
-                    diffs_fetched += 1
-                    mutants.append(
-                        parse_mutmut_show(
-                            mutant_id,
-                            show_stdout,
-                            project_dir=project_root,
-                        )
-                    )
+                    return parse_mutmut_show(mid, show_stdout, project_dir=project_root)
+
+                fetched_by_id: dict[str, Mutant] = {}
+                if ids_to_fetch:
+                    t_show = time.perf_counter()
+                    if len(ids_to_fetch) > 1:
+                        with ThreadPoolExecutor(max_workers=min(4, len(ids_to_fetch))) as pool:
+                            for mid, parsed in zip(
+                                ids_to_fetch, pool.map(_fetch_one, ids_to_fetch), strict=True
+                            ):
+                                fetched_by_id[mid] = parsed
+                    else:
+                        mid = ids_to_fetch[0]
+                        fetched_by_id[mid] = _fetch_one(mid)
+                    show_s = round(time.perf_counter() - t_show, 6)
+
+                for mutant_id in surviving_ids:
+                    if mutant_id in want_set:
+                        mutants.append(fetched_by_id[mutant_id])
+                    else:
+                        mutants.append(_stub_mutant(mutant_id))
             return MutationRunResult(
                 total_mutants=total_mutants,
                 killed_count=killed_count,
                 surviving_mutants=tuple(mutants),
                 aborted=False,
+                show_s=show_s,
             )
         finally:
             shutil.rmtree(workspace, ignore_errors=True)
@@ -627,6 +648,7 @@ class MutationSession:
         self._workspace: Path | None = None
         self._staging_dir: Path | None = None
         self._diff_cache: dict[str, Mutant] = {}
+        self._diff_lock = threading.Lock()
         self._env = engine._build_env()
 
     @property
@@ -635,7 +657,8 @@ class MutationSession:
 
     @property
     def diff_cache_size(self) -> int:
-        return len(self._diff_cache)
+        with self._diff_lock:
+            return len(self._diff_cache)
 
     def __enter__(self) -> MutationSession:
         self._workspace = _copy_project_workspace(self._project_root)
@@ -674,7 +697,8 @@ class MutationSession:
         )
 
     def _fetch_mutant_cached(self, workspace: Path, mutant_id: str) -> Mutant:
-        cached = self._diff_cache.get(mutant_id)
+        with self._diff_lock:
+            cached = self._diff_cache.get(mutant_id)
         if cached is not None:
             return cached
         try:
@@ -696,7 +720,8 @@ class MutationSession:
             )
             show_stdout = ""
         mutant = parse_mutmut_show(mutant_id, show_stdout, project_dir=self._project_root)
-        self._diff_cache[mutant_id] = mutant
+        with self._diff_lock:
+            self._diff_cache[mutant_id] = mutant
         return mutant
 
     def _execute_mutmut(
@@ -738,6 +763,86 @@ class MutationSession:
 
         total_mutants, killed_count, surviving_ids = parse_mutmut_results_summary(results_stdout)
         return total_mutants, killed_count, surviving_ids, False
+
+    def _verify_via_env_fast_path(
+        self,
+        mutants_dir: Path,
+        test_rel_path: str,
+        ids_to_run: list[str],
+        *,
+        timeout_s: int,
+    ) -> tuple[list[str], int, bool]:
+        """Directly verify mutants via ``MUTANT_UNDER_TEST`` inside ``mutants/`` trampoline.
+
+        Bypasses ``mutmut 3.8.1``'s stale ``mutmut-stats.json`` / ``.meta`` cache so newly
+        added test functions always execute, and avoids ``mutmut`` CLI startup overhead.
+        """
+        deadline = time.perf_counter() + max(1.0, float(timeout_s))
+        per_mutant_cap = max(5.0, min(30.0, float(timeout_s)))
+
+        def _check_one(mutant_id: str) -> str:
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0.0:
+                return "killed"
+            env = self._env.copy()
+            env["MUTANT_UNDER_TEST"] = mutant_id
+            existing_pp = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = (
+                f"{mutants_dir}{os.pathsep}{existing_pp}" if existing_pp else str(mutants_dir)
+            )
+            cmd = [
+                self._engine.python_executable,
+                "-m",
+                "pytest",
+                "-x",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                test_rel_path,
+            ]
+            proc = subprocess.Popen(
+                cmd,
+                cwd=mutants_dir,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                start_new_session=True,
+            )
+            try:
+                proc.communicate(timeout=min(per_mutant_cap, remaining))
+            except subprocess.TimeoutExpired:
+                if sys.platform != "win32":
+                    with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
+                        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                else:
+                    proc.kill()
+                try:
+                    proc.communicate(timeout=5.0)
+                except (subprocess.TimeoutExpired, OSError):
+                    proc.kill()
+                return "killed"
+            returncode = proc.returncode if proc.returncode is not None else 1
+            if returncode == 0:
+                return "survived"
+            if returncode in {4, 5}:
+                return "aborted"
+            return "killed"
+
+        if len(ids_to_run) > 1 and self._engine.max_children > 1:
+            workers = max(1, min(self._engine.max_children, len(ids_to_run)))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                statuses = list(pool.map(_check_one, ids_to_run))
+        else:
+            statuses = [_check_one(mid) for mid in ids_to_run]
+
+        if any(status == "aborted" for status in statuses):
+            return [], 0, True
+        still_surviving = [
+            mid for mid, status in zip(ids_to_run, statuses, strict=True) if status == "survived"
+        ]
+        killed_count = sum(1 for status in statuses if status == "killed")
+        return still_surviving, killed_count, False
 
     def run_scan(
         self,
@@ -783,25 +888,52 @@ class MutationSession:
             )
 
         mutants: list[Mutant] = []
+        show_s = 0.0
         if not fetch_diffs:
             mutants = [self._stub_mutant(mid) for mid in surviving_ids]
         else:
-            diffs_fetched = 0
+            ids_to_fetch: list[str] = []
+            want_set: set[str] = set()
             for mid in surviving_ids:
                 want_diff = (mutant_id_filter is None or mutant_id_filter(mid)) and (
-                    max_diffs is None or diffs_fetched < max_diffs
+                    max_diffs is None or len(ids_to_fetch) < max_diffs
                 )
-                if not want_diff:
-                    mutants.append(self._diff_cache.get(mid) or self._stub_mutant(mid))
-                    continue
-                diffs_fetched += 1
-                mutants.append(self._fetch_mutant_cached(workspace, mid))
+                if want_diff:
+                    ids_to_fetch.append(mid)
+                    want_set.add(mid)
+
+            fetched_by_id: dict[str, Mutant] = {}
+            if ids_to_fetch:
+                t_show = time.perf_counter()
+                if len(ids_to_fetch) > 1:
+                    with ThreadPoolExecutor(max_workers=min(4, len(ids_to_fetch))) as pool:
+                        for mid, parsed in zip(
+                            ids_to_fetch,
+                            pool.map(
+                                lambda m: self._fetch_mutant_cached(workspace, m), ids_to_fetch
+                            ),
+                            strict=True,
+                        ):
+                            fetched_by_id[mid] = parsed
+                else:
+                    mid = ids_to_fetch[0]
+                    fetched_by_id[mid] = self._fetch_mutant_cached(workspace, mid)
+                show_s = round(time.perf_counter() - t_show, 6)
+
+            for mid in surviving_ids:
+                if mid in want_set:
+                    mutants.append(fetched_by_id[mid])
+                else:
+                    with self._diff_lock:
+                        cached = self._diff_cache.get(mid)
+                    mutants.append(cached or self._stub_mutant(mid))
 
         return MutationRunResult(
             total_mutants=total_mutants,
             killed_count=killed_count,
             surviving_mutants=tuple(mutants),
             aborted=False,
+            show_s=show_s,
         )
 
     def verify_mutants(
@@ -826,22 +958,67 @@ class MutationSession:
         skipped_uncovered: list[str] = []
         for mid in candidate_ids:
             if self._incremental and covered_lines is not None:
-                cached = self._diff_cache.get(mid)
+                with self._diff_lock:
+                    cached = self._diff_cache.get(mid)
                 if cached is not None and cached.lineno > 0 and cached.lineno not in covered_lines:
                     skipped_uncovered.append(mid)
                     continue
             ids_to_run.append(mid)
 
         if not ids_to_run:
-            kept = tuple(
-                self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in candidate_ids
-            )
+            with self._diff_lock:
+                kept = tuple(
+                    self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in candidate_ids
+                )
             return MutationRunResult(
                 total_mutants=len(candidate_ids),
                 killed_count=0,
                 surviving_mutants=kept,
                 aborted=False,
             )
+
+        mutants_dir = workspace / "mutants"
+        staged_mutants_dir = mutants_dir / self._staging_dir.name
+        can_direct_verify = (
+            mutants_dir.is_dir()
+            and staged_mutants_dir.is_dir()
+            and (mutants_dir / self._source_pkg).exists()
+        )
+        if can_direct_verify:
+            (staged_mutants_dir / test_filename).write_text(test_code, encoding="utf-8")
+            src_conftest = self._staging_dir / "conftest.py"
+            dst_conftest = staged_mutants_dir / "conftest.py"
+            if src_conftest.is_file() and not dst_conftest.is_file():
+                shutil.copy2(src_conftest, dst_conftest)
+            test_rel_path = f"{self._staging_dir.name}/{test_filename}"
+            still_surviving, killed_now, fast_aborted = self._verify_via_env_fast_path(
+                mutants_dir,
+                test_rel_path,
+                ids_to_run,
+                timeout_s=timeout_s,
+            )
+            if not fast_aborted:
+                combined_surviving = still_surviving + skipped_uncovered
+                with self._diff_lock:
+                    mutants = tuple(
+                        self._diff_cache.get(mid) or self._stub_mutant(mid)
+                        for mid in combined_surviving
+                    )
+                return MutationRunResult(
+                    total_mutants=len(candidate_ids),
+                    killed_count=killed_now,
+                    surviving_mutants=mutants,
+                    aborted=False,
+                )
+            logger.warning(
+                "Direct MUTANT_UNDER_TEST verify aborted for %s; falling back to mutmut CLI",
+                test_rel_path,
+            )
+
+        stats_path = mutants_dir / "mutmut-stats.json"
+        if stats_path.is_file():
+            with contextlib.suppress(OSError):
+                stats_path.unlink()
 
         total_mutants, killed_count, surviving_ids, aborted = self._execute_mutmut(
             workspace,
@@ -859,9 +1036,10 @@ class MutationSession:
         ids_to_run_set = set(ids_to_run)
         still_surviving = [mid for mid in surviving_ids if mid in ids_to_run_set]
         combined_surviving = still_surviving + skipped_uncovered
-        mutants = tuple(
-            self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in combined_surviving
-        )
+        with self._diff_lock:
+            mutants = tuple(
+                self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in combined_surviving
+            )
         return MutationRunResult(
             total_mutants=total_mutants,
             killed_count=killed_count,

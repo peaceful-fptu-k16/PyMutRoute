@@ -459,7 +459,7 @@ class TestGenAgent:
                         prev_failed_tier = None
                         prev_error_sig = None
                         was_passed = passed
-                        prev_line_cov = best_coverage.line_coverage_pct
+                        prev_sym_cov = _symbol_line_coverage_pct(symbol, best_coverage)
                         prev_branch_cov = best_coverage.branch_coverage_pct
                         if not passed or _coverage_rank(symbol, run_result.coverage) >= (
                             _coverage_rank(symbol, best_coverage)
@@ -468,7 +468,9 @@ class TestGenAgent:
                             best_coverage = run_result.coverage
                         passed = True
                         if was_passed:
-                            line_gain = best_coverage.line_coverage_pct - prev_line_cov
+                            line_gain = _symbol_line_coverage_pct(symbol, best_coverage) - (
+                                prev_sym_cov
+                            )
                             branch_gain = best_coverage.branch_coverage_pct - prev_branch_cov
                             if line_gain < min_cov_delta and branch_gain < min_cov_delta:
                                 no_cov_gain_rounds += 1
@@ -597,7 +599,9 @@ class TestGenAgent:
                                 ),
                                 max_diffs=scan_limit,
                             )
-                        mutmut_init_s += time.perf_counter() - t_mut
+                        scan_dt = time.perf_counter() - t_mut
+                        mutmut_show_s += mut_run.show_s
+                        mutmut_init_s += max(0.0, scan_dt - mut_run.show_s)
                         target_surviving = [
                             m
                             for m in mut_run.surviving_mutants
@@ -612,10 +616,10 @@ class TestGenAgent:
                             if scan_limit is not None
                             else target_surviving
                         )
-                        scanned_mutants = len(mutants_to_scan)
 
                         actionable_all: list[Mutant] = []
                         filtered_equivalent_ids: set[str] = set()
+                        actually_scanned = 0
                         t_c2 = time.perf_counter()
                         for mutant in mutants_to_scan:
                             if self._budget_exhausted(initial_cost_usd + total_cost_usd):
@@ -628,6 +632,7 @@ class TestGenAgent:
                                 )
                                 break
                             verdict = self._eq_filter.is_equivalent(mutant, context)
+                            actually_scanned += 1
                             if verdict.slm_calls > 0:
                                 slm_calls += verdict.slm_calls
                                 total_tokens += verdict.prompt_tokens + verdict.completion_tokens
@@ -640,8 +645,11 @@ class TestGenAgent:
                                 filtered_equivalent_ids.add(mutant.mutant_id)
                             else:
                                 actionable_all.append(mutant)
+                                if max_mutants > 0 and len(actionable_all) >= max_mutants:
+                                    break
                         c2_filter_s += time.perf_counter() - t_c2
 
+                        scanned_mutants = actually_scanned
                         if max_mutants > 0:
                             actionable_mutants = actionable_all[:max_mutants]
                         else:
@@ -659,6 +667,8 @@ class TestGenAgent:
                         target_ms_pct = self._config.budget.early_stop_target_ms_pct
                         zero_kill_limit = self._config.budget.early_stop_zero_kill_batches
                         consecutive_zero_kill_llm_batches = 0
+                        phase_a_escalated = state.escalated
+                        prev_batch_slm_failed = False
 
                         for batch in batches:
                             denom_now = total_mutants - filtered_equivalent_mutants
@@ -686,11 +696,21 @@ class TestGenAgent:
                             ]
                             if not pending_batch:
                                 continue
-                            state = replace(
-                                state, surviving_mutant_rounds=0, consecutive_failures=0
+                            skip_slm_probe = (
+                                self._config.routing.mode in {"cascaded", "predictive"}
+                                and self._config.routing.max_mutant_rounds > 0
+                                and (phase_a_escalated or prev_batch_slm_failed)
                             )
-                            in_escalated_phase = False
-                            prev_tier = Tier.SLM
+                            initial_surv_rounds = (
+                                self._config.routing.max_mutant_rounds if skip_slm_probe else 0
+                            )
+                            state = replace(
+                                state,
+                                surviving_mutant_rounds=initial_surv_rounds,
+                                consecutive_failures=0,
+                            )
+                            seen_batch_candidates: set[str] = {best_test_code.strip()}
+                            batch_slm_failed = False
                             last_failed_code: str | None = None
                             last_failed_run: RunResult | None = None
                             batch_killed_any = False
@@ -757,6 +777,30 @@ class TestGenAgent:
                                 _record_call(completion, decision)
 
                                 candidate_code = extract_python_code(completion.text)
+                                normalized_candidate = candidate_code.strip()
+                                if normalized_candidate in seen_batch_candidates:
+                                    if decision.tier == Tier.SLM:
+                                        batch_slm_failed = True
+                                    state = replace(
+                                        state,
+                                        round_index=state.round_index + 1,
+                                        surviving_mutant_rounds=state.surviving_mutant_rounds + 1,
+                                        consecutive_failures=0,
+                                        current_tier=decision.tier,
+                                        total_cost_usd=initial_cost_usd + total_cost_usd,
+                                        last_error_kind=ErrorKind.NONE,
+                                        escalated=state.escalated or decision.escalated,
+                                        escalation_reason=(
+                                            decision.reason
+                                            if decision.escalated
+                                            else state.escalation_reason
+                                        ),
+                                    )
+                                    if decision.tier == Tier.LLM:
+                                        break
+                                    continue
+                                seen_batch_candidates.add(normalized_candidate)
+
                                 t_run = time.perf_counter()
                                 run_result = self._run_candidate(
                                     candidate_code,
@@ -770,6 +814,33 @@ class TestGenAgent:
                                 if run_result.passed:
                                     last_failed_code = None
                                     last_failed_run = None
+                                    no_cov_regression = _coverage_rank(
+                                        symbol, run_result.coverage
+                                    ) >= _coverage_rank(symbol, best_coverage)
+                                    if not no_cov_regression:
+                                        if decision.tier == Tier.SLM:
+                                            batch_slm_failed = True
+                                        state = replace(
+                                            state,
+                                            round_index=state.round_index + 1,
+                                            surviving_mutant_rounds=(
+                                                state.surviving_mutant_rounds + 1
+                                            ),
+                                            consecutive_failures=0,
+                                            current_tier=decision.tier,
+                                            total_cost_usd=initial_cost_usd + total_cost_usd,
+                                            last_error_kind=ErrorKind.NONE,
+                                            escalated=state.escalated or decision.escalated,
+                                            escalation_reason=(
+                                                decision.reason
+                                                if decision.escalated
+                                                else state.escalation_reason
+                                            ),
+                                        )
+                                        if decision.tier == Tier.LLM:
+                                            break
+                                        continue
+
                                     mut_test_file.write_text(candidate_code, encoding="utf-8")
                                     t_exec = time.perf_counter()
                                     if session is not None:
@@ -799,22 +870,18 @@ class TestGenAgent:
                                             m, symbol, known_target_ids=current_surviving_ids
                                         )
                                     }
-                                    no_cov_regression = _coverage_rank(
-                                        symbol, run_result.coverage
-                                    ) >= _coverage_rank(symbol, best_coverage)
                                     killed_now = len(current_surviving_ids) - len(
                                         remaining_target_ids
                                     )
-                                    if (
-                                        not remaining_run.aborted
-                                        and killed_now > 0
-                                        and no_cov_regression
-                                    ):
+                                    if not remaining_run.aborted and killed_now > 0:
                                         batch_killed_any = True
+                                        if decision.tier == Tier.SLM:
+                                            batch_slm_failed = False
                                         killed_mutants += killed_now
                                         current_surviving_ids = remaining_target_ids
                                         best_test_code = candidate_code
                                         best_coverage = run_result.coverage
+                                        seen_batch_candidates = {best_test_code.strip()}
                                         still_pending = [
                                             m
                                             for m in pending_batch
@@ -845,8 +912,10 @@ class TestGenAgent:
                                         if not pending_batch:
                                             break
                                         continue
-                                    # Restore best_test_code if no kill, aborted, or regressed.
+                                    # Restore best_test_code if no kill or aborted.
                                     mut_test_file.write_text(best_test_code, encoding="utf-8")
+                                    if decision.tier == Tier.SLM:
+                                        batch_slm_failed = True
                                     state = replace(
                                         state,
                                         round_index=state.round_index + 1,
@@ -862,7 +931,11 @@ class TestGenAgent:
                                             else state.escalation_reason
                                         ),
                                     )
+                                    if decision.tier == Tier.LLM:
+                                        break
                                 else:
+                                    if decision.tier == Tier.SLM:
+                                        batch_slm_failed = True
                                     last_failed_code = candidate_code
                                     last_failed_run = run_result
                                     state = replace(
@@ -881,6 +954,8 @@ class TestGenAgent:
                                         ),
                                     )
 
+                            if batch_slm_failed and not (batch_killed_any and not batch_used_llm):
+                                prev_batch_slm_failed = True
                             if batch_killed_any:
                                 consecutive_zero_kill_llm_batches = 0
                             elif batch_used_llm:
