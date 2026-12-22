@@ -264,3 +264,66 @@ def test_refactorer_applies_improvement_and_rolls_back_on_regression(tmp_path: P
     )
     assert res_bad.applied is False
     assert test_file.read_text(encoding="utf-8") == original
+
+
+def test_regression_gate_skips_baseline_when_smells_do_not_drop(tmp_path: Path) -> None:
+    test_file = tmp_path / "test_same.py"
+    original = "def test_x():\n    assert 1 + 2 == 4\n"
+    test_file.write_text(original, encoding="utf-8")
+    candidate = "def test_x():\n    assert 1 + 2 == 5\n"
+
+    runner = _MappedRunner({})
+    gate = RegressionGate()
+    verdict = gate.evaluate_and_apply(
+        tmp_path,
+        test_file,
+        candidate,
+        source_pkg="pkg",
+        runner=runner,
+    )
+    assert verdict.accepted is False
+    assert "Smells did not decrease" in verdict.reason
+    assert runner.calls == []
+    assert test_file.read_text(encoding="utf-8") == original
+
+
+def test_regression_gate_restores_original_on_candidate_exception(tmp_path: Path) -> None:
+    test_file = tmp_path / "test_err.py"
+    original = "def test_x():\n    assert 1 + 2 == 4\n"
+    test_file.write_text(original, encoding="utf-8")
+    candidate = 'FOUR = 4\ndef test_x():\n    assert 1 + 2 == FOUR, "msg"\n'
+
+    class _BoomOnCandidateRunner:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def run(
+            self,
+            project_dir: Path,
+            test_file: Path,
+            *,
+            source_pkg: str,
+            timeout_s: float = 30.0,
+        ) -> RunResult:
+            del project_dir, test_file, source_pkg, timeout_s
+            self.calls += 1
+            if self.calls == 2:
+                raise RuntimeError("candidate sandbox crash")
+            return RunResult(
+                passed=True,
+                exit_code=0,
+                error_kind=ErrorKind.NONE,
+                tests_passed=1,
+                coverage=CoverageReport(line_coverage_pct=90.0, branch_coverage_pct=80.0),
+            )
+
+    gate = RegressionGate()
+    with pytest.raises(RuntimeError, match="candidate sandbox crash"):
+        gate.evaluate_and_apply(
+            tmp_path,
+            test_file,
+            candidate,
+            source_pkg="pkg",
+            runner=_BoomOnCandidateRunner(),
+        )
+    assert test_file.read_text(encoding="utf-8") == original

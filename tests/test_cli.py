@@ -354,6 +354,8 @@ def test_github_action_yaml_is_valid() -> None:
         "source-pkg",
         "config",
         "routing-mode",
+        "workers",
+        "batch-mutants",
         "max-budget-usd",
         "python-version",
         "post-pr-comment",
@@ -377,6 +379,80 @@ def test_github_action_yaml_is_valid() -> None:
     assert any(u.startswith("actions/setup-python@") for u in uses_list)
     assert any(u.startswith("actions/github-script@") for u in uses_list)
     assert any(u.startswith("actions/upload-artifact@") for u in uses_list)
+
+    comment_step = next(s for s in steps if s.get("uses", "").startswith("actions/github-script@"))
+    assert comment_step["env"]["PMR_RUN_DIR"] == "${{ steps.run-pymutroute.outputs.run-dir }}"
+    assert "process.env.PMR_RUN_DIR" in comment_step["with"]["script"]
+    assert "${{ steps.run-pymutroute.outputs.run-dir }}" not in comment_step["with"]["script"]
+
+
+def test_run_v2_cli_options_and_model_client_error_exit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pymutroute.models.openai_compat import ModelClientError
+
+    captured: dict[str, Any] = {}
+    model_path = tmp_path / "router.json"
+    model_path.write_text("{}", encoding="utf-8")
+
+    def fake_run_pipeline(
+        project_dir: Path,
+        source_pkg: str,
+        config: PyMutRouteConfig,
+        *,
+        output_dir: Path,
+        **kwargs: Any,
+    ) -> PipelineReport:
+        _ = kwargs
+        captured["config"] = config
+        return _make_fake_pipeline_report(project_dir, output_dir)
+
+    cli_app_module = importlib.import_module("pymutroute.cli.app")
+    monkeypatch.setattr(cli_app_module, "run_pipeline", fake_run_pipeline)
+
+    res = runner.invoke(
+        app,
+        [
+            "run",
+            str(MINI_CALC_DIR),
+            "--pkg",
+            "mini_calc",
+            "--output",
+            str(tmp_path / "v2_out"),
+            "--mode",
+            "predictive",
+            "--predictive-model",
+            str(model_path),
+            "--predictive-threshold",
+            "0.75",
+            "--workers",
+            "2",
+            "--batch-mutants",
+            "4",
+            "--enable-smell-refactor",
+        ],
+    )
+    assert res.exit_code == 0, res.stdout
+    cfg: PyMutRouteConfig = captured["config"]
+    assert cfg.routing.mode == "predictive"
+    assert cfg.routing.predictive_model_path == model_path
+    assert cfg.routing.predictive_threshold == pytest.approx(0.75)
+    assert cfg.execution.max_workers == 2
+    assert cfg.mutation.batch_size == 4
+    assert cfg.execution.enable_smell_refactor is True
+
+    def failing_run_pipeline(*args: Any, **kwargs: Any) -> PipelineReport:
+        _ = (args, kwargs)
+        raise ModelClientError("endpoint unreachable")
+
+    monkeypatch.setattr(cli_app_module, "run_pipeline", failing_run_pipeline)
+    res_err = runner.invoke(
+        app,
+        ["run", str(MINI_CALC_DIR), "--pkg", "mini_calc", "--output", str(tmp_path / "err_out")],
+    )
+    assert res_err.exit_code == 1
+    assert "Pipeline error:" in res_err.stdout
 
 
 def test_example_github_workflow_yaml_is_valid() -> None:

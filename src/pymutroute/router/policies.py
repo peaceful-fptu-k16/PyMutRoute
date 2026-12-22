@@ -193,6 +193,10 @@ def build_router(
         return PredictiveRouterPolicy(
             model=model,
             threshold=cfg.predictive_threshold,
+            low_threshold=cfg.predictive_low_threshold,
+            cost_weight=cfg.predictive_cost_weight,
+            estimated_slm_latency_s=cfg.estimated_slm_latency_s,
+            estimated_llm_cost_usd=cfg.estimated_llm_cost_usd,
             max_budget_usd=max_budget_usd,
             fallback=fallback,
         )

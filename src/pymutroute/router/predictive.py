@@ -9,8 +9,9 @@ from __future__ import annotations
 import ast
 import json
 import math
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+import textwrap
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -19,7 +20,7 @@ from pymutroute.router.base import (
     RoutingDecision,
 )
 from pymutroute.router.policies import CascadedPolicy, _validate_budget
-from pymutroute.types import ErrorKind, TaskState, Tier
+from pymutroute.types import CodeContext, ErrorKind, Symbol, TaskState, Tier
 
 TRIGGER_PREDICTIVE_ESCALATE: Final[str] = "predictive_escalate"
 
@@ -74,7 +75,7 @@ def extract_ast_features(source: str, *, kind: str = "function") -> dict[str, fl
         "is_method": 1.0 if kind == "method" else 0.0,
     }
     try:
-        tree = ast.parse(source)
+        tree = ast.parse(textwrap.dedent(source))
     except SyntaxError:
         return base_features
 
@@ -143,6 +144,8 @@ class JsonTreeEnsemble:
     feature_names: tuple[str, ...]
     base_margin: float
     trees: tuple[dict[str, Any], ...]
+    calibration_a: float = 1.0
+    calibration_b: float = 0.0
 
     def predict_margin(self, features: Mapping[str, float]) -> float:
         """Compute raw additive log-odds margin."""
@@ -152,8 +155,10 @@ class JsonTreeEnsemble:
         return total
 
     def predict_proba(self, features: Mapping[str, float]) -> float:
-        """Compute predicted escalation probability within ``[0.0, 1.0]``."""
-        return _sigmoid(self.predict_margin(features))
+        """Compute calibrated escalation probability within ``[0.0, 1.0]``."""
+        raw_margin = self.predict_margin(features)
+        calibrated = self.calibration_a * raw_margin + self.calibration_b
+        return _sigmoid(calibrated)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize ensemble parameters and JSON trees cleanly."""
@@ -162,6 +167,8 @@ class JsonTreeEnsemble:
             "feature_names": list(self.feature_names),
             "base_margin": self.base_margin,
             "trees": list(self.trees),
+            "calibration_a": self.calibration_a,
+            "calibration_b": self.calibration_b,
         }
 
     def save_json_file(self, path: Path) -> Path:
@@ -176,7 +183,15 @@ class JsonTreeEnsemble:
         names = tuple(str(name) for name in payload.get("feature_names", ()))
         base_margin = float(payload.get("base_margin", 0.0))
         trees = tuple(dict(tree) for tree in payload.get("trees", ()))
-        return cls(feature_names=names, base_margin=base_margin, trees=trees)
+        cal_a = float(payload.get("calibration_a", 1.0))
+        cal_b = float(payload.get("calibration_b", 0.0))
+        return cls(
+            feature_names=names,
+            base_margin=base_margin,
+            trees=trees,
+            calibration_a=cal_a,
+            calibration_b=cal_b,
+        )
 
     @classmethod
     def from_json_file(cls, path: Path) -> JsonTreeEnsemble:
@@ -187,6 +202,23 @@ class JsonTreeEnsemble:
         if not isinstance(payload, dict):
             raise ValueError(f"Invalid predictive router model payload in {path}")
         return cls.from_dict(payload)
+
+
+def precompute_symbol_features(
+    symbols: Sequence[Symbol],
+    contexts: Mapping[str, CodeContext],
+) -> dict[str, dict[str, float]]:
+    """Precompute pure static AST features before routing so ``decide()`` stays I/O-free."""
+    table: dict[str, dict[str, float]] = {}
+    for sym in symbols:
+        key = f"{sym.module}.{sym.qualname}"
+        ctx = contexts.get(key)
+        if ctx is None or not ctx.source:
+            continue
+        feats = extract_ast_features(ctx.source, kind=sym.kind)
+        table[key] = feats
+        table.setdefault(sym.qualname, feats)
+    return table
 
 
 def build_state_features(
@@ -228,25 +260,45 @@ def build_state_features(
 
 @dataclass(frozen=True)
 class PredictiveRouterPolicy:
-    """Trained GBDT/XGBoost predictive router with cascaded fallback and budget guard."""
+    """Cost-aware Tri-Zone GBDT/XGBoost predictive router with cascaded fallback & budget guard.
+
+    Zones (when ``low_threshold`` is set):
+    - Zone 1 (``prob < low_threshold``): standard ``fallback`` (SLM-first, e.g. ``k=2``).
+    - Zone 2 (``low_threshold <= prob < threshold``): tight probe (``k=min(1, fallback.k)``).
+    - Zone 3 (``prob >= threshold``): direct LLM escalation when expected latency/cost utility
+      is non-negative and within budget; otherwise downgrades to Zone-2 ``k=1`` probe.
+    """
 
     model: JsonTreeEnsemble | None = None
     threshold: float = 0.5
+    low_threshold: float | None = None
+    cost_weight: float = 0.0
+    estimated_slm_latency_s: float = 25.0
+    estimated_llm_cost_usd: float = 0.002
     max_budget_usd: float | None = None
     fallback: CascadedPolicy = field(default_factory=CascadedPolicy)
     symbol_features: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
+    allow_disk_fallback: bool = True
 
     def __post_init__(self) -> None:
         if not (0.0 <= self.threshold <= 1.0):
             raise ValueError(f"threshold must be within [0.0, 1.0], got {self.threshold}")
+        if self.low_threshold is not None and not (0.0 <= self.low_threshold <= self.threshold):
+            raise ValueError(
+                f"low_threshold ({self.low_threshold}) must be within [0.0, {self.threshold}]"
+            )
+        if self.cost_weight < 0.0:
+            raise ValueError(f"cost_weight must be >= 0.0, got {self.cost_weight}")
         _validate_budget(self.max_budget_usd)
 
     def _resolve_static_features(self, state: TaskState) -> Mapping[str, float] | None:
-        static_feats = self.symbol_features.get(state.target.qualname) or self.symbol_features.get(
+        static_feats = self.symbol_features.get(
             f"{state.target.module}.{state.target.qualname}"
-        )
+        ) or self.symbol_features.get(state.target.qualname)
         if static_feats is not None:
             return static_feats
+        if not self.allow_disk_fallback:
+            return None
         target_path = state.target.file_path
         if target_path.is_file():
             try:
@@ -260,8 +312,14 @@ class PredictiveRouterPolicy:
                 return None
         return None
 
+    def _probe_fallback(self) -> CascadedPolicy:
+        return replace(
+            self.fallback,
+            max_fail_rounds=min(1, self.fallback.max_fail_rounds),
+        )
+
     def decide(self, state: TaskState) -> RoutingDecision:
-        """Predict escalation probability; fall back to ``CascadedPolicy`` when below threshold."""
+        """Predict escalation probability and apply Tri-Zone cost-aware routing."""
         if self.model is None:
             return self.fallback.decide(state)
 
@@ -269,8 +327,20 @@ class PredictiveRouterPolicy:
         features = build_state_features(state, static_feats)
         prob = self.model.predict_proba(features)
 
-        if prob < self.threshold:
+        if self.low_threshold is not None and prob < self.low_threshold:
             return self.fallback.decide(state)
+        if prob < self.threshold:
+            if self.low_threshold is not None:
+                return self._probe_fallback().decide(state)
+            return self.fallback.decide(state)
+
+        if self.cost_weight > 0.0 and state.round_index == 0:
+            utility = (
+                prob * self.estimated_slm_latency_s
+                - self.cost_weight * self.estimated_llm_cost_usd
+            )
+            if utility < 0.0:
+                return self._probe_fallback().decide(state)
 
         if self.max_budget_usd is not None and state.total_cost_usd >= self.max_budget_usd:
             return RoutingDecision(
@@ -304,4 +374,5 @@ __all__ = [
     "PredictiveRouterPolicy",
     "build_state_features",
     "extract_ast_features",
+    "precompute_symbol_features",
 ]

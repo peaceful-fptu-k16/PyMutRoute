@@ -235,3 +235,200 @@ def test_predictive_policy_onthefly_ast_and_fallback_escalation(tmp_path: Path) 
     dec_fail = policy.decide(TaskState(task_id="t_s2", target=simple_sym, consecutive_failures=2))
     assert dec_fail.escalated is True
     assert dec_fail.tier == Tier.LLM
+
+
+def test_extract_ast_features_dedents_indented_method() -> None:
+    src = (
+        "    @property\n"
+        "    def foo(self, x):\n"
+        "        if x > 0:\n"
+        "            return x\n"
+        "        return 0\n"
+    )
+    feats = extract_ast_features(src, kind="method")
+    assert feats["cyclomatic_complexity"] == 2.0
+    assert feats["num_params"] == 2.0
+    assert feats["has_decorators"] == 1.0
+    assert feats["is_method"] == 1.0
+
+
+def test_json_tree_ensemble_platt_calibration_roundtrip_and_legacy_defaults() -> None:
+    tree = {"nodeid": 0, "leaf": 0.0}
+    calibrated = JsonTreeEnsemble(
+        feature_names=("cross_file_complexity",),
+        base_margin=1.0,
+        trees=(tree,),
+        calibration_a=2.0,
+        calibration_b=-1.0,
+    )
+    payload = calibrated.to_dict()
+    assert payload["calibration_a"] == 2.0
+    assert payload["calibration_b"] == -1.0
+    reloaded = JsonTreeEnsemble.from_dict(payload)
+    assert reloaded.calibration_a == 2.0
+    assert reloaded.calibration_b == -1.0
+    # calibrated logit = 2.0 * 1.0 + (-1.0) = 1.0 -> sigmoid(1.0) ~= 0.7311
+    assert reloaded.predict_proba({}) == pytest.approx(0.7310585786, abs=1e-6)
+
+    # Legacy dict without calibration fields defaults to (1.0, 0.0)
+    legacy = JsonTreeEnsemble.from_dict(
+        {"feature_names": [], "base_margin": 0.0, "trees": [{"nodeid": 0, "leaf": 0.0}]}
+    )
+    assert legacy.calibration_a == 1.0
+    assert legacy.calibration_b == 0.0
+    assert legacy.predict_proba({}) == pytest.approx(0.5)
+
+
+def test_precompute_symbol_features_and_no_disk_fallback() -> None:
+    from pymutroute.router.predictive import precompute_symbol_features
+    from pymutroute.types import CodeContext
+
+    sym = Symbol(
+        name="missing_file_fn",
+        qualname="pkg.mod.missing_file_fn",
+        module="pkg.mod",
+        file_path=Path("/nonexistent/path/mod.py"),
+        lineno=1,
+        end_lineno=4,
+        kind="function",
+    )
+    ctx = CodeContext(
+        target=sym,
+        source="def missing_file_fn(a, b):\n    if a > b:\n        return a\n    return b\n",
+    )
+    table = precompute_symbol_features([sym], {f"{sym.module}.{sym.qualname}": ctx})
+    tree = {
+        "nodeid": 0,
+        "split": "cyclomatic_complexity",
+        "split_condition": 2.0,
+        "yes": 1,
+        "no": 2,
+        "missing": 1,
+        "children": [
+            {"nodeid": 1, "leaf": -2.0},
+            {"nodeid": 2, "leaf": 2.0},
+        ],
+    }
+    model = JsonTreeEnsemble(
+        feature_names=("cyclomatic_complexity",),
+        base_margin=0.0,
+        trees=(tree,),
+    )
+    policy = PredictiveRouterPolicy(
+        model=model,
+        threshold=0.5,
+        symbol_features=table,
+        allow_disk_fallback=False,
+    )
+    dec = policy.decide(TaskState(task_id="t_mem", target=sym, round_index=0))
+    assert dec.escalated is True
+    assert dec.trigger == TRIGGER_PREDICTIVE_ESCALATE
+
+
+def test_trizone_cost_aware_routing() -> None:
+    from pymutroute.router.policies import CascadedPolicy
+
+    # Leaf returns logit directly equal to cross_file_complexity so we can control prob.
+    def _model_with_logit(logit: float) -> JsonTreeEnsemble:
+        return JsonTreeEnsemble(
+            feature_names=(),
+            base_margin=logit,
+            trees=({"nodeid": 0, "leaf": 0.0},),
+        )
+
+    sym = _dummy_symbol()
+    fallback = CascadedPolicy(max_fail_rounds=2, max_mutant_rounds=1)
+
+    # Zone 1: prob < 0.35 -> keeps k=2 fallback (1 failure stays SLM, 2 failures escalate)
+    z1 = PredictiveRouterPolicy(
+        model=_model_with_logit(-2.0),
+        low_threshold=0.35,
+        threshold=0.80,
+        fallback=fallback,
+    )
+    assert not z1.decide(
+        TaskState(task_id="z1_1", target=sym, consecutive_failures=1)
+    ).escalated
+    assert z1.decide(TaskState(task_id="z1_2", target=sym, consecutive_failures=2)).escalated
+
+    # Zone 2: 0.35 <= prob < 0.80 -> tight probe k=1 (escalates after 1 failure)
+    z2 = PredictiveRouterPolicy(
+        model=_model_with_logit(0.0),  # prob = 0.5
+        low_threshold=0.35,
+        threshold=0.80,
+        fallback=fallback,
+    )
+    assert not z2.decide(
+        TaskState(task_id="z2_0", target=sym, consecutive_failures=0)
+    ).escalated
+    assert z2.decide(TaskState(task_id="z2_1", target=sym, consecutive_failures=1)).escalated
+
+    # Zone 3 positive utility -> direct LLM escalation
+    z3_pos = PredictiveRouterPolicy(
+        model=_model_with_logit(2.5),  # prob ~= 0.924
+        low_threshold=0.35,
+        threshold=0.80,
+        cost_weight=1000.0,
+        estimated_slm_latency_s=25.0,
+        estimated_llm_cost_usd=0.002,
+        fallback=fallback,
+    )
+    dec_pos = z3_pos.decide(TaskState(task_id="z3_p", target=sym, round_index=0))
+    assert dec_pos.tier == Tier.LLM
+    assert dec_pos.trigger == TRIGGER_PREDICTIVE_ESCALATE
+
+    # Zone 3 negative utility at round 0 -> downgrades to Zone-2 k=1 probe
+    z3_neg = PredictiveRouterPolicy(
+        model=_model_with_logit(2.5),
+        low_threshold=0.35,
+        threshold=0.80,
+        cost_weight=50000.0,
+        estimated_slm_latency_s=25.0,
+        estimated_llm_cost_usd=0.002,
+        fallback=fallback,
+    )
+    assert not z3_neg.decide(
+        TaskState(task_id="z3_n0", target=sym, round_index=0, consecutive_failures=0)
+    ).escalated
+    assert z3_neg.decide(
+        TaskState(task_id="z3_n1", target=sym, round_index=0, consecutive_failures=1)
+    ).escalated
+
+
+def test_fit_platt_scaling_and_sweep_trizone_pareto() -> None:
+    from experiments.scripts.train_predictive_router import (
+        fit_platt_scaling,
+        sweep_trizone_pareto,
+    )
+
+    assert fit_platt_scaling([], []) == (1.0, 0.0)
+    assert fit_platt_scaling([0.1, 0.2], [1, 1]) == (1.0, 0.0)
+
+    margins = [-3.0, -2.0, -1.0, -0.5, 0.5, 1.0, 2.0, 3.0]
+    labels = [0, 0, 0, 0, 1, 1, 1, 1]
+    a, b = fit_platt_scaling(margins, labels)
+    assert 0.05 <= a <= 20.0
+    assert abs(b) < 1.0
+
+    rows = [
+        {"full_slm_calls": 2, "slm_only_passed": 1},
+        {"full_slm_calls": 3, "slm_only_passed": 0},
+        {"full_slm_calls": 1, "slm_only_passed": 1},
+    ]
+    sweep = sweep_trizone_pareto(
+        [0.10, 0.90, 0.50],
+        rows,
+        low_thresholds=(0.35,),
+        high_thresholds=(0.80,),
+        slm_latency_s=20.0,
+        llm_cost_usd=0.005,
+    )
+    assert len(sweep) == 1
+    row = sweep[0]
+    assert row["zone1_count"] == 1
+    assert row["zone2_count"] == 1
+    assert row["zone3_count"] == 1
+    assert row["slm_calls_saved"] == 2
+    assert row["extra_llm_calls"] == 0
+    assert row["est_time_saved_s"] == 40.0
+    assert row["est_extra_cost_usd"] == 0.0

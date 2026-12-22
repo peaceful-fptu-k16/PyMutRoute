@@ -34,21 +34,34 @@ eq_filter:
   self_consistency_passes: 1
 
 routing:
-  mode: "cascaded"  # cascaded | slm_only | llm_only
+  mode: "cascaded"  # cascaded | slm_only | llm_only | predictive
   max_fail_rounds: 2
   max_mutant_rounds: 1
   complexity_threshold: 5
+  predictive_low_threshold: null
+  predictive_cost_weight: 0.0
 
 budget:
   max_cost_usd: 1.0
   max_rounds: 6
   max_mutants_per_symbol: 5
+  early_stop_min_cov_delta: 1.0
+  early_stop_cov_patience: 2
+  early_stop_target_ms_pct: 90.0
+  early_stop_zero_kill_batches: 1
 
 mutation:
   persistent_session: true
   incremental: true
   batch_size: 3
   max_children: 2
+
+execution:
+  max_workers: 1
+  slm_concurrency: 1
+  llm_concurrency: 4
+  enable_cache: true
+  enable_smell_refactor: false
 
 runner:
   timeout_s: 30.0

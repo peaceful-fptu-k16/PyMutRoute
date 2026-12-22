@@ -190,6 +190,32 @@ class RegressionGate:
                 candidate=empty,
             )
 
+        if cand_smells >= base_smells:
+            base_placeholder = GateMetrics(
+                passed=True,
+                tests_passed=0,
+                tests_failed=0,
+                tests_errored=0,
+                line_coverage_pct=0.0,
+                branch_coverage_pct=0.0,
+                smell_count=base_smells,
+            )
+            cand_early = GateMetrics(
+                passed=True,
+                tests_passed=0,
+                tests_failed=0,
+                tests_errored=0,
+                line_coverage_pct=0.0,
+                branch_coverage_pct=0.0,
+                smell_count=cand_smells,
+            )
+            return GateVerdict(
+                accepted=False,
+                reason=f"Smells did not decrease ({cand_smells} >= baseline {base_smells}).",
+                baseline=base_placeholder,
+                candidate=cand_early,
+            )
+
         base_run = runner.run(project_dir, test_file, source_pkg=source_pkg, timeout_s=timeout_s)
         base_ms = mutation_score_fn(test_file) if mutation_score_fn is not None else None
         baseline = GateMetrics(
@@ -203,31 +229,20 @@ class RegressionGate:
             smell_count=base_smells,
         )
 
-        if cand_smells >= base_smells:
-            cand_early = GateMetrics(
-                passed=True,
-                tests_passed=base_run.tests_passed,
-                tests_failed=0,
-                tests_errored=0,
-                line_coverage_pct=base_run.coverage.line_coverage_pct,
-                branch_coverage_pct=base_run.coverage.branch_coverage_pct,
-                mutation_score_pct=base_ms,
-                smell_count=cand_smells,
+        try:
+            test_file.write_text(candidate_source, encoding="utf-8")
+            cand_run = runner.run(
+                project_dir, test_file, source_pkg=source_pkg, timeout_s=timeout_s
             )
-            return GateVerdict(
-                accepted=False,
-                reason=f"Smells did not decrease ({cand_smells} >= baseline {base_smells}).",
-                baseline=baseline,
-                candidate=cand_early,
+            cand_ms = (
+                mutation_score_fn(test_file)
+                if mutation_score_fn is not None and cand_run.passed
+                else None
             )
+        except Exception:
+            test_file.write_text(original_source, encoding="utf-8")
+            raise
 
-        test_file.write_text(candidate_source, encoding="utf-8")
-        cand_run = runner.run(project_dir, test_file, source_pkg=source_pkg, timeout_s=timeout_s)
-        cand_ms = (
-            mutation_score_fn(test_file)
-            if mutation_score_fn is not None and cand_run.passed
-            else None
-        )
         candidate = GateMetrics(
             passed=cand_run.passed,
             tests_passed=cand_run.tests_passed,

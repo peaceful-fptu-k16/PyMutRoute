@@ -43,6 +43,7 @@ class RoutingMode(StrEnum):
     cascaded = "cascaded"
     slm_only = "slm_only"
     llm_only = "llm_only"
+    predictive = "predictive"
 
 
 class ReportFormat(StrEnum):
@@ -464,8 +465,50 @@ def run_cmd(
     ] = None,
     mode: Annotated[
         RoutingMode | None,
-        typer.Option("--mode", help="Routing mode override: cascaded, slm_only, or llm_only."),
+        typer.Option(
+            "--mode",
+            help="Routing mode override: cascaded, slm_only, llm_only, or predictive.",
+        ),
     ] = None,
+    predictive_model: Annotated[
+        Path | None,
+        typer.Option(
+            "--predictive-model",
+            help="Path to serialized JSON XGBoost predictive router model.",
+        ),
+    ] = None,
+    predictive_threshold: Annotated[
+        float | None,
+        typer.Option(
+            "--predictive-threshold",
+            min=0.0,
+            max=1.0,
+            help="High escalation probability threshold for predictive routing.",
+        ),
+    ] = None,
+    workers: Annotated[
+        int | None,
+        typer.Option(
+            "--workers",
+            min=1,
+            help="Number of parallel file workers for execution.",
+        ),
+    ] = None,
+    batch_mutants: Annotated[
+        int | None,
+        typer.Option(
+            "--batch-mutants",
+            min=1,
+            help="Number of mutants grouped per Phase B model call.",
+        ),
+    ] = None,
+    enable_smell_refactor: Annotated[
+        bool,
+        typer.Option(
+            "--enable-smell-refactor",
+            help="Run optional post-generation SLM test-smell refactoring with RegressionGate.",
+        ),
+    ] = False,
     no_slicing: Annotated[
         bool,
         typer.Option("--no-slicing", help="Disable C1 call-graph slicing (whole-file fallback)."),
@@ -480,6 +523,8 @@ def run_cmd(
     ] = None,
 ) -> None:
     """Run the PyMutRoute test generation pipeline on a Python project."""
+    from pymutroute.models.openai_compat import ModelClientError
+
     console = Console()
     if not project_dir.is_dir():
         console.print(f"[red]Error:[/red] Project directory not found: {project_dir}")
@@ -491,9 +536,30 @@ def run_cmd(
         console.print(f"[red]Configuration error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
 
+    routing_updates: dict[str, Any] = {}
     if mode is not None:
+        routing_updates["mode"] = mode.value
+    if predictive_model is not None:
+        routing_updates["predictive_model_path"] = predictive_model
+    if predictive_threshold is not None:
+        routing_updates["predictive_threshold"] = predictive_threshold
+    if routing_updates:
         config = config.model_copy(
-            update={"routing": config.routing.model_copy(update={"mode": mode.value})}
+            update={"routing": config.routing.model_copy(update=routing_updates)}
+        )
+    if workers is not None:
+        config = config.model_copy(
+            update={"execution": config.execution.model_copy(update={"max_workers": workers})}
+        )
+    if batch_mutants is not None:
+        config = config.model_copy(
+            update={"mutation": config.mutation.model_copy(update={"batch_size": batch_mutants})}
+        )
+    if enable_smell_refactor:
+        config = config.model_copy(
+            update={
+                "execution": config.execution.model_copy(update={"enable_smell_refactor": True})
+            }
         )
     if no_slicing:
         config = config.model_copy(
@@ -518,12 +584,16 @@ def run_cmd(
     else:
         resolved_output = output_dir
 
-    report = run_pipeline(
-        project_dir=project_dir,
-        source_pkg=pkg,
-        config=config,
-        output_dir=resolved_output,
-    )
+    try:
+        report = run_pipeline(
+            project_dir=project_dir,
+            source_pkg=pkg,
+            config=config,
+            output_dir=resolved_output,
+        )
+    except (ModelClientError, NotImplementedError, FileNotFoundError, ValueError) as exc:
+        console.print(f"[red]Pipeline error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
     console.print(_build_run_summary_table(report))
 
 

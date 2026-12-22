@@ -6,13 +6,14 @@ import argparse
 import csv
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from pymutroute.router.predictive import (
     AST_FEATURE_NAMES,
     JsonTreeEnsemble,
+    _sigmoid,
     extract_ast_features,
 )
 from pymutroute.slicer.ast_slicer import CallGraphSlicer
@@ -132,6 +133,7 @@ def build_symbol_dataset(
                     "module": mod,
                     "symbol": sym_name,
                     "needs_llm": needs_llm,
+                    "phase_a_fail": int(not slm_passed),
                     "slm_only_passed": int(slm_passed),
                     "full_slm_calls": full_slm_calls,
                     "full_llm_calls": full_llm_calls,
@@ -140,6 +142,97 @@ def build_symbol_dataset(
                 }
             )
     return rows
+
+
+def _prob_to_logit(prob: float) -> float:
+    clamped = min(max(prob, 1e-6), 1.0 - 1e-6)
+    return math.log(clamped / (1.0 - clamped))
+
+
+def fit_platt_scaling(
+    margins: Sequence[float],
+    labels: Sequence[int],
+    *,
+    max_iter: int = 50,
+    l2: float = 1e-2,
+) -> tuple[float, float]:
+    """Fit 1D logistic calibration ``p = sigmoid(a * margin + b)`` via Newton-Raphson."""
+    if not margins or len(margins) != len(labels):
+        return 1.0, 0.0
+    if len(set(labels)) < 2:
+        return 1.0, 0.0
+
+    a = 1.0
+    b = 0.0
+    for _ in range(max_iter):
+        g_a = l2 * (a - 1.0)
+        g_b = l2 * b
+        h_aa = l2
+        h_ab = 0.0
+        h_bb = l2
+        for m, y in zip(margins, labels, strict=True):
+            p = _sigmoid(a * m + b)
+            diff = p - float(y)
+            w = max(p * (1.0 - p), 1e-8)
+            g_a += diff * m
+            g_b += diff
+            h_aa += w * m * m
+            h_ab += w * m
+            h_bb += w
+        det = h_aa * h_bb - h_ab * h_ab
+        if abs(det) < 1e-12:
+            break
+        step_a = (h_bb * g_a - h_ab * g_b) / det
+        step_b = (-h_ab * g_a + h_aa * g_b) / det
+        a = min(max(a - step_a, 0.05), 20.0)
+        b -= step_b
+        if max(abs(step_a), abs(step_b)) < 1e-6:
+            break
+    return a, b
+
+
+def sweep_trizone_pareto(
+    probs: Sequence[float],
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    low_thresholds: Sequence[float] = (0.25, 0.35, 0.45),
+    high_thresholds: Sequence[float] = (0.65, 0.75, 0.85, 0.90),
+    slm_latency_s: float = 25.0,
+    llm_cost_usd: float = 0.002,
+) -> list[dict[str, float | int]]:
+    """Simulate Tri-Zone routing over ``(tau_low, tau_high)`` pairs for Pareto trade-offs."""
+    results: list[dict[str, float | int]] = []
+    for tau_low in low_thresholds:
+        for tau_high in high_thresholds:
+            if tau_low >= tau_high:
+                continue
+            z1 = z2 = z3 = 0
+            slm_calls_saved = 0
+            extra_llm_calls = 0
+            for prob, row in zip(probs, rows, strict=True):
+                if prob < tau_low:
+                    z1 += 1
+                elif prob < tau_high:
+                    z2 += 1
+                else:
+                    z3 += 1
+                    slm_calls_saved += min(2, int(row.get("full_slm_calls", 0) or 0))
+                    if int(row.get("slm_only_passed", 0) or 0) == 1:
+                        extra_llm_calls += 1
+            results.append(
+                {
+                    "tau_low": round(float(tau_low), 4),
+                    "tau_high": round(float(tau_high), 4),
+                    "zone1_count": z1,
+                    "zone2_count": z2,
+                    "zone3_count": z3,
+                    "slm_calls_saved": slm_calls_saved,
+                    "extra_llm_calls": extra_llm_calls,
+                    "est_time_saved_s": round(slm_calls_saved * slm_latency_s, 2),
+                    "est_extra_cost_usd": round(extra_llm_calls * llm_cost_usd, 6),
+                }
+            )
+    return results
 
 
 def _extract_base_margin(booster: Any) -> float:
@@ -166,7 +259,13 @@ def _remap_tree_features(node: dict[str, Any], feature_names: Sequence[str]) -> 
     return out
 
 
-def booster_to_json_ensemble(clf: Any, feature_names: Sequence[str]) -> JsonTreeEnsemble:
+def booster_to_json_ensemble(
+    clf: Any,
+    feature_names: Sequence[str],
+    *,
+    calibration_a: float = 1.0,
+    calibration_b: float = 0.0,
+) -> JsonTreeEnsemble:
     """Export an ``xgboost.XGBClassifier`` binary model to ``JsonTreeEnsemble``."""
     booster = clf.get_booster()
     trees = tuple(
@@ -178,7 +277,20 @@ def booster_to_json_ensemble(clf: Any, feature_names: Sequence[str]) -> JsonTree
         feature_names=tuple(feature_names),
         base_margin=base_margin,
         trees=trees,
+        calibration_a=calibration_a,
+        calibration_b=calibration_b,
     )
+
+
+def _resolve_scale_pos_weight(labels: Sequence[int], raw_setting: str) -> float:
+    setting = raw_setting.strip().lower()
+    if setting == "auto":
+        pos = sum(1 for y in labels if y == 1)
+        neg = len(labels) - pos
+        return float(neg / pos) if pos > 0 else 1.0
+    if setting in {"none", ""}:
+        return 1.0
+    return float(setting)
 
 
 def train_and_evaluate(
@@ -189,6 +301,10 @@ def train_and_evaluate(
     out_model: Path = Path("results/models/predictive_router_seed42.json"),
     out_csv: Path = Path("results/summary/rq_predictive_router_seed42.csv"),
     features_out: Path = Path("results/models/symbol_features_seed42.json"),
+    target: str = "phase_a_fail",
+    scale_pos_weight: str = "auto",
+    calibrate: bool = False,
+    pareto_out: Path | None = None,
 ) -> tuple[Path, Path]:
     """Run Leave-One-Project-Family-Out CV and export portable JSON XGBoost model."""
     from sklearn.metrics import (  # type: ignore[import-untyped]
@@ -197,6 +313,9 @@ def train_and_evaluate(
         roc_auc_score,
     )
     from xgboost import XGBClassifier
+
+    if target not in {"phase_a_fail", "needs_llm"}:
+        raise ValueError(f"Unsupported target '{target}'; expected phase_a_fail or needs_llm.")
 
     dataset = build_symbol_dataset(
         dataset_root=dataset_root,
@@ -207,11 +326,12 @@ def train_and_evaluate(
         raise RuntimeError("No matched checkpoint records found to train PredictiveRouter.")
 
     x_all = [[float(row[col]) for col in FEATURE_COLUMNS] for row in dataset]
-    y_all = [int(row["needs_llm"]) for row in dataset]
+    y_all = [int(row[target]) for row in dataset]
     families = [str(row["family"]) for row in dataset]
     unique_families = sorted(set(families))
 
-    def _make_clf() -> XGBClassifier:
+    def _make_clf(y_train: Sequence[int]) -> XGBClassifier:
+        spw = _resolve_scale_pos_weight(y_train, scale_pos_weight)
         return XGBClassifier(
             n_estimators=40,
             max_depth=3,
@@ -220,11 +340,12 @@ def train_and_evaluate(
             colsample_bytree=0.9,
             min_child_weight=3,
             reg_lambda=2.0,
+            scale_pos_weight=spw,
             eval_metric="logloss",
             random_state=42,
         )
 
-    oof_probs: list[float] = [0.0] * len(dataset)
+    oof_raw_probs: list[float] = [0.0] * len(dataset)
     fold_rows: list[dict[str, str | int | float]] = []
 
     for held_out in unique_families:
@@ -235,11 +356,11 @@ def train_and_evaluate(
         x_te = [x_all[i] for i in test_idx]
         y_te = [y_all[i] for i in test_idx]
 
-        clf = _make_clf()
+        clf = _make_clf(y_tr)
         clf.fit(x_tr, y_tr)
         probs = clf.predict_proba(x_te)[:, 1]
         for local_i, global_i in enumerate(test_idx):
-            oof_probs[global_i] = float(probs[local_i])
+            oof_raw_probs[global_i] = float(probs[local_i])
 
         preds_05 = [1 if p >= 0.5 else 0 for p in probs]
         acc = sum(int(p == y) for p, y in zip(preds_05, y_te, strict=True)) / len(y_te)
@@ -270,6 +391,15 @@ def train_and_evaluate(
                 ),
             }
         )
+
+    cal_a = 1.0
+    cal_b = 0.0
+    if calibrate:
+        oof_margins = [_prob_to_logit(p) for p in oof_raw_probs]
+        cal_a, cal_b = fit_platt_scaling(oof_margins, y_all)
+        oof_probs = [_sigmoid(cal_a * m + cal_b) for m in oof_margins]
+    else:
+        oof_probs = oof_raw_probs
 
     # Overall LOFO-CV metrics across all symbols and threshold sweep
     overall_auc = float(roc_auc_score(y_all, oof_probs))
@@ -302,16 +432,44 @@ def train_and_evaluate(
             }
         )
 
+    if pareto_out is not None:
+        pareto_rows = sweep_trizone_pareto(oof_probs, dataset)
+        pareto_out.parent.mkdir(parents=True, exist_ok=True)
+        pareto_fields = [
+            "tau_low",
+            "tau_high",
+            "zone1_count",
+            "zone2_count",
+            "zone3_count",
+            "slm_calls_saved",
+            "extra_llm_calls",
+            "est_time_saved_s",
+            "est_extra_cost_usd",
+        ]
+        with pareto_out.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=pareto_fields, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(pareto_rows)
+
     # Fit full model on all observations and verify pure-Python JSON parity
-    full_clf = _make_clf()
+    full_clf = _make_clf(y_all)
     full_clf.fit(x_all, y_all)
-    ensemble = booster_to_json_ensemble(full_clf, FEATURE_COLUMNS)
+    ensemble = booster_to_json_ensemble(
+        full_clf,
+        FEATURE_COLUMNS,
+        calibration_a=cal_a,
+        calibration_b=cal_b,
+    )
     xgb_full_probs = full_clf.predict_proba(x_all)[:, 1]
+    expected_full_probs = [
+        _sigmoid(cal_a * _prob_to_logit(float(xp)) + cal_b) if calibrate else float(xp)
+        for xp in xgb_full_probs
+    ]
     json_full_probs = [
         ensemble.predict_proba(dict(zip(FEATURE_COLUMNS, row, strict=True))) for row in x_all
     ]
     max_diff = max(
-        abs(float(xp) - jp) for xp, jp in zip(xgb_full_probs, json_full_probs, strict=True)
+        abs(ep - jp) for ep, jp in zip(expected_full_probs, json_full_probs, strict=True)
     )
     if max_diff > 1e-4:
         raise RuntimeError(f"JSON tree inference diverged from XGBoost by {max_diff:.6f}")
@@ -341,7 +499,7 @@ def train_and_evaluate(
         "slm_calls_avoided_by_round0_pred",
     ]
     with out_csv.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(all_out_rows)
 
@@ -349,8 +507,8 @@ def train_and_evaluate(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entry point for P4.8 predictive router training and LOFO CV."""
-    parser = argparse.ArgumentParser(description="Train P4.8 Predictive Router (XGBoost LOFO CV).")
+    """CLI entry point for P4.8 / v2 predictive router training and LOFO CV."""
+    parser = argparse.ArgumentParser(description="Train Predictive Router (XGBoost LOFO CV).")
     parser.add_argument(
         "--dataset-root",
         type=Path,
@@ -358,6 +516,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--results-root", type=Path, default=Path("results/p4_1"))
     parser.add_argument("--seeds", type=int, nargs="+", default=[42])
+    parser.add_argument(
+        "--target",
+        choices=["phase_a_fail", "needs_llm"],
+        default="phase_a_fail",
+    )
+    parser.add_argument("--scale-pos-weight", type=str, default="auto")
+    parser.add_argument("--calibrate", action="store_true")
+    parser.add_argument("--pareto-out", type=Path, default=None)
     parser.add_argument(
         "--out-model",
         type=Path,
@@ -381,6 +547,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         out_model=args.out_model,
         out_csv=args.out_csv,
         features_out=args.features_out,
+        target=args.target,
+        scale_pos_weight=args.scale_pos_weight,
+        calibrate=args.calibrate,
+        pareto_out=args.pareto_out,
     )
     print(f"Saved model -> {out_model} and LOFO CV summary -> {out_csv}")
     return 0

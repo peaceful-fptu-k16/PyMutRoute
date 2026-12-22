@@ -117,6 +117,7 @@ class RunBundle:
     llm_calls: tuple[LLMCallRecord, ...]
     generated_tests: tuple[GeneratedTestFile, ...]
     raw_metrics: dict[str, Any]
+    timing: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -298,6 +299,11 @@ def load_run_bundle(run_dir: Path) -> RunBundle:
     llm_calls = tuple(read_llm_calls(resolved / "llm_calls.jsonl"))
     generated_tests = _load_generated_tests(resolved / "generated_tests")
 
+    raw_timing = raw_metrics.get("timing")
+    timing_map: dict[str, float] | None = None
+    if isinstance(raw_timing, Mapping):
+        timing_map = {str(k): _as_float(v, 0.0) for k, v in raw_timing.items()}
+
     return RunBundle(
         run_id=str(raw_metrics.get("run_id", resolved.name)),
         run_dir=resolved,
@@ -311,6 +317,7 @@ def load_run_bundle(run_dir: Path) -> RunBundle:
         llm_calls=llm_calls,
         generated_tests=generated_tests,
         raw_metrics=raw_metrics,
+        timing=timing_map,
     )
 
 

@@ -12,6 +12,7 @@ import pytest
 from pymutroute.config import (
     BudgetConfig,
     EqFilterConfig,
+    ExecutionConfig,
     ModelEndpointConfig,
     ModelsConfig,
     PyMutRouteConfig,
@@ -455,4 +456,54 @@ def test_pipeline_survives_model_client_error_on_single_symbol(tmp_path: Path) -
     assert failed[0].symbol.qualname == "divide"
     assert any("model_client_error:" in reason for reason in failed[0].escalation_reasons)
     assert len(list(report.generated_tests_dir.glob("test_*.py"))) == 5
+
+
+def test_pipeline_parallel_deterministic_order_and_smell_refactor(tmp_path: Path) -> None:
+    """Verify max_workers=2 preserves deterministic order and optional smell pass runs cleanly."""
+    seq_cfg = PyMutRouteConfig(
+        slicing=SlicingConfig(enabled=True, max_context_tokens=4096, max_hops=2),
+        eq_filter=EqFilterConfig(
+            stage1_enabled=True, stage2_enabled=True, confidence_threshold=0.85
+        ),
+        routing=RoutingConfig(mode="cascaded", max_fail_rounds=2, max_mutant_rounds=1),
+        budget=BudgetConfig(max_cost_usd=5.0, max_rounds=3),
+        execution=ExecutionConfig(max_workers=1, enable_cache=True),
+    )
+    par_cfg = seq_cfg.model_copy(
+        update={
+            "execution": ExecutionConfig(
+                max_workers=2,
+                slm_concurrency=1,
+                llm_concurrency=2,
+                enable_cache=True,
+                enable_smell_refactor=False,
+            )
+        }
+    )
+
+    seq_report = _run_mode(tmp_path, "seq_check", seq_cfg)
+    par_report = _run_mode(tmp_path, "par_check", par_cfg)
+
+    _assert_artifacts_valid(seq_report)
+    _assert_artifacts_valid(par_report)
+
+    assert [r.symbol.qualname for r in par_report.results] == [
+        r.symbol.qualname for r in seq_report.results
+    ]
+    assert par_report.total_mutants == 3
+    assert par_report.filtered_equivalent_mutants == 2
+    assert par_report.killed_mutants == 1
+    assert par_report.surviving_mutants == 0
+    assert par_report.symbols_passed == 6
+
+    # Optional post-pass smell refactor runs cleanly without breaking generated suites.
+    refactor_cfg = par_cfg.model_copy(
+        update={"execution": par_cfg.execution.model_copy(update={"enable_smell_refactor": True})}
+    )
+    refactor_report = _run_mode(tmp_path, "par_refactor_check", refactor_cfg)
+    assert refactor_report.symbols_passed == 6
+    assert len(list(refactor_report.generated_tests_dir.glob("test_*.py"))) == 6
+    metrics = json.loads(refactor_report.metrics_path.read_text(encoding="utf-8"))
+    assert metrics["llm_usage"]["slm_calls"] >= metrics["summary"]["slm_calls"]
+
 

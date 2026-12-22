@@ -345,3 +345,18 @@ def test_render_mermaid_html_escapes_script_tags() -> None:
     rendered = _render_mermaid_html('flowchart LR\n    a["<script>alert(1)</script>"]')
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
     assert "mermaid.min.js" in rendered
+
+
+def test_load_run_bundle_timing_present_and_legacy_none(tmp_path: Path) -> None:
+    legacy_dir = _create_sample_run(tmp_path / "legacy_v1")
+    legacy_bundle = load_run_bundle(legacy_dir)
+    assert legacy_bundle.timing is None
+
+    v2_dir = _create_sample_run(tmp_path / "run_v2")
+    metrics_path = v2_dir / "metrics.json"
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics["timing"] = {"wall_total_s": 12.5, "slice_s": 0.4, "mutmut_exec_s": 6.2}
+    metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+
+    v2_bundle = load_run_bundle(v2_dir)
+    assert v2_bundle.timing == {"wall_total_s": 12.5, "slice_s": 0.4, "mutmut_exec_s": 6.2}

@@ -5,8 +5,11 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import threading
 import time
+from collections import defaultdict
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -20,14 +23,57 @@ from pymutroute.models.base import ModelClient
 from pymutroute.models.openai_compat import ModelClientError, OpenAICompatClient
 from pymutroute.mutation.base import MutationEngine
 from pymutroute.mutation.engine import MutmutEngine
-from pymutroute.mutation.stage2_slm import build_equivalence_filter
+from pymutroute.mutation.stage2_slm import CachedEquivalenceFilter, build_equivalence_filter
 from pymutroute.router.policies import build_router
+from pymutroute.router.predictive import PredictiveRouterPolicy, precompute_symbol_features
 from pymutroute.runner.base import TestRunner
 from pymutroute.runner.pytest_runner import PytestSandboxRunner
 from pymutroute.slicer.ast_slicer import build_slicer
-from pymutroute.types import Completion, CoverageReport, Message, Symbol, Tier, TimingBreakdown
+from pymutroute.types import (
+    CodeContext,
+    Completion,
+    CoverageReport,
+    Message,
+    Symbol,
+    Tier,
+    TimingBreakdown,
+)
 
 logger = logging.getLogger(__name__)
+
+
+class _SemaphoreModelClientProxy:
+    """Limits concurrent calls to a ModelClient tier during parallel symbol execution."""
+
+    def __init__(self, inner: ModelClient, semaphore: threading.Semaphore) -> None:
+        self._inner = inner
+        self._semaphore = semaphore
+
+    @property
+    def tier(self) -> Tier:
+        return self._inner.tier
+
+    @property
+    def model_id(self) -> str:
+        return self._inner.model_id
+
+    def complete(
+        self,
+        messages: Sequence[Message],
+        *,
+        max_tokens: int = 2048,
+        temperature: float = 0.2,
+        seed: int | None = None,
+        task_id: str = "",
+    ) -> Completion:
+        with self._semaphore:
+            return self._inner.complete(
+                messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                seed=seed,
+                task_id=task_id,
+            )
 
 
 class _LoggingModelClientProxy:
@@ -291,13 +337,44 @@ def run_pipeline(
         else:
             effective_llm = _wrap_for_logging(llm_client, call_logger)
 
+        if config.execution.max_workers > 1:
+            effective_slm = _SemaphoreModelClientProxy(
+                effective_slm, threading.Semaphore(config.execution.slm_concurrency)
+            )
+            effective_llm = _SemaphoreModelClientProxy(
+                effective_llm, threading.Semaphore(config.execution.llm_concurrency)
+            )
+
         slicer = build_slicer(resolved_project, config.slicing)
+        discovered = slicer.discover_symbols(resolved_project)
+        target_symbols = _filter_package_symbols(discovered, source_pkg)
+
+        contexts_by_key: dict[str, CodeContext] = {}
+        slice_times: dict[str, float] = {}
+        for symbol in target_symbols:
+            sym_key = f"{symbol.module}.{symbol.qualname}"
+            t_slice = time.perf_counter()
+            contexts_by_key[sym_key] = slicer.slice(
+                symbol, max_tokens=config.slicing.max_context_tokens
+            )
+            slice_times[sym_key] = round(time.perf_counter() - t_slice, 6)
+
         router = build_router(config.routing, config.budget)
+        if isinstance(router, PredictiveRouterPolicy) and not router.symbol_features:
+            router = replace(
+                router,
+                symbol_features=precompute_symbol_features(target_symbols, contexts_by_key),
+                allow_disk_fallback=False,
+            )
+
         eq_filter = build_equivalence_filter(
             config.eq_filter,
             slm_client=effective_slm,
             seed=config.models.slm.seed,
         )
+        if config.execution.enable_cache:
+            eq_filter = CachedEquivalenceFilter(eq_filter)
+
         effective_runner: TestRunner = (
             runner
             if runner is not None
@@ -322,25 +399,29 @@ def run_pipeline(
             mutation_engine=effective_mutation_engine,
         )
 
-        discovered = slicer.discover_symbols(resolved_project)
-        target_symbols = _filter_package_symbols(discovered, source_pkg)
-
-        results: list[AgentResult] = []
+        cost_lock = threading.Lock()
         cumulative_cost = 0.0
+        results_by_idx: dict[int, AgentResult] = {}
 
-        for symbol in target_symbols:
-            if config.budget.max_cost_usd > 0.0 and cumulative_cost >= config.budget.max_cost_usd:
-                logger.warning(
-                    "Global budget cap reached (%.4f >= %.4f USD); stopping before symbol %s",
-                    cumulative_cost,
-                    config.budget.max_cost_usd,
-                    symbol.qualname,
-                )
-                break
+        def _process_symbol(idx: int, symbol: Symbol) -> None:
+            nonlocal cumulative_cost
+            with cost_lock:
+                if (
+                    config.budget.max_cost_usd > 0.0
+                    and cumulative_cost >= config.budget.max_cost_usd
+                ):
+                    logger.warning(
+                        "Global budget cap reached (%.4f >= %.4f USD); stopping before symbol %s",
+                        cumulative_cost,
+                        config.budget.max_cost_usd,
+                        symbol.qualname,
+                    )
+                    return
+                init_cost = cumulative_cost
 
-            t_slice = time.perf_counter()
-            context = slicer.slice(symbol, max_tokens=config.slicing.max_context_tokens)
-            slice_dt = round(time.perf_counter() - t_slice, 6)
+            sym_key = f"{symbol.module}.{symbol.qualname}"
+            context = contexts_by_key[sym_key]
+            slice_dt = slice_times[sym_key]
             sym_start = time.perf_counter()
             try:
                 agent_result = agent.run(
@@ -348,7 +429,7 @@ def run_pipeline(
                     context,
                     project_dir=resolved_project,
                     source_pkg=source_pkg,
-                    initial_cost_usd=cumulative_cost,
+                    initial_cost_usd=init_cost,
                 )
                 agent_result = replace(
                     agent_result,
@@ -381,12 +462,50 @@ def run_pipeline(
                     elapsed_s=sym_elapsed,
                     timing=TimingBreakdown(slice_s=slice_dt, wall_total_s=sym_elapsed),
                 )
-            results.append(agent_result)
-            cumulative_cost += agent_result.total_cost_usd
+
+            with cost_lock:
+                results_by_idx[idx] = agent_result
+                cumulative_cost += agent_result.total_cost_usd
 
             if agent_result.best_test_code:
                 out_file = generated_tests_dir / _safe_test_filename(symbol)
                 out_file.write_text(agent_result.best_test_code, encoding="utf-8")
+
+        if config.execution.max_workers <= 1 or len(target_symbols) <= 1:
+            for idx, symbol in enumerate(target_symbols):
+                _process_symbol(idx, symbol)
+                if idx not in results_by_idx:
+                    break
+        else:
+            groups: dict[Path, list[tuple[int, Symbol]]] = defaultdict(list)
+            for idx, symbol in enumerate(target_symbols):
+                groups[symbol.file_path].append((idx, symbol))
+
+            def _run_file_group(items: list[tuple[int, Symbol]]) -> None:
+                for idx, sym in items:
+                    _process_symbol(idx, sym)
+
+            with ThreadPoolExecutor(max_workers=config.execution.max_workers) as pool:
+                futures = [pool.submit(_run_file_group, items) for items in groups.values()]
+                for fut in futures:
+                    fut.result()
+
+        results = [results_by_idx[i] for i in sorted(results_by_idx)]
+
+        if config.execution.enable_smell_refactor:
+            from pymutroute.smells.refactor import TestSmellRefactorer
+
+            refactorer = TestSmellRefactorer(effective_slm, effective_runner)
+            for res in results:
+                if res.passed and res.best_test_code:
+                    out_file = generated_tests_dir / _safe_test_filename(res.symbol)
+                    if out_file.is_file():
+                        refactorer.refactor_file(
+                            resolved_project,
+                            out_file,
+                            source_pkg=source_pkg,
+                            timeout_s=config.runner.timeout_s,
+                        )
     finally:
         for client in owned_clients:
             client.close()

@@ -63,7 +63,7 @@ class EqFilterConfig(BaseModel):
 
 
 class RoutingConfig(BaseModel):
-    """C3 cascaded SLM->LLM routing configuration."""
+    """C3 cascaded SLM->LLM routing and V2.3 tri-zone predictive routing configuration."""
 
     mode: Literal["cascaded", "slm_only", "llm_only", "predictive"] = "cascaded"
     max_fail_rounds: int = Field(default=2, ge=0)
@@ -71,14 +71,22 @@ class RoutingConfig(BaseModel):
     complexity_threshold: int = Field(default=5, ge=0)
     predictive_model_path: Path | None = None
     predictive_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    predictive_low_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    predictive_cost_weight: float = Field(default=0.0, ge=0.0)
+    estimated_slm_latency_s: float = Field(default=25.0, gt=0.0)
+    estimated_llm_cost_usd: float = Field(default=0.002, ge=0.0)
 
 
 class BudgetConfig(BaseModel):
-    """Cost and iteration guardrails per task."""
+    """Cost, iteration, and adaptive early-stopping guardrails per task."""
 
     max_cost_usd: float = Field(default=1.0, ge=0.0)
     max_rounds: int = Field(default=6, gt=0)
     max_mutants_per_symbol: int = Field(default=5, ge=0)
+    early_stop_min_cov_delta: float = Field(default=1.0, ge=0.0)
+    early_stop_cov_patience: int = Field(default=2, ge=1)
+    early_stop_target_ms_pct: float = Field(default=90.0, ge=0.0, le=100.0)
+    early_stop_zero_kill_batches: int = Field(default=1, ge=1)
 
 
 class MutationConfig(BaseModel):
@@ -88,6 +96,16 @@ class MutationConfig(BaseModel):
     incremental: bool = True
     batch_size: int = Field(default=3, ge=1)
     max_children: int = Field(default=2, ge=1)
+
+
+class ExecutionConfig(BaseModel):
+    """V2.3 parallelism, concurrency semaphores, caching, and optional smell refactoring."""
+
+    max_workers: int = Field(default=1, ge=1)
+    slm_concurrency: int = Field(default=1, ge=1)
+    llm_concurrency: int = Field(default=4, ge=1)
+    enable_cache: bool = True
+    enable_smell_refactor: bool = False
 
 
 class RunnerConfig(BaseModel):
@@ -114,6 +132,7 @@ class PyMutRouteConfig(BaseModel):
     routing: RoutingConfig = Field(default_factory=RoutingConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     mutation: MutationConfig = Field(default_factory=MutationConfig)
+    execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
     runner: RunnerConfig = Field(default_factory=RunnerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 
@@ -185,6 +204,7 @@ def load_config(
 __all__ = [
     "BudgetConfig",
     "EqFilterConfig",
+    "ExecutionConfig",
     "LoggingConfig",
     "ModelEndpointConfig",
     "ModelsConfig",

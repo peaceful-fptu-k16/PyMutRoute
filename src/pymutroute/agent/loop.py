@@ -407,6 +407,10 @@ class TestGenAgent:
                 last_run: RunResult | None = None
                 prev_failed_code: str | None = None
                 prev_failed_tier: Tier | None = None
+                prev_error_sig: tuple[ErrorKind, str] | None = None
+                no_cov_gain_rounds = 0
+                min_cov_delta = self._config.budget.early_stop_min_cov_delta
+                cov_patience = self._config.budget.early_stop_cov_patience
 
                 # -----------------------------------------------------------------
                 # Phase A: Initial generation -> Repair -> Coverage improvement
@@ -453,12 +457,23 @@ class TestGenAgent:
                     if run_result.passed:
                         prev_failed_code = None
                         prev_failed_tier = None
+                        prev_error_sig = None
+                        was_passed = passed
+                        prev_line_cov = best_coverage.line_coverage_pct
+                        prev_branch_cov = best_coverage.branch_coverage_pct
                         if not passed or _coverage_rank(symbol, run_result.coverage) >= (
                             _coverage_rank(symbol, best_coverage)
                         ):
                             best_test_code = candidate_code
                             best_coverage = run_result.coverage
                         passed = True
+                        if was_passed:
+                            line_gain = best_coverage.line_coverage_pct - prev_line_cov
+                            branch_gain = best_coverage.branch_coverage_pct - prev_branch_cov
+                            if line_gain < min_cov_delta and branch_gain < min_cov_delta:
+                                no_cov_gain_rounds += 1
+                            else:
+                                no_cov_gain_rounds = 0
                         state = replace(
                             state,
                             round_index=round_idx + 1,
@@ -478,7 +493,18 @@ class TestGenAgent:
                             >= self._target_coverage_pct
                         ):
                             break
+                        if no_cov_gain_rounds >= cov_patience:
+                            logger.info(
+                                "Phase A adaptive early-stop for %s at round %d "
+                                "(%d passing rounds below %.2f%% cov delta)",
+                                resolved_task_id,
+                                round_idx + 1,
+                                no_cov_gain_rounds,
+                                min_cov_delta,
+                            )
+                            break
                     else:
+                        no_cov_gain_rounds = 0
                         state = replace(
                             state,
                             round_index=round_idx + 1,
@@ -492,17 +518,27 @@ class TestGenAgent:
                             ),
                         )
                         normalized_code = candidate_code.strip()
+                        first_err = (
+                            run_result.error_message.strip().splitlines()[0]
+                            if run_result.error_message.strip()
+                            else ""
+                        )
+                        err_sig = (run_result.error_kind, first_err)
                         is_stagnant = (
                             prev_failed_code is not None
                             and prev_failed_tier == decision.tier
-                            and normalized_code == prev_failed_code
+                            and (
+                                normalized_code == prev_failed_code
+                                or (bool(first_err) and err_sig == prev_error_sig)
+                            )
                         )
                         prev_failed_code = normalized_code
                         prev_failed_tier = decision.tier
+                        prev_error_sig = err_sig
                         if is_stagnant and self._router.decide(state).tier == decision.tier:
                             logger.info(
                                 "Phase A stagnation early-stop for %s at round %d "
-                                "(duplicate failing candidate on %s)",
+                                "(stagnant failing candidate on %s)",
                                 resolved_task_id,
                                 round_idx + 1,
                                 decision.tier.value,
@@ -620,8 +656,31 @@ class TestGenAgent:
                             actionable_mutants,
                             batch_size=self._config.mutation.batch_size,
                         )
+                        target_ms_pct = self._config.budget.early_stop_target_ms_pct
+                        zero_kill_limit = self._config.budget.early_stop_zero_kill_batches
+                        consecutive_zero_kill_llm_batches = 0
 
                         for batch in batches:
+                            denom_now = total_mutants - filtered_equivalent_mutants
+                            if (
+                                total_mutants > 0
+                                and denom_now > 0
+                                and (100.0 * killed_mutants / denom_now) >= target_ms_pct
+                            ):
+                                logger.info(
+                                    "Phase B early-stop for %s: MS %.1f%% >= target %.1f%%",
+                                    resolved_task_id,
+                                    100.0 * killed_mutants / denom_now,
+                                    target_ms_pct,
+                                )
+                                break
+                            if consecutive_zero_kill_llm_batches >= zero_kill_limit:
+                                logger.info(
+                                    "Phase B early-stop for %s: %d zero-kill LLM batch(es)",
+                                    resolved_task_id,
+                                    consecutive_zero_kill_llm_batches,
+                                )
+                                break
                             pending_batch = [
                                 m for m in batch if m.mutant_id in current_surviving_ids
                             ]
@@ -634,6 +693,8 @@ class TestGenAgent:
                             prev_tier = Tier.SLM
                             last_failed_code: str | None = None
                             last_failed_run: RunResult | None = None
+                            batch_killed_any = False
+                            batch_used_llm = False
 
                             for _attempt in range(max_kill_attempts):
                                 pending_batch = [
@@ -692,6 +753,7 @@ class TestGenAgent:
                                 call_dt = time.perf_counter() - t_call
                                 if decision.tier == Tier.LLM:
                                     phase_b_llm_s += call_dt
+                                    batch_used_llm = True
                                 else:
                                     phase_b_slm_s += call_dt
                                 _record_call(completion, decision)
@@ -750,6 +812,7 @@ class TestGenAgent:
                                         and killed_now > 0
                                         and no_cov_regression
                                     ):
+                                        batch_killed_any = True
                                         killed_mutants += killed_now
                                         current_surviving_ids = remaining_target_ids
                                         best_test_code = candidate_code
@@ -819,6 +882,11 @@ class TestGenAgent:
                                             else state.escalation_reason
                                         ),
                                     )
+
+                            if batch_killed_any:
+                                consecutive_zero_kill_llm_batches = 0
+                            elif batch_used_llm:
+                                consecutive_zero_kill_llm_batches += 1
 
                         surviving_mutants = len(current_surviving_ids - filtered_equivalent_ids)
         except ModelClientError as exc:

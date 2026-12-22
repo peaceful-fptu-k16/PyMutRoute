@@ -89,6 +89,26 @@ def _render_overview_tab(st: Any, bundle: RunBundle, cost_cmp: CostComparison) -
         f"${cost_cmp.savings_usd:.4f} saved",
     )
 
+    if bundle.timing:
+        st.markdown("### Timing Breakdown (s)")
+        stage_items = [
+            (k, v) for k, v in bundle.timing.items() if k != "wall_total_s" and v >= 0.0
+        ]
+        if stage_items:
+            st.bar_chart(
+                {
+                    "Stage": [k for k, _ in stage_items],
+                    "Seconds": [round(v, 3) for _, v in stage_items],
+                },
+                x="Stage",
+                y="Seconds",
+            )
+            st.dataframe(
+                [{"Stage": k, "Seconds": round(v, 4)} for k, v in bundle.timing.items()],
+                use_container_width=True,
+                hide_index=True,
+            )
+
     with st.expander("Run Configuration & Metadata", expanded=False):
         st.json(bundle.raw_metrics.get("config", {}))
 

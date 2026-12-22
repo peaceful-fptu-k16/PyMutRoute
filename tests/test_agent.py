@@ -1042,3 +1042,190 @@ class TestGenAgentLoop:
         assert res.llm_calls == 1  # escalated to finish m2
         assert res.escalations == 1
 
+    def test_phase_a_coverage_patience_early_stop(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        slm = FakeModelClient(
+            [f"```python\ndef test_p{i}():\n    assert {i} == {i}\n```" for i in range(6)],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=60.0, branch_coverage_pct=50.0),
+                )
+            ]
+            * 6
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="slm_only"),
+            budget=BudgetConfig(
+                max_cost_usd=1.0,
+                max_rounds=6,
+                early_stop_min_cov_delta=1.0,
+                early_stop_cov_patience=2,
+            ),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_fail_rounds=10),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is True
+        assert res.slm_calls == 3  # 1 initial passing + 2 flat-coverage rounds
+
+    def test_phase_a_repeated_error_signature_early_stop(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+
+        slm = FakeModelClient(
+            [
+                "```python\nimport foo\ndef test_a(): assert True\n```",
+                "```python\nimport foo  # retry\ndef test_b(): assert True\n```",
+                "```python\ndef test_c(): assert True\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        err = RunResult(
+            passed=False,
+            exit_code=2,
+            error_kind=ErrorKind.IMPORT,
+            error_message="ModuleNotFoundError: foo\ndetails differ",
+        )
+        err2 = RunResult(
+            passed=False,
+            exit_code=2,
+            error_kind=ErrorKind.IMPORT,
+            error_message="ModuleNotFoundError: foo\nother traceback line",
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="slm_only"),
+            budget=BudgetConfig(max_cost_usd=1.0, max_rounds=6),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_fail_rounds=10),
+            runner=_ScriptedRunner([err, err2]),
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is False
+        assert res.slm_calls == 2
+
+    def test_phase_b_target_ms_early_stop(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+        surv = Mutant("m_last", src_file, 2, "return a + b", "return a - b")
+        engine = _FakeMutationEngine([surv], {}, initial_killed=9)  # 9/10 = 90.0%
+
+        slm = FakeModelClient(
+            ["```python\ndef test_init():\n    assert 1 + 1 == 2\n```"],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            budget=BudgetConfig(max_cost_usd=1.0, early_stop_target_ms_pct=90.0),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+            mutation_engine=engine,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.killed_mutants == 9
+        assert res.surviving_mutants == 1
+        assert res.slm_calls == 1  # Phase A only; Phase B skipped at 90% MS
+        assert res.llm_calls == 0
+
+    def test_phase_b_zero_kill_llm_batch_early_stop(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+        m1 = Mutant("m1", src_file, 2, "return a + b", "return a - b")
+        m2 = Mutant("m2", src_file, 2, "return a + b", "return a * b")
+        engine = _FakeMutationEngine([m1, m2], {})  # nothing kills either mutant
+
+        slm = FakeModelClient(
+            [
+                "```python\ndef test_init():\n    assert 1 == 1\n```",
+                "```python\ndef test_m1_slm():\n    assert 1 == 1\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient(
+            ["```python\ndef test_m1_llm():\n    assert 1 == 1\n```"],
+            model_id="gpt-4o",
+            tier=Tier.LLM,
+        )
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="cascaded", max_mutant_rounds=1),
+            budget=BudgetConfig(max_cost_usd=1.0, early_stop_zero_kill_batches=1),
+            mutation=MutationConfig(batch_size=1),
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_mutant_rounds=1),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+            mutation_engine=engine,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.killed_mutants == 0
+        assert res.surviving_mutants == 2
+        assert res.slm_calls == 2  # Phase A + batch 1 SLM (batch 2 skipped)
+        assert res.llm_calls == 1  # batch 1 LLM killed 0 -> stopped early
+
+

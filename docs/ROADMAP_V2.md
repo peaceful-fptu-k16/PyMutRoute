@@ -45,10 +45,10 @@
 - [ ] V2.2.3 *(Cần nhãn thực nghiệm mới)* Chấm lại 180–200 mẫu có đủ ngữ cảnh cho cả 2 rater (`κ ≥ 0,60`)
 
 ### V2.3 — Cost-Aware Predictive Router v2, Early Stopping, Song song hóa & Feature Parity
-- [ ] V2.3.1 Vá `dedent`/disk I/O trong `predictive.py` + Platt calibration + Tri-Zone Cost-Aware Policy + nâng cấp `train_predictive_router.py`
-- [ ] V2.3.2 Adaptive Early Stopping (Phase A coverage patience & Phase B target MS / zero-kill batches)
-- [ ] V2.3.3 `ExecutionConfig` (`max_workers`, semaphore theo tier, caching) + song song hóa theo tệp nguồn trong `pipeline.py`
-- [ ] V2.3.4 Vá `RegressionGate` (check sớm + `try/finally` rollback) + đồng bộ CLI (`--mode predictive`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`), `action.yml`, và Dashboard + ADR-0007/0008
+- [x] V2.3.1 Vá `dedent`/disk I/O trong `predictive.py` + Platt calibration + Tri-Zone Cost-Aware Policy + nâng cấp `train_predictive_router.py` (2026-12-22)
+- [x] V2.3.2 Adaptive Early Stopping (Phase A coverage patience & Phase B target MS / zero-kill batches) (2026-12-22)
+- [x] V2.3.3 `ExecutionConfig` (`max_workers`, semaphore theo tier, caching) + song song hóa theo tệp nguồn trong `pipeline.py` (2026-12-22)
+- [x] V2.3.4 Vá `RegressionGate` (check sớm + `try/finally` rollback) + đồng bộ CLI (`--mode predictive`, `--workers`, `--batch-mutants`, `--enable-smell-refactor`), `action.yml`, và Dashboard + ADR-0007/0008 (2026-12-22)
 
 ### V2.4 — Thực nghiệm Thống nhất `v0.2.0` & Củng cố Thống kê
 - [ ] V2.4.1 *(Ngoại tuyến `$0`)* Cài **Holm–Bonferroni (`p_adj`)** vào `stats.py`/`run_p4_3.py`/`make_tables.py`, tạo config v2 ablation kép, lập danh mục dự án mở rộng `n ≥ 12` họ (`experiments/v2_benchmark_candidates.md`)

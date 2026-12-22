@@ -19,9 +19,17 @@ inputs:
     required: false
     default: ""
   routing-mode:
-    description: "Routing mode override: cascaded, slm_only, or llm_only."
+    description: "Routing mode override: cascaded, slm_only, llm_only, or predictive."
     required: false
     default: "cascaded"
+  workers:
+    description: "Number of parallel file workers for execution."
+    required: false
+    default: "1"
+  batch-mutants:
+    description: "Number of surviving mutants grouped per Phase B model call."
+    required: false
+    default: "3"
   max-budget-usd:
     description: "Maximum budget cap in USD for the pipeline run."
     required: false
@@ -78,6 +86,8 @@ runs:
         INPUT_SOURCE_PKG: ${{ inputs.source-pkg }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_ROUTING_MODE: ${{ inputs.routing-mode }}
+        INPUT_WORKERS: ${{ inputs.workers }}
+        INPUT_BATCH_MUTANTS: ${{ inputs.batch-mutants }}
         INPUT_MAX_BUDGET: ${{ inputs.max-budget-usd }}
       run: |
         set -euo pipefail
@@ -89,6 +99,8 @@ runs:
           --pkg "${INPUT_SOURCE_PKG}"
           --output "${RUN_DIR}"
           --mode "${INPUT_ROUTING_MODE}"
+          --workers "${INPUT_WORKERS}"
+          --batch-mutants "${INPUT_BATCH_MUTANTS}"
           --max-budget "${INPUT_MAX_BUDGET}"
         )
         if [ -n "${INPUT_CONFIG}" ]; then
@@ -124,13 +136,15 @@ runs:
     - name: Post or update PR comment
       if: ${{ inputs.post-pr-comment == 'true' && github.event_name == 'pull_request' }}
       uses: actions/github-script@v7
+      env:
+        PMR_RUN_DIR: ${{ steps.run-pymutroute.outputs.run-dir }}
       with:
         github-token: ${{ inputs.github-token }}
         script: |
           const fs = require('fs');
           const path = require('path');
 
-          const runDir = '${{ steps.run-pymutroute.outputs.run-dir }}';
+          const runDir = process.env.PMR_RUN_DIR;
           const body = fs.readFileSync(path.join(runDir, 'report.md'), 'utf8');
           const marker = '<!-- pymutroute-pr-report -->';
 
