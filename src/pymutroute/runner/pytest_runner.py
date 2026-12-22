@@ -15,7 +15,24 @@ from typing import Any
 
 from pymutroute.types import CoverageReport, ErrorKind, FileCoverage, RunResult
 
-_SENSITIVE_ENV_SUFFIXES: tuple[str, ...] = ("_API_KEY", "_SECRET", "_TOKEN", "_PASSWORD")
+_SENSITIVE_ENV_PREFIXES: tuple[str, ...] = ("PMR_", "AWS_", "GOOGLE_", "AZURE_", "GCP_")
+_SENSITIVE_ENV_NAMES: frozenset[str] = frozenset(
+    {
+        "DATABASE_URL",
+        "REDIS_URL",
+        "GITHUB_TOKEN",
+        "GH_TOKEN",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+    }
+)
+_SENSITIVE_ENV_SUBSTRINGS: tuple[str, ...] = (
+    "_API_KEY",
+    "_SECRET",
+    "_TOKEN",
+    "_PASSWORD",
+    "_CREDENTIAL",
+    "_PRIVATE_KEY",
+)
 
 
 def _sanitize_env(env: dict[str, str]) -> dict[str, str]:
@@ -23,7 +40,12 @@ def _sanitize_env(env: dict[str, str]) -> dict[str, str]:
     cleaned: dict[str, str] = {}
     for key, val in env.items():
         upper = key.upper()
-        if upper.startswith("PMR_") or upper.endswith(_SENSITIVE_ENV_SUFFIXES):
+        if (
+            upper in _SENSITIVE_ENV_NAMES
+            or upper.startswith(_SENSITIVE_ENV_PREFIXES)
+            or any(sub in upper for sub in _SENSITIVE_ENV_SUBSTRINGS)
+            or upper.endswith("_KEY")
+        ):
             continue
         cleaned[key] = val
     return cleaned

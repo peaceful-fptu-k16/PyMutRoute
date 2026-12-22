@@ -248,10 +248,16 @@ def _assert_artifacts_valid(report: PipelineReport, expected_symbols: int = 6) -
     )
     assert summary["total_cost_usd"] == pytest.approx(llm_usage["total_cost_usd"], abs=1e-9)
 
+    assert "timing" in metrics
+    assert isinstance(metrics["timing"], dict)
+    assert "wall_total_s" in metrics["timing"]
+    assert "slice_s" in metrics["timing"]
+
     with report.per_symbol_csv_path.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == expected_symbols
     assert all(row["passed"] == "True" for row in rows)
+    assert all("slice_s" in row and "mutmut_total_s" in row for row in rows)
 
     records = read_llm_calls(report.llm_calls_path)
     assert len(records) == llm_usage["total_calls"]

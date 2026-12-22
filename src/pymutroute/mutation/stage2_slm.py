@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from typing import Any
 
@@ -78,15 +79,20 @@ def _extract_json_candidates(raw_text: str) -> list[str]:
     return candidates
 
 
+def _reject_json_constant(token: str) -> Any:
+    raise ValueError(f"Non-standard JSON constant rejected: {token!r}")
+
+
 def parse_slm_verdict_json(raw_text: str) -> tuple[bool, float, str] | None:
     """Safely parse ``{"equivalent": bool, "confidence": float, "reason": str}`` from text.
 
-    Returns ``None`` if the response cannot be parsed or fails strict schema validation.
+    Returns ``None`` if the response cannot be parsed, contains non-finite numbers
+    (``NaN``/``Infinity``), or fails strict schema validation.
     """
     for candidate in _extract_json_candidates(raw_text):
         try:
-            parsed: Any = json.loads(candidate)
-        except json.JSONDecodeError:
+            parsed: Any = json.loads(candidate, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             continue
         if not isinstance(parsed, dict):
             continue
@@ -99,8 +105,11 @@ def parse_slm_verdict_json(raw_text: str) -> tuple[bool, float, str] | None:
             continue
         if isinstance(confidence_raw, bool) or not isinstance(confidence_raw, (int, float)):
             continue
+        confidence_float = float(confidence_raw)
+        if not math.isfinite(confidence_float):
+            continue
 
-        confidence = max(0.0, min(1.0, float(confidence_raw)))
+        confidence = max(0.0, min(1.0, confidence_float))
         reason = str(reason_raw).strip() if reason_raw is not None else ""
         return equivalent, confidence, reason
 

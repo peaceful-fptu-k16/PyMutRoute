@@ -159,6 +159,24 @@ class TaskState:
     escalation_reason: str = ""
 
 
+@dataclass(frozen=True)
+class TimingBreakdown:
+    """Per-stage wall-clock latency breakdown (seconds) for a symbol execution."""
+
+    slice_s: float = 0.0
+    phase_a_slm_s: float = 0.0
+    phase_a_llm_s: float = 0.0
+    phase_a_pytest_s: float = 0.0
+    mutmut_init_s: float = 0.0
+    mutmut_exec_s: float = 0.0
+    mutmut_show_s: float = 0.0
+    c2_filter_s: float = 0.0
+    phase_b_slm_s: float = 0.0
+    phase_b_llm_s: float = 0.0
+    phase_b_pytest_s: float = 0.0
+    wall_total_s: float = 0.0
+
+
 __all__ = [
     "CodeContext",
     "Completion",
@@ -172,4 +190,5 @@ __all__ = [
     "Symbol",
     "TaskState",
     "Tier",
+    "TimingBreakdown",
 ]

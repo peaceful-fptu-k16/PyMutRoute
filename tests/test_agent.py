@@ -834,5 +834,131 @@ class TestGenAgentLoop:
         assert res.llm_calls == 1
         assert res.escalations == 1
 
+    def test_aborted_mutation_run_does_not_credit_false_kills(self, tmp_path: Path) -> None:
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+        mutant = Mutant(
+            mutant_id="m_surv_1",
+            file_path=src_file,
+            lineno=2,
+            original_line="    return a + b",
+            mutated_line="    return a - b",
+        )
 
+        class _AbortedOnVerifyEngine:
+            def __init__(self) -> None:
+                self.calls = 0
 
+            def run(
+                self,
+                project_dir: Path,
+                source_pkg: str,
+                test_dir: Path,
+                *,
+                covered_only: bool = True,
+                timeout_s: int = 120,
+            ) -> MutationRunResult:
+                _ = (project_dir, source_pkg, test_dir, covered_only, timeout_s)
+                self.calls += 1
+                if self.calls == 1:
+                    return MutationRunResult(
+                        total_mutants=1, killed_count=0, surviving_mutants=(mutant,)
+                    )
+                return MutationRunResult(
+                    total_mutants=0, killed_count=0, surviving_mutants=(), aborted=True
+                )
+
+        slm = FakeModelClient(
+            [
+                "```python\ndef test_a():\n    assert 1 + 2 == 3\n```",
+                "```python\ndef test_b():\n    assert 2 + 2 == 4\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient(
+            ["```python\ndef test_c():\n    assert 3 + 2 == 5\n```"],
+            model_id="gpt-4o",
+            tier=Tier.LLM,
+        )
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=PyMutRouteConfig(),
+            mutation_engine=_AbortedOnVerifyEngine(),
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.killed_mutants == 0
+        assert res.surviving_mutants == 1
+        assert res.timing.wall_total_s >= 0.0
+        assert res.timing.mutmut_init_s >= 0.0
+        assert res.timing.mutmut_exec_s >= 0.0
+
+    def test_model_client_error_in_phase_b_preserves_phase_a_progress(self, tmp_path: Path) -> None:
+        from pymutroute.models.openai_compat import ModelClientError
+
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+        mutant = Mutant(
+            mutant_id="m_surv_err",
+            file_path=src_file,
+            lineno=2,
+            original_line="    return a + b",
+            mutated_line="    return a - b",
+        )
+        call_num = 0
+
+        def flaky(_messages: list[object]) -> str:
+            nonlocal call_num
+            call_num += 1
+            if call_num == 1:
+                return "```python\ndef test_phase_a():\n    assert 1 + 2 == 3\n```"
+            raise ModelClientError("simulated phase B failure")
+
+        slm = FakeModelClient(flaky, model_id="fake-slm", tier=Tier.SLM)  # type: ignore[arg-type]
+        llm = FakeModelClient([], model_id="gpt-4o", tier=Tier.LLM)
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        engine = _FakeMutationEngine([mutant], {})
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=PyMutRouteConfig(),
+            mutation_engine=engine,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.passed is True
+        assert "def test_phase_a():" in res.best_test_code
+        assert res.slm_calls == 1
+        assert any("model_client_error:" in r for r in res.escalation_reasons)
+        assert res.timing.phase_a_slm_s >= 0.0

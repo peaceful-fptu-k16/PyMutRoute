@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import ast
+import contextlib
 import json
 import logging
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pymutroute.mutation.base import MutationRunResult
+from pymutroute.runner.pytest_runner import _sanitize_env
 from pymutroute.types import Mutant
 
 logger = logging.getLogger(__name__)
@@ -26,19 +29,10 @@ _MUTANT_FUNC_ID_RE = re.compile(r"(?:^|\.)x_(.+?)__mutmut_\d+$")
 _TOOL_MUTMUT_SECTION_RE = re.compile(
     r"(?ms)^\[tool\.mutmut\]\s*\n.*?(?=^\[|\Z)",
 )
-_SENSITIVE_ENV_SUFFIXES: tuple[str, ...] = ("_API_KEY", "_SECRET", "_TOKEN", "_PASSWORD")
 _KILLED_STATUSES: frozenset[str] = frozenset({"killed", "timeout", "segfault"})
-
-
-def _sanitize_env(env: dict[str, str]) -> dict[str, str]:
-    """Strip sensitive credential environment variables before spawning a subprocess."""
-    cleaned: dict[str, str] = {}
-    for key, val in env.items():
-        upper = key.upper()
-        if upper.startswith("PMR_") or upper.endswith(_SENSITIVE_ENV_SUFFIXES):
-            continue
-        cleaned[key] = val
-    return cleaned
+_IGNORE_COPY_NAMES: frozenset[str] = frozenset(
+    {".git", ".venv", "__pycache__", ".pytest_cache", "mutants", "results", ".mypy_cache"}
+)
 
 
 def parse_mutmut_results_summary(output: str) -> tuple[int, int, list[str]]:
@@ -343,8 +337,65 @@ def _stage_tests_in_project(project_root: Path, test_dir: Path, source_pkg: str)
     return staging_dir
 
 
+def _copy_project_workspace(project_root: Path) -> Path:
+    """Copy target project into an isolated temp directory so repo files are never mutated."""
+    workspace = Path(tempfile.mkdtemp(prefix="pmr_mut_work_"))
+
+    def _ignore(_dir: str, names: list[str]) -> set[str]:
+        return {n for n in names if n in _IGNORE_COPY_NAMES or n.startswith("_pmr_mutmut_tests_")}
+
+    shutil.copytree(project_root, workspace, dirs_exist_ok=True, ignore=_ignore)
+    return workspace
+
+
+def _run_mutmut_with_killpg(
+    cmd: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout_s: int,
+) -> None:
+    """Run ``mutmut run`` in its own process group and SIGKILL all workers on timeout."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+        try:
+            proc.communicate(timeout=5)
+        except (subprocess.TimeoutExpired, OSError):
+            proc.kill()
+        raise
+
+
+def _resolve_only_mutate_rel(
+    workspace: Path,
+    project_root: Path,
+    target_file: Path | None,
+) -> str | None:
+    if target_file is None:
+        return None
+    resolved_target = Path(target_file).resolve()
+    try:
+        rel_target = resolved_target.relative_to(project_root).as_posix()
+    except ValueError:
+        return None
+    if (workspace / rel_target).is_file():
+        return rel_target
+    return None
+
+
 class MutmutEngine:
-    """Runs ``mutmut`` in an isolated subprocess and parses surviving mutants.
+    """Runs ``mutmut`` in an isolated temporary workspace and parses surviving mutants.
 
     Notes
     -----
@@ -381,10 +432,11 @@ class MutmutEngine:
         return [self._python_executable, "-m", "mutmut", *args]
 
     def _build_env(self) -> dict[str, str]:
-        """Build a clean, secret-free environment letting ``mutmut`` control ``sys.path``."""
+        """Build a clean, secret-free, deterministic environment for ``mutmut``."""
         env = _sanitize_env(os.environ.copy())
         env.pop("PYTHONPATH", None)
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTHONHASHSEED"] = "0"
         return env
 
     def run(
@@ -401,28 +453,18 @@ class MutmutEngine:
         max_diffs: int | None = None,
         only_mutant_ids: Sequence[str] | None = None,
     ) -> MutationRunResult:
-        """Execute ``mutmut`` on ``source_pkg`` (or ``target_file``) and return results."""
+        """Execute ``mutmut`` on ``source_pkg`` in an isolated workspace copy."""
         project_root = Path(project_dir).resolve()
-        mutants_dir = project_root / "mutants"
-        mutants_dir_existed = mutants_dir.exists()
-        if mutants_dir_existed:
-            shutil.rmtree(mutants_dir)
+        workspace = _copy_project_workspace(project_root)
 
-        pyproject_path = project_root / "pyproject.toml"
-        had_pyproject = pyproject_path.is_file()
-        original_pyproject = pyproject_path.read_text(encoding="utf-8") if had_pyproject else None
+        pyproject_path = workspace / "pyproject.toml"
+        original_pyproject = (
+            pyproject_path.read_text(encoding="utf-8") if pyproject_path.is_file() else None
+        )
 
-        staging_dir = _stage_tests_in_project(project_root, test_dir, source_pkg)
-        test_selection = staging_dir.relative_to(project_root).as_posix()
-        only_mutate_rel: str | None = None
-        if target_file is not None:
-            resolved_target = Path(target_file).resolve()
-            try:
-                rel_target = resolved_target.relative_to(project_root).as_posix()
-                if resolved_target.is_file():
-                    only_mutate_rel = rel_target
-            except ValueError:
-                only_mutate_rel = None
+        staging_dir = _stage_tests_in_project(workspace, test_dir, source_pkg)
+        test_selection = staging_dir.relative_to(workspace).as_posix()
+        only_mutate_rel = _resolve_only_mutate_rel(workspace, project_root, target_file)
         mutmut_block = _format_mutmut_toml_block(
             source_pkg,
             test_selection,
@@ -445,26 +487,18 @@ class MutmutEngine:
                 *target_ids,
             )
             try:
-                subprocess.run(
-                    run_cmd,
-                    cwd=project_root,
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_s,
-                    check=False,
-                )
+                _run_mutmut_with_killpg(run_cmd, cwd=workspace, env=env, timeout_s=timeout_s)
             except subprocess.TimeoutExpired:
                 logger.warning(
                     "mutmut run timed out after %ds in %s; collecting partial results",
                     timeout_s,
-                    project_root,
+                    workspace,
                 )
 
             try:
                 results_proc = subprocess.run(
                     self._mutmut_cmd("results", "--all", "true"),
-                    cwd=project_root,
+                    cwd=workspace,
                     env=env,
                     capture_output=True,
                     text=True,
@@ -474,9 +508,14 @@ class MutmutEngine:
                 results_stdout = results_proc.stdout or ""
             except subprocess.TimeoutExpired:
                 logger.warning(
-                    "mutmut results timed out in %s; returning empty summary", project_root
+                    "mutmut results timed out in %s; returning aborted summary", workspace
                 )
-                return MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
+                return MutationRunResult(
+                    total_mutants=0,
+                    killed_count=0,
+                    surviving_mutants=(),
+                    aborted=True,
+                )
 
             total_mutants, killed_count, surviving_ids = parse_mutmut_results_summary(
                 results_stdout
@@ -518,7 +557,7 @@ class MutmutEngine:
                     try:
                         show_proc = subprocess.run(
                             self._mutmut_cmd("show", mutant_id),
-                            cwd=project_root,
+                            cwd=workspace,
                             env=env,
                             capture_output=True,
                             text=True,
@@ -530,7 +569,7 @@ class MutmutEngine:
                         logger.warning(
                             "mutmut show timed out for %s in %s; skipping diff",
                             mutant_id,
-                            project_root,
+                            workspace,
                         )
                         show_stdout = ""
                     diffs_fetched += 1
@@ -545,16 +584,10 @@ class MutmutEngine:
                 total_mutants=total_mutants,
                 killed_count=killed_count,
                 surviving_mutants=tuple(mutants),
+                aborted=False,
             )
         finally:
-            if had_pyproject and original_pyproject is not None:
-                pyproject_path.write_text(original_pyproject, encoding="utf-8")
-            elif not had_pyproject and pyproject_path.exists():
-                pyproject_path.unlink()
-            if not mutants_dir_existed and mutants_dir.exists():
-                shutil.rmtree(mutants_dir, ignore_errors=True)
-            if staging_dir.exists():
-                shutil.rmtree(staging_dir, ignore_errors=True)
+            shutil.rmtree(workspace, ignore_errors=True)
 
 
 __all__ = [

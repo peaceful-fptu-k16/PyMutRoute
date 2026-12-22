@@ -24,10 +24,16 @@ pymutroute = "pymutroute.cli.app:app"
 dev = [
   "pytest>=8",
   "pytest-cov>=5",
+  "coverage>=7",
   "ruff>=0.6",
   "mypy>=1.10",
   "types-PyYAML>=6",
   "build>=1.2",
+]
+mutation = [
+  "pytest>=8",
+  "coverage>=7",
+  "mutmut>=3.8",
 ]
 dashboard = [
   "streamlit>=1.38",

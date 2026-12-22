@@ -173,10 +173,19 @@ def test_sandbox_runner_strips_sensitive_env_vars(
     monkeypatch.setenv("MY_SECRET", "s3cr3t")
     monkeypatch.setenv("AUTH_TOKEN", "tok")
     monkeypatch.setenv("DB_PASSWORD", "pw")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", "/tmp/creds.json")
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@host/db")
 
     runner = PytestSandboxRunner()
     env = runner._build_env(tmp_path, tmp_path / ".coverage")
-    assert "PMR_LLM_API_KEY" not in env
-    assert "MY_SECRET" not in env
-    assert "AUTH_TOKEN" not in env
-    assert "DB_PASSWORD" not in env
+    for key in (
+        "PMR_LLM_API_KEY",
+        "MY_SECRET",
+        "AUTH_TOKEN",
+        "DB_PASSWORD",
+        "AWS_SECRET_ACCESS_KEY",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+        "DATABASE_URL",
+    ):
+        assert key not in env

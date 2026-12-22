@@ -449,11 +449,14 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
     ) -> MagicMock:
         observed_cmds.append(cmd)
         assert "PYTHONPATH" not in env
+        assert env.get("PYTHONHASHSEED") == "0"
         proc = MagicMock()
         proc.returncode = 0
         if "run" in cmd:
-            observed_toml_during_run.append(pyproject.read_text(encoding="utf-8"))
-            assert not stale_mutants.exists()
+            assert cwd != tmp_path.resolve()
+            observed_toml_during_run.append((cwd / "pyproject.toml").read_text(encoding="utf-8"))
+            assert stale_mutants.exists()  # original project mutants/ is never deleted
+            assert not (cwd / "mutants").exists()
             proc.stdout = "Done"
         elif "results" in cmd:
             proc.stdout = "demo.calc.x_inc__mutmut_1: killed\ndemo.calc.x_inc__mutmut_2: survived\n"
@@ -471,10 +474,33 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
         proc.stderr = ""
         return proc
 
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        assert kwargs.get("start_new_session") is True
+        cwd_arg = kwargs["cwd"]
+        env_arg = kwargs["env"]
+        assert isinstance(cwd_arg, Path)
+        assert isinstance(env_arg, dict)
+        res = fake_subprocess_run(
+            cmd,
+            cwd=cwd_arg,
+            env=env_arg,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        popen_proc = MagicMock()
+        popen_proc.pid = 424242
+        popen_proc.communicate.return_value = (res.stdout, res.stderr)
+        return popen_proc
+
     engine = MutmutEngine(python_executable="/custom/venv/bin/python", max_children=4)
     assert engine.python_executable == "/custom/venv/bin/python"
 
-    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_subprocess_run):
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_subprocess_run),
+    ):
         result = engine.run(
             tmp_path,
             source_pkg="demo",
@@ -484,6 +510,7 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
         )
 
     assert isinstance(result, MutationRunResult)
+    assert result.aborted is False
     assert result.total_mutants == 2
     assert result.killed_count == 1
     mutants = result.surviving_mutants
@@ -494,11 +521,12 @@ def test_mutmut_engine_run_mocked_subprocess_and_cleanup(tmp_path: Path) -> None
     assert mutants[0].mutated_line == "    return x + 2"
     assert mutants[0].file_path == (tmp_path / "demo/calc.py").resolve()
 
-    # Verify mutate_only_covered_lines was written during run and original pyproject restored.
+    # Verify temp workspace received mutate_only_covered_lines and original repo stayed untouched.
     assert len(observed_toml_during_run) == 1
     assert "mutate_only_covered_lines = true" in observed_toml_during_run[0]
     assert 'source_paths = ["demo"]' in observed_toml_during_run[0]
     assert pyproject.read_text(encoding="utf-8") == original_toml
+    assert stale_mutants.exists()
 
     # Verify configured python_executable was used.
     assert observed_cmds[0][:3] == ["/custom/venv/bin/python", "-m", "mutmut"]
@@ -510,42 +538,67 @@ def test_mutmut_engine_strips_secrets_and_cleans_created_mutants_dir(
     monkeypatch.setenv("PMR_LLM_API_KEY", "sk-secret")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-openai")
     monkeypatch.setenv("GITHUB_TOKEN", "ghp-secret")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "aws-secret")
     (tmp_path / "tests").mkdir()
+
+    captured_workspaces: list[Path] = []
 
     def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
         env = kwargs.get("env")
+        cwd = kwargs.get("cwd")
         assert isinstance(env, dict)
-        assert "PMR_LLM_API_KEY" not in env
-        assert "OPENAI_API_KEY" not in env
-        assert "GITHUB_TOKEN" not in env
-        if "run" in cmd:
-            (tmp_path / "mutants").mkdir(exist_ok=True)
-            (tmp_path / "mutants" / "m.py").write_text("x = 1\n", encoding="utf-8")
+        assert isinstance(cwd, Path)
+        captured_workspaces.append(cwd)
+        for secret_key in (
+            "PMR_LLM_API_KEY",
+            "OPENAI_API_KEY",
+            "GITHUB_TOKEN",
+            "AWS_SECRET_ACCESS_KEY",
+        ):
+            assert secret_key not in env
         proc = MagicMock()
         proc.returncode = 0
         proc.stdout = "demo.x__mutmut_1: killed\n" if "results" in cmd else ""
         proc.stderr = ""
         return proc
 
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        res = fake_run(cmd, **kwargs)
+        popen_proc = MagicMock()
+        popen_proc.pid = 11111
+        popen_proc.communicate.return_value = (res.stdout, res.stderr)
+        return popen_proc
+
     engine = MutmutEngine()
-    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+    ):
         res = engine.run(tmp_path, "demo", Path("tests"))
 
     assert res.total_mutants == 1
     assert res.killed_count == 1
     assert res.surviving_mutants == ()
+    assert res.aborted is False
     assert not (tmp_path / "mutants").exists()
+    assert all(not ws.exists() for ws in captured_workspaces)
 
 
 def test_mutmut_engine_handles_timeout_gracefully(tmp_path: Path) -> None:
     (tmp_path / "tests").mkdir()
 
-    def fake_run(
-        cmd: list[str],
-        **kwargs: object,
-    ) -> MagicMock:
-        if "run" in cmd:
-            raise subprocess.TimeoutExpired(cmd=cmd, timeout=5)
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        assert kwargs.get("start_new_session") is True
+        popen_proc = MagicMock()
+        popen_proc.pid = 99999
+        popen_proc.communicate.side_effect = [
+            subprocess.TimeoutExpired(cmd=cmd, timeout=5),
+            ("", ""),
+        ]
+        return popen_proc
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = (cmd, kwargs)
         proc = MagicMock()
         proc.returncode = 0
         proc.stdout = ""
@@ -553,11 +606,44 @@ def test_mutmut_engine_handles_timeout_gracefully(tmp_path: Path) -> None:
         return proc
 
     engine = MutmutEngine()
-    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+        patch("pymutroute.mutation.engine.os.killpg") as mock_killpg,
+    ):
         result = engine.run(tmp_path, "demo", Path("tests"), covered_only=False, timeout_s=5)
 
-    assert result == MutationRunResult(total_mutants=0, killed_count=0, surviving_mutants=())
+    mock_killpg.assert_called_once()
+    assert result == MutationRunResult(
+        total_mutants=0, killed_count=0, surviving_mutants=(), aborted=False
+    )
     assert not (tmp_path / "pyproject.toml").exists()
+
+
+def test_mutmut_engine_results_timeout_sets_aborted(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = (cmd, kwargs)
+        popen_proc = MagicMock()
+        popen_proc.pid = 55555
+        popen_proc.communicate.return_value = ("", "")
+        return popen_proc
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = kwargs
+        raise subprocess.TimeoutExpired(cmd=cmd, timeout=30)
+
+    engine = MutmutEngine()
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+    ):
+        result = engine.run(tmp_path, "demo", Path("tests"), covered_only=True, timeout_s=5)
+
+    assert result == MutationRunResult(
+        total_mutants=0, killed_count=0, surviving_mutants=(), aborted=True
+    )
 
 
 def test_mutmut_engine_fetch_diffs_false_skips_show_subprocesses(tmp_path: Path) -> None:
@@ -582,8 +668,18 @@ def test_mutmut_engine_fetch_diffs_false_skips_show_subprocesses(tmp_path: Path)
         proc.stderr = ""
         return proc
 
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        res = fake_run(cmd, **kwargs)
+        popen_proc = MagicMock()
+        popen_proc.pid = 33333
+        popen_proc.communicate.return_value = (res.stdout, res.stderr)
+        return popen_proc
+
     engine = MutmutEngine(python_executable="/custom/venv/bin/python")
-    with patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run):
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+    ):
         result = engine.run(
             tmp_path,
             source_pkg="demo",
@@ -595,6 +691,7 @@ def test_mutmut_engine_fetch_diffs_false_skips_show_subprocesses(tmp_path: Path)
 
     assert result.total_mutants == 3
     assert result.killed_count == 1
+    assert result.aborted is False
     assert len(result.surviving_mutants) == 2
     assert [m.mutant_id for m in result.surviving_mutants] == [
         "demo.calc.x_inc__mutmut_2",

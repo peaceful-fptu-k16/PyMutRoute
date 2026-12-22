@@ -7,7 +7,7 @@ import json
 import logging
 import time
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +25,7 @@ from pymutroute.router.policies import build_router
 from pymutroute.runner.base import TestRunner
 from pymutroute.runner.pytest_runner import PytestSandboxRunner
 from pymutroute.slicer.ast_slicer import build_slicer
-from pymutroute.types import Completion, CoverageReport, Message, Symbol, Tier
+from pymutroute.types import Completion, CoverageReport, Message, Symbol, Tier, TimingBreakdown
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +96,7 @@ class PipelineReport:
     llm_calls_path: Path
     generated_tests_dir: Path
     config_path: Path
+    timing: TimingBreakdown = field(default_factory=TimingBreakdown)
 
 
 def _wrap_for_logging(client: ModelClient, call_logger: LLMCallLogger) -> ModelClient:
@@ -127,8 +128,25 @@ def _filter_package_symbols(symbols: list[Symbol], source_pkg: str) -> list[Symb
     return matched if matched else symbols
 
 
+def _aggregate_timing(results: Sequence[AgentResult], wall_total_s: float) -> TimingBreakdown:
+    return TimingBreakdown(
+        slice_s=round(sum(r.timing.slice_s for r in results), 6),
+        phase_a_slm_s=round(sum(r.timing.phase_a_slm_s for r in results), 6),
+        phase_a_llm_s=round(sum(r.timing.phase_a_llm_s for r in results), 6),
+        phase_a_pytest_s=round(sum(r.timing.phase_a_pytest_s for r in results), 6),
+        mutmut_init_s=round(sum(r.timing.mutmut_init_s for r in results), 6),
+        mutmut_exec_s=round(sum(r.timing.mutmut_exec_s for r in results), 6),
+        mutmut_show_s=round(sum(r.timing.mutmut_show_s for r in results), 6),
+        c2_filter_s=round(sum(r.timing.c2_filter_s for r in results), 6),
+        phase_b_slm_s=round(sum(r.timing.phase_b_slm_s for r in results), 6),
+        phase_b_llm_s=round(sum(r.timing.phase_b_llm_s for r in results), 6),
+        phase_b_pytest_s=round(sum(r.timing.phase_b_pytest_s for r in results), 6),
+        wall_total_s=round(wall_total_s, 6),
+    )
+
+
 def _write_per_symbol_csv(csv_path: Path, results: Sequence[AgentResult]) -> None:
-    """Persist per-symbol execution, coverage, mutation, and routing metrics to CSV."""
+    """Persist per-symbol execution, coverage, mutation, routing, and timing metrics to CSV."""
     fieldnames = [
         "symbol",
         "module",
@@ -147,11 +165,21 @@ def _write_per_symbol_csv(csv_path: Path, results: Sequence[AgentResult]) -> Non
         "total_cost_usd",
         "total_tokens",
         "elapsed_s",
+        "slice_s",
+        "phase_a_slm_s",
+        "phase_a_llm_s",
+        "phase_a_pytest_s",
+        "mutmut_total_s",
+        "c2_filter_s",
+        "phase_b_slm_s",
+        "phase_b_llm_s",
+        "phase_b_pytest_s",
     ]
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         for res in results:
+            t = res.timing
             writer.writerow(
                 {
                     "symbol": res.symbol.qualname,
@@ -171,6 +199,17 @@ def _write_per_symbol_csv(csv_path: Path, results: Sequence[AgentResult]) -> Non
                     "total_cost_usd": res.total_cost_usd,
                     "total_tokens": res.total_tokens,
                     "elapsed_s": res.elapsed_s,
+                    "slice_s": t.slice_s,
+                    "phase_a_slm_s": t.phase_a_slm_s,
+                    "phase_a_llm_s": t.phase_a_llm_s,
+                    "phase_a_pytest_s": t.phase_a_pytest_s,
+                    "mutmut_total_s": round(
+                        t.mutmut_init_s + t.mutmut_exec_s + t.mutmut_show_s, 6
+                    ),
+                    "c2_filter_s": t.c2_filter_s,
+                    "phase_b_slm_s": t.phase_b_slm_s,
+                    "phase_b_llm_s": t.phase_b_llm_s,
+                    "phase_b_pytest_s": t.phase_b_pytest_s,
                 }
             )
 
@@ -296,7 +335,9 @@ def run_pipeline(
                 )
                 break
 
+            t_slice = time.perf_counter()
             context = slicer.slice(symbol, max_tokens=config.slicing.max_context_tokens)
+            slice_dt = round(time.perf_counter() - t_slice, 6)
             sym_start = time.perf_counter()
             try:
                 agent_result = agent.run(
@@ -306,6 +347,10 @@ def run_pipeline(
                     source_pkg=source_pkg,
                     initial_cost_usd=cumulative_cost,
                 )
+                agent_result = replace(
+                    agent_result,
+                    timing=replace(agent_result.timing, slice_s=slice_dt),
+                )
             except ModelClientError as exc:
                 logger.warning(
                     "ModelClientError while processing %s.%s: %s; "
@@ -314,6 +359,7 @@ def run_pipeline(
                     symbol.qualname,
                     exc,
                 )
+                sym_elapsed = round(time.perf_counter() - sym_start, 6)
                 agent_result = AgentResult(
                     symbol=symbol,
                     best_test_code="",
@@ -329,7 +375,8 @@ def run_pipeline(
                     escalation_reasons=(f"model_client_error: {exc}",),
                     total_cost_usd=0.0,
                     total_tokens=0,
-                    elapsed_s=round(time.perf_counter() - sym_start, 6),
+                    elapsed_s=sym_elapsed,
+                    timing=TimingBreakdown(slice_s=slice_dt, wall_total_s=sym_elapsed),
                 )
             results.append(agent_result)
             cumulative_cost += agent_result.total_cost_usd
@@ -383,6 +430,7 @@ def run_pipeline(
     total_cost_usd = round(sum(r.total_cost_usd for r in results), 10)
     total_tokens = sum(r.total_tokens for r in results)
     elapsed_s = round(time.perf_counter() - start_time, 6)
+    timing = _aggregate_timing(results, elapsed_s)
 
     per_symbol_csv_path = resolved_output / "per_symbol.csv"
     _write_per_symbol_csv(per_symbol_csv_path, results)
@@ -418,6 +466,7 @@ def run_pipeline(
             "total_tokens": total_tokens,
             "elapsed_s": elapsed_s,
         },
+        "timing": asdict(timing),
         "llm_usage": asdict(usage),
     }
     metrics_path.write_text(
@@ -453,6 +502,7 @@ def run_pipeline(
         llm_calls_path=call_logger.log_path,
         generated_tests_dir=generated_tests_dir,
         config_path=config_path,
+        timing=timing,
     )
 
 
