@@ -42,6 +42,12 @@ budget:
   max_rounds: 6
   max_mutants_per_symbol: 5
 
+mutation:
+  persistent_session: true
+  incremental: true
+  batch_size: 3
+  max_children: 2
+
 runner:
   timeout_s: 30.0
   python_executable: null

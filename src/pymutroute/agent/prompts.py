@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pymutroute.types import CodeContext, CoverageReport, Message, Mutant, RunResult
 
 _AGENT_SYSTEM_PROMPT = (
@@ -136,7 +138,46 @@ def build_mutant_kill_prompt(
     ]
 
 
+def build_batch_mutant_kill_prompt(
+    context: CodeContext,
+    test_code: str,
+    mutants: Sequence[Mutant],
+) -> list[Message]:
+    """Phase (d) batch: Build prompt to kill a group of related surviving mutants in one call."""
+    if len(mutants) == 1:
+        return build_mutant_kill_prompt(context, test_code, mutants[0])
+
+    entries: list[str] = []
+    for idx, mutant in enumerate(mutants, start=1):
+        lines = [
+            f"### M{idx}: `{mutant.mutant_id}` (line {mutant.lineno})",
+            f"- Original: `{mutant.original_line.strip()}`",
+            f"- Mutated:  `{mutant.mutated_line.strip()}`",
+        ]
+        if mutant.operator:
+            lines.append(f"- Operator: `{mutant.operator}`")
+        if mutant.diff:
+            lines.append(f"```diff\n{mutant.diff.strip()}\n```")
+        entries.append("\n".join(lines))
+
+    joined = "\n\n".join(entries)
+    user_content = (
+        f"The current pytest suite passes on the original code, but the following {len(mutants)} "
+        "mutants survived. Return an updated complete pytest file that KEEPS all existing passing "
+        "tests and adds targeted assertions to kill ALL listed mutants simultaneously "
+        "(passing on original, failing on each mutated line).\n\n"
+        f"{joined}\n\n"
+        f"Current passing test code:\n```python\n{test_code.strip()}\n```\n\n"
+        f"{_format_context(context)}"
+    )
+    return [
+        Message(role="system", content=_AGENT_SYSTEM_PROMPT),
+        Message(role="user", content=user_content),
+    ]
+
+
 __all__ = [
+    "build_batch_mutant_kill_prompt",
     "build_coverage_prompt",
     "build_initial_test_prompt",
     "build_mutant_kill_prompt",

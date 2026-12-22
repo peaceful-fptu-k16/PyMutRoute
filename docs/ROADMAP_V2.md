@@ -35,9 +35,9 @@
 - [x] V2.0.4 Thêm cấu hình baseline `experiments/configs/pure_llm.yaml` (`stage1_enabled: false`, `stage2_enabled: false`) (2026-12-22)
 
 ### V2.1 — Tăng tốc Động cơ Mutation Testing
-- [ ] V2.1.1 `MutationSession` (Persistent Mutation Workspace + cache diff mutant)
-- [ ] V2.1.2 Incremental Mutation Testing (giữ `mutants/`, lọc theo `covered_lines`, chỉ chạy lại `current_surviving_ids`)
-- [ ] V2.1.3 Batch Mutant Killing (`group_mutants_for_batch`, `build_batch_mutant_kill_prompt`, partial kill handling) + ADR-0006
+- [x] V2.1.1 `MutationSession` (Persistent Mutation Workspace + cache diff mutant) (2026-12-22)
+- [x] V2.1.2 Incremental Mutation Testing (giữ `mutants/`, lọc theo `covered_lines`, chỉ chạy lại `current_surviving_ids`) (2026-12-22)
+- [x] V2.1.3 Batch Mutant Killing (`group_mutants_for_batch`, `build_batch_mutant_kill_prompt`, partial kill handling) + ADR-0006 (2026-12-22)
 
 ### V2.2 — Nâng cấp Độ chính xác Bộ lọc C2
 - [ ] V2.2.1 Stage 1 purity fix + Rule 6 Bytecode TCE + Hard Non-Equivalent Veto Guards (`raise`, biên so sánh, default/dict literal)

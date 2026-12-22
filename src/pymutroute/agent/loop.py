@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import inspect
 import logging
 import re
@@ -14,9 +15,9 @@ from typing import Any
 
 from pymutroute.agent.code_extract import extract_python_code, validate_python_syntax
 from pymutroute.agent.prompts import (
+    build_batch_mutant_kill_prompt,
     build_coverage_prompt,
     build_initial_test_prompt,
-    build_mutant_kill_prompt,
     build_repair_prompt,
 )
 from pymutroute.config import PyMutRouteConfig
@@ -164,6 +165,40 @@ def _coverage_rank(symbol: Symbol, coverage: CoverageReport) -> tuple[float, flo
         coverage.line_coverage_pct,
         coverage.branch_coverage_pct,
     )
+
+
+def _covered_lines_for_symbol(symbol: Symbol, coverage: CoverageReport) -> set[int] | None:
+    """Extract covered line numbers for ``symbol``'s source file if per-file data exists."""
+    target_resolved = symbol.file_path.resolve()
+    target_posix = target_resolved.as_posix()
+    for file_cov in coverage.file_reports:
+        cov_posix = Path(file_cov.file_path).as_posix()
+        if (
+            cov_posix == target_posix
+            or target_posix.endswith(f"/{cov_posix}")
+            or cov_posix.endswith(f"/{symbol.file_path.name}")
+        ):
+            return set(file_cov.covered_lines)
+    return None
+
+
+def group_mutants_for_batch(
+    mutants: Sequence[Mutant],
+    batch_size: int = 3,
+) -> list[tuple[Mutant, ...]]:
+    """Group surviving mutants deterministically by proximity and operator for batch killing.
+
+    ``batch_size <= 1`` emits one-element batches preserving exact v1 single-mutant ordering.
+    """
+    if not mutants:
+        return []
+    if batch_size <= 1:
+        return [(m,) for m in mutants]
+    ordered = sorted(
+        mutants,
+        key=lambda m: (m.file_path.as_posix(), m.operator, m.lineno, m.mutant_id),
+    )
+    return [tuple(ordered[i : i + batch_size]) for i in range(0, len(ordered), batch_size)]
 
 
 class TestGenAgent:
@@ -485,183 +520,279 @@ class TestGenAgent:
 
                     max_mutants = self._config.budget.max_mutants_per_symbol
                     scan_limit = max_mutants * 2 if max_mutants > 0 else None
-                    t_mut = time.perf_counter()
-                    mut_run = self._run_mutation_engine(
-                        project_dir,
-                        source_pkg,
-                        mut_dir,
-                        covered_only=True,
-                        fetch_diffs=True,
-                        target_file=symbol.file_path,
-                        mutant_id_filter=lambda mid: _mutant_id_belongs_to_symbol(mid, symbol),
-                        max_diffs=scan_limit,
+                    open_session_fn = (
+                        getattr(self._mutation_engine, "open_session", None)
+                        if self._config.mutation.persistent_session
+                        else None
                     )
-                    mutmut_init_s += time.perf_counter() - t_mut
-                    target_surviving = [
-                        m
-                        for m in mut_run.surviving_mutants
-                        if _mutant_belongs_to_symbol(m, symbol)
-                    ]
-                    initial_killed = mut_run.killed_count
-                    total_mutants = initial_killed + len(target_surviving)
-                    killed_mutants = initial_killed
-
-                    mutants_to_scan = (
-                        target_surviving[:scan_limit]
-                        if scan_limit is not None
-                        else target_surviving
-                    )
-                    scanned_mutants = len(mutants_to_scan)
-
-                    actionable_all: list[Mutant] = []
-                    filtered_equivalent_ids: set[str] = set()
-                    t_c2 = time.perf_counter()
-                    for mutant in mutants_to_scan:
-                        if self._budget_exhausted(initial_cost_usd + total_cost_usd):
-                            logger.warning(
-                                "Hard budget cap reached (%.4f >= %.4f USD) "
-                                "during C2 filter for %s",
-                                initial_cost_usd + total_cost_usd,
-                                self._config.budget.max_cost_usd,
-                                resolved_task_id,
+                    with contextlib.ExitStack() as stack:
+                        session: Any = None
+                        if callable(open_session_fn):
+                            session = stack.enter_context(
+                                open_session_fn(
+                                    project_dir,
+                                    source_pkg,
+                                    target_file=symbol.file_path,
+                                    incremental=self._config.mutation.incremental,
+                                )
                             )
-                            break
-                        verdict = self._eq_filter.is_equivalent(mutant, context)
-                        if verdict.slm_calls > 0:
-                            slm_calls += verdict.slm_calls
-                            total_tokens += verdict.prompt_tokens + verdict.completion_tokens
-                            total_cost_usd += verdict.cost_usd
-                            state = replace(
-                                state, total_cost_usd=initial_cost_usd + total_cost_usd
+
+                        t_mut = time.perf_counter()
+                        if session is not None:
+                            mut_run = session.run_scan(
+                                mut_dir,
+                                covered_only=True,
+                                fetch_diffs=True,
+                                mutant_id_filter=lambda mid: _mutant_id_belongs_to_symbol(
+                                    mid, symbol
+                                ),
+                                max_diffs=scan_limit,
                             )
-                        if verdict.is_equivalent:
-                            filtered_equivalent_mutants += 1
-                            filtered_equivalent_ids.add(mutant.mutant_id)
                         else:
-                            actionable_all.append(mutant)
-                    c2_filter_s += time.perf_counter() - t_c2
+                            mut_run = self._run_mutation_engine(
+                                project_dir,
+                                source_pkg,
+                                mut_dir,
+                                covered_only=True,
+                                fetch_diffs=True,
+                                target_file=symbol.file_path,
+                                mutant_id_filter=lambda mid: _mutant_id_belongs_to_symbol(
+                                    mid, symbol
+                                ),
+                                max_diffs=scan_limit,
+                            )
+                        mutmut_init_s += time.perf_counter() - t_mut
+                        target_surviving = [
+                            m
+                            for m in mut_run.surviving_mutants
+                            if _mutant_belongs_to_symbol(m, symbol)
+                        ]
+                        initial_killed = mut_run.killed_count
+                        total_mutants = initial_killed + len(target_surviving)
+                        killed_mutants = initial_killed
 
-                    if max_mutants > 0:
-                        actionable_mutants = actionable_all[:max_mutants]
-                    else:
-                        actionable_mutants = actionable_all
-                    capped_mutants = (len(target_surviving) - scanned_mutants) + (
-                        len(actionable_all) - len(actionable_mutants)
-                    )
+                        mutants_to_scan = (
+                            target_surviving[:scan_limit]
+                            if scan_limit is not None
+                            else target_surviving
+                        )
+                        scanned_mutants = len(mutants_to_scan)
 
-                    current_surviving_ids: set[str] = {m.mutant_id for m in target_surviving}
-                    max_kill_attempts = max(2, self._config.routing.max_mutant_rounds + 1)
-
-                    for mutant in actionable_mutants:
-                        if mutant.mutant_id not in current_surviving_ids:
-                            continue
-                        state = replace(state, surviving_mutant_rounds=0, consecutive_failures=0)
-                        in_escalated_phase = False
-                        prev_tier = Tier.SLM
-                        last_failed_code: str | None = None
-                        last_failed_run: RunResult | None = None
-
-                        for _attempt in range(max_kill_attempts):
+                        actionable_all: list[Mutant] = []
+                        filtered_equivalent_ids: set[str] = set()
+                        t_c2 = time.perf_counter()
+                        for mutant in mutants_to_scan:
                             if self._budget_exhausted(initial_cost_usd + total_cost_usd):
                                 logger.warning(
                                     "Hard budget cap reached (%.4f >= %.4f USD) "
-                                    "during Phase B for %s",
+                                    "during C2 filter for %s",
                                     initial_cost_usd + total_cost_usd,
                                     self._config.budget.max_cost_usd,
                                     resolved_task_id,
                                 )
                                 break
-
-                            if last_failed_run is not None and last_failed_code is not None:
-                                messages = build_repair_prompt(
-                                    context, last_failed_code, last_failed_run
+                            verdict = self._eq_filter.is_equivalent(mutant, context)
+                            if verdict.slm_calls > 0:
+                                slm_calls += verdict.slm_calls
+                                total_tokens += verdict.prompt_tokens + verdict.completion_tokens
+                                total_cost_usd += verdict.cost_usd
+                                state = replace(
+                                    state, total_cost_usd=initial_cost_usd + total_cost_usd
                                 )
-                                messages.append(
-                                    Message(
-                                        role="user",
-                                        content=(
-                                            f"Also ensure the fixed test kills mutant "
-                                            f"`{mutant.mutant_id}` "
-                                            f"(`{mutant.original_line.strip()}` -> "
-                                            f"`{mutant.mutated_line.strip()}`)."
-                                        ),
-                                    )
-                                )
+                            if verdict.is_equivalent:
+                                filtered_equivalent_mutants += 1
+                                filtered_equivalent_ids.add(mutant.mutant_id)
                             else:
-                                messages = build_mutant_kill_prompt(
-                                    context, best_test_code, mutant
-                                )
+                                actionable_all.append(mutant)
+                        c2_filter_s += time.perf_counter() - t_c2
 
-                            t_call = time.perf_counter()
-                            completion, decision = self._invoke_model(
-                                messages,
-                                state,
-                                f"{resolved_task_id}:mutant:{mutant.mutant_id}",
+                        if max_mutants > 0:
+                            actionable_mutants = actionable_all[:max_mutants]
+                        else:
+                            actionable_mutants = actionable_all
+                        capped_mutants = (len(target_surviving) - scanned_mutants) + (
+                            len(actionable_all) - len(actionable_mutants)
+                        )
+
+                        current_surviving_ids: set[str] = {m.mutant_id for m in target_surviving}
+                        max_kill_attempts = max(2, self._config.routing.max_mutant_rounds + 1)
+                        batches = group_mutants_for_batch(
+                            actionable_mutants,
+                            batch_size=self._config.mutation.batch_size,
+                        )
+
+                        for batch in batches:
+                            pending_batch = [
+                                m for m in batch if m.mutant_id in current_surviving_ids
+                            ]
+                            if not pending_batch:
+                                continue
+                            state = replace(
+                                state, surviving_mutant_rounds=0, consecutive_failures=0
                             )
-                            call_dt = time.perf_counter() - t_call
-                            if decision.tier == Tier.LLM:
-                                phase_b_llm_s += call_dt
-                            else:
-                                phase_b_slm_s += call_dt
-                            _record_call(completion, decision)
+                            in_escalated_phase = False
+                            prev_tier = Tier.SLM
+                            last_failed_code: str | None = None
+                            last_failed_run: RunResult | None = None
 
-                            candidate_code = extract_python_code(completion.text)
-                            t_run = time.perf_counter()
-                            run_result = self._run_candidate(
-                                candidate_code,
-                                tmp_dir=tmp_dir,
-                                test_filename=test_filename,
-                                project_dir=project_dir,
-                                source_pkg=source_pkg,
-                            )
-                            phase_b_pytest_s += time.perf_counter() - t_run
+                            for _attempt in range(max_kill_attempts):
+                                pending_batch = [
+                                    m
+                                    for m in pending_batch
+                                    if m.mutant_id in current_surviving_ids
+                                ]
+                                if not pending_batch:
+                                    break
+                                if self._budget_exhausted(initial_cost_usd + total_cost_usd):
+                                    logger.warning(
+                                        "Hard budget cap reached (%.4f >= %.4f USD) "
+                                        "during Phase B for %s",
+                                        initial_cost_usd + total_cost_usd,
+                                        self._config.budget.max_cost_usd,
+                                        resolved_task_id,
+                                    )
+                                    break
 
-                            if run_result.passed:
-                                last_failed_code = None
-                                last_failed_run = None
-                                mut_test_file.write_text(candidate_code, encoding="utf-8")
-                                t_exec = time.perf_counter()
-                                remaining_run = self._run_mutation_engine(
-                                    project_dir,
-                                    source_pkg,
-                                    mut_dir,
-                                    covered_only=True,
-                                    fetch_diffs=False,
-                                    target_file=symbol.file_path,
-                                    only_mutant_ids=tuple(sorted(current_surviving_ids)),
+                                if last_failed_run is not None and last_failed_code is not None:
+                                    messages = build_repair_prompt(
+                                        context, last_failed_code, last_failed_run
+                                    )
+                                    target_desc = ", ".join(
+                                        f"`{m.mutant_id}` "
+                                        f"(`{m.original_line.strip()}` -> "
+                                        f"`{m.mutated_line.strip()}`)"
+                                        for m in pending_batch
+                                    )
+                                    label = "mutant" if len(pending_batch) == 1 else "mutants"
+                                    messages.append(
+                                        Message(
+                                            role="user",
+                                            content=(
+                                                f"Also ensure the fixed test kills {label} "
+                                                f"{target_desc}."
+                                            ),
+                                        )
+                                    )
+                                else:
+                                    messages = build_batch_mutant_kill_prompt(
+                                        context, best_test_code, pending_batch
+                                    )
+
+                                task_tag = (
+                                    f"{resolved_task_id}:mutant:{pending_batch[0].mutant_id}"
+                                    if len(pending_batch) == 1
+                                    else f"{resolved_task_id}:batch:{len(pending_batch)}"
                                 )
-                                mutmut_exec_s += time.perf_counter() - t_exec
-                                remaining_target_ids = {
-                                    m.mutant_id
-                                    for m in remaining_run.surviving_mutants
-                                    if _mutant_belongs_to_symbol(
-                                        m, symbol, known_target_ids=current_surviving_ids
+                                t_call = time.perf_counter()
+                                completion, decision = self._invoke_model(
+                                    messages,
+                                    state,
+                                    task_tag,
+                                )
+                                call_dt = time.perf_counter() - t_call
+                                if decision.tier == Tier.LLM:
+                                    phase_b_llm_s += call_dt
+                                else:
+                                    phase_b_slm_s += call_dt
+                                _record_call(completion, decision)
+
+                                candidate_code = extract_python_code(completion.text)
+                                t_run = time.perf_counter()
+                                run_result = self._run_candidate(
+                                    candidate_code,
+                                    tmp_dir=tmp_dir,
+                                    test_filename=test_filename,
+                                    project_dir=project_dir,
+                                    source_pkg=source_pkg,
+                                )
+                                phase_b_pytest_s += time.perf_counter() - t_run
+
+                                if run_result.passed:
+                                    last_failed_code = None
+                                    last_failed_run = None
+                                    mut_test_file.write_text(candidate_code, encoding="utf-8")
+                                    t_exec = time.perf_counter()
+                                    if session is not None:
+                                        remaining_run = session.verify_mutants(
+                                            candidate_code,
+                                            test_filename,
+                                            tuple(sorted(current_surviving_ids)),
+                                            covered_lines=_covered_lines_for_symbol(
+                                                symbol, run_result.coverage
+                                            ),
+                                        )
+                                    else:
+                                        remaining_run = self._run_mutation_engine(
+                                            project_dir,
+                                            source_pkg,
+                                            mut_dir,
+                                            covered_only=True,
+                                            fetch_diffs=False,
+                                            target_file=symbol.file_path,
+                                            only_mutant_ids=tuple(sorted(current_surviving_ids)),
+                                        )
+                                    mutmut_exec_s += time.perf_counter() - t_exec
+                                    remaining_target_ids = {
+                                        m.mutant_id
+                                        for m in remaining_run.surviving_mutants
+                                        if _mutant_belongs_to_symbol(
+                                            m, symbol, known_target_ids=current_surviving_ids
+                                        )
+                                    }
+                                    no_cov_regression = _coverage_rank(
+                                        symbol, run_result.coverage
+                                    ) >= _coverage_rank(symbol, best_coverage)
+                                    killed_now = (
+                                        len(current_surviving_ids) - len(remaining_target_ids)
                                     )
-                                }
-                                no_cov_regression = _coverage_rank(
-                                    symbol, run_result.coverage
-                                ) >= _coverage_rank(symbol, best_coverage)
-                                if (
-                                    not remaining_run.aborted
-                                    and mutant.mutant_id not in remaining_target_ids
-                                    and len(remaining_target_ids) < len(current_surviving_ids)
-                                    and no_cov_regression
-                                ):
-                                    killed_mutants += len(current_surviving_ids) - len(
-                                        remaining_target_ids
-                                    )
-                                    current_surviving_ids = remaining_target_ids
-                                    best_test_code = candidate_code
-                                    best_coverage = run_result.coverage
+                                    if (
+                                        not remaining_run.aborted
+                                        and killed_now > 0
+                                        and no_cov_regression
+                                    ):
+                                        killed_mutants += killed_now
+                                        current_surviving_ids = remaining_target_ids
+                                        best_test_code = candidate_code
+                                        best_coverage = run_result.coverage
+                                        still_pending = [
+                                            m
+                                            for m in pending_batch
+                                            if m.mutant_id in current_surviving_ids
+                                        ]
+                                        state = replace(
+                                            state,
+                                            round_index=state.round_index + 1,
+                                            surviving_mutant_rounds=(
+                                                0
+                                                if not still_pending
+                                                else state.surviving_mutant_rounds + 1
+                                            ),
+                                            consecutive_failures=0,
+                                            current_tier=decision.tier,
+                                            total_cost_usd=initial_cost_usd + total_cost_usd,
+                                            line_coverage_pct=best_coverage.line_coverage_pct,
+                                            branch_coverage_pct=best_coverage.branch_coverage_pct,
+                                            last_error_kind=ErrorKind.NONE,
+                                            escalated=state.escalated or decision.escalated,
+                                            escalation_reason=(
+                                                decision.reason
+                                                if decision.escalated
+                                                else state.escalation_reason
+                                            ),
+                                        )
+                                        pending_batch = still_pending
+                                        if not pending_batch:
+                                            break
+                                        continue
+                                    # Restore best_test_code if no kill, aborted, or regressed.
+                                    mut_test_file.write_text(best_test_code, encoding="utf-8")
                                     state = replace(
                                         state,
                                         round_index=state.round_index + 1,
-                                        surviving_mutant_rounds=0,
+                                        surviving_mutant_rounds=state.surviving_mutant_rounds + 1,
                                         consecutive_failures=0,
                                         current_tier=decision.tier,
                                         total_cost_usd=initial_cost_usd + total_cost_usd,
-                                        line_coverage_pct=best_coverage.line_coverage_pct,
-                                        branch_coverage_pct=best_coverage.branch_coverage_pct,
                                         last_error_kind=ErrorKind.NONE,
                                         escalated=state.escalated or decision.escalated,
                                         escalation_reason=(
@@ -670,44 +801,26 @@ class TestGenAgent:
                                             else state.escalation_reason
                                         ),
                                     )
-                                    break
-                                # Restore best_test_code if mutant survived, aborted, or regressed.
-                                mut_test_file.write_text(best_test_code, encoding="utf-8")
-                                state = replace(
-                                    state,
-                                    round_index=state.round_index + 1,
-                                    surviving_mutant_rounds=state.surviving_mutant_rounds + 1,
-                                    consecutive_failures=0,
-                                    current_tier=decision.tier,
-                                    total_cost_usd=initial_cost_usd + total_cost_usd,
-                                    last_error_kind=ErrorKind.NONE,
-                                    escalated=state.escalated or decision.escalated,
-                                    escalation_reason=(
-                                        decision.reason
-                                        if decision.escalated
-                                        else state.escalation_reason
-                                    ),
-                                )
-                            else:
-                                last_failed_code = candidate_code
-                                last_failed_run = run_result
-                                state = replace(
-                                    state,
-                                    round_index=state.round_index + 1,
-                                    surviving_mutant_rounds=state.surviving_mutant_rounds + 1,
-                                    consecutive_failures=state.consecutive_failures + 1,
-                                    current_tier=decision.tier,
-                                    total_cost_usd=initial_cost_usd + total_cost_usd,
-                                    last_error_kind=run_result.error_kind,
-                                    escalated=state.escalated or decision.escalated,
-                                    escalation_reason=(
-                                        decision.reason
-                                        if decision.escalated
-                                        else state.escalation_reason
-                                    ),
-                                )
+                                else:
+                                    last_failed_code = candidate_code
+                                    last_failed_run = run_result
+                                    state = replace(
+                                        state,
+                                        round_index=state.round_index + 1,
+                                        surviving_mutant_rounds=state.surviving_mutant_rounds + 1,
+                                        consecutive_failures=state.consecutive_failures + 1,
+                                        current_tier=decision.tier,
+                                        total_cost_usd=initial_cost_usd + total_cost_usd,
+                                        last_error_kind=run_result.error_kind,
+                                        escalated=state.escalated or decision.escalated,
+                                        escalation_reason=(
+                                            decision.reason
+                                            if decision.escalated
+                                            else state.escalation_reason
+                                        ),
+                                    )
 
-                    surviving_mutants = len(current_surviving_ids - filtered_equivalent_ids)
+                        surviving_mutants = len(current_surviving_ids - filtered_equivalent_ids)
         except ModelClientError as exc:
             logger.warning(
                 "ModelClientError during %s (%s); preserving accumulated progress "

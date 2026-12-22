@@ -879,3 +879,94 @@ def test_mutmut_engine_supports_bare_package_imports(tmp_path: Path) -> None:
     assert result.total_mutants > 0
     assert len(result.surviving_mutants) >= 1
 
+
+def test_mutation_session_reuses_workspace_caches_diffs_and_skips_uncovered(
+    tmp_path: Path,
+) -> None:
+    src_pkg = tmp_path / "demo"
+    src_pkg.mkdir()
+    (src_pkg / "calc.py").write_text(
+        "def inc(x):\n    return x + 1\n\ndef dec(x):\n    return x - 1\n",
+        encoding="utf-8",
+    )
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "test_calc.py").write_text("def test_a(): pass\n", encoding="utf-8")
+
+    show_calls: list[str] = []
+    run_calls: list[list[str]] = []
+    workspaces: list[Path] = []
+
+    def fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+        cwd = kwargs["cwd"]
+        assert isinstance(cwd, Path)
+        workspaces.append(cwd)
+        run_calls.append(list(cmd))
+        proc = MagicMock()
+        proc.pid = 77777
+        proc.communicate.return_value = ("", "")
+        return proc
+
+    def fake_run(cmd: list[str], **kwargs: object) -> MagicMock:
+        _ = kwargs
+        proc = MagicMock()
+        proc.returncode = 0
+        proc.stderr = ""
+        if "results" in cmd:
+            if len(run_calls) == 1:
+                proc.stdout = (
+                    "demo.calc.x_inc__mutmut_1: survived\n"
+                    "demo.calc.x_dec__mutmut_2: survived\n"
+                )
+            else:
+                proc.stdout = "demo.calc.x_inc__mutmut_1: killed\n"
+        elif "show" in cmd:
+            mid = cmd[-1]
+            show_calls.append(mid)
+            if "inc" in mid:
+                proc.stdout = (
+                    "--- demo/calc.py\n+++ demo/calc.py\n@@ -1,2 +1,2 @@\n"
+                    " def inc(x):\n-    return x + 1\n+    return x + 2\n"
+                )
+            else:
+                proc.stdout = (
+                    "--- demo/calc.py\n+++ demo/calc.py\n@@ -1,2 +1,2 @@\n"
+                    " def dec(x):\n-    return x - 1\n+    return x - 2\n"
+                )
+        else:
+            proc.stdout = ""
+        return proc
+
+    engine = MutmutEngine(max_children=2)
+    with (
+        patch("pymutroute.mutation.engine.subprocess.Popen", side_effect=fake_popen),
+        patch("pymutroute.mutation.engine.subprocess.run", side_effect=fake_run),
+    ):
+        with engine.open_session(tmp_path, "demo", incremental=True) as session:
+            first = session.run_scan(tests_dir, covered_only=True, timeout_s=30)
+            assert len(first.surviving_mutants) == 2
+            assert session.diff_cache_size == 2
+            assert len(show_calls) == 2
+            ws = session.workspace
+            assert ws is not None and ws.is_dir()
+
+            # Incremental verify where only line 2 (inc) is covered; line 5 (dec) must be skipped.
+            second = session.verify_mutants(
+                "def test_inc(): assert True\n",
+                "test_calc.py",
+                ["demo.calc.x_inc__mutmut_1", "demo.calc.x_dec__mutmut_2"],
+                covered_lines={1, 2},
+                timeout_s=30,
+            )
+            assert second.aborted is False
+            assert [m.mutant_id for m in second.surviving_mutants] == [
+                "demo.calc.x_dec__mutmut_2"
+            ]
+            # Only inc mutant was re-executed; dec was statically kept surviving.
+            assert "demo.calc.x_inc__mutmut_1" in run_calls[1]
+            assert "demo.calc.x_dec__mutmut_2" not in run_calls[1]
+            assert len(set(workspaces)) == 1
+            assert len(show_calls) == 2  # diff cache prevented any repeat `mutmut show`
+        assert not ws.exists()
+
+

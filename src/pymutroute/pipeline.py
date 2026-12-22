@@ -306,7 +306,10 @@ def run_pipeline(
         effective_mutation_engine: MutationEngine = (
             mutation_engine
             if mutation_engine is not None
-            else MutmutEngine(python_executable=config.runner.python_executable)
+            else MutmutEngine(
+                python_executable=config.runner.python_executable,
+                max_children=config.mutation.max_children,
+            )
         )
 
         agent = TestGenAgent(

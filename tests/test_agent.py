@@ -13,7 +13,7 @@ from pymutroute.agent import (
     extract_python_code,
     validate_python_syntax,
 )
-from pymutroute.config import BudgetConfig, PyMutRouteConfig, RoutingConfig
+from pymutroute.config import BudgetConfig, MutationConfig, PyMutRouteConfig, RoutingConfig
 from pymutroute.models.fake import FakeModelClient
 from pymutroute.mutation import (
     AstEquivalenceFilter,
@@ -614,6 +614,7 @@ class TestGenAgentLoop:
         cfg = PyMutRouteConfig(
             routing=RoutingConfig(mode="slm_only", max_mutant_rounds=1),
             budget=BudgetConfig(max_rounds=3, max_mutants_per_symbol=2),
+            mutation=MutationConfig(batch_size=1),
         )
         agent = TestGenAgent(
             slm_client=slm,
@@ -738,6 +739,7 @@ class TestGenAgentLoop:
         cfg = PyMutRouteConfig(
             routing=RoutingConfig(mode="cascaded", max_mutant_rounds=1),
             budget=BudgetConfig(max_rounds=3, max_mutants_per_symbol=5),
+            mutation=MutationConfig(batch_size=1),
         )
         agent = TestGenAgent(
             slm_client=slm,
@@ -962,3 +964,81 @@ class TestGenAgentLoop:
         assert res.slm_calls == 1
         assert any("model_client_error:" in r for r in res.escalation_reasons)
         assert res.timing.phase_a_slm_s >= 0.0
+
+    def test_batch_mutant_killing_and_partial_kill_carryover(self, tmp_path: Path) -> None:
+        from pymutroute.agent import build_batch_mutant_kill_prompt, group_mutants_for_batch
+
+        src_file = tmp_path / "ops.py"
+        src_file.write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+        sym = _make_symbol(src_file)
+        ctx = _make_context(sym)
+        m1 = Mutant("m1", src_file, 2, "return a + b", "return a - b", operator="ArithOp")
+        m2 = Mutant("m2", src_file, 2, "return a + b", "return a * b", operator="ArithOp")
+        m3 = Mutant("m3", src_file, 2, "return a + b", "return 0", operator="Return")
+
+        # batch_size=1 matches v1 single-mutant ordering.
+        assert [len(b) for b in group_mutants_for_batch([m3, m1, m2], batch_size=1)] == [1, 1, 1]
+        assert [b[0].mutant_id for b in group_mutants_for_batch([m3, m1, m2], batch_size=1)] == [
+            "m3",
+            "m1",
+            "m2",
+        ]
+        grouped = group_mutants_for_batch([m3, m1, m2], batch_size=2)
+        assert [m.mutant_id for m in grouped[0]] == ["m1", "m2"]
+        assert [m.mutant_id for m in grouped[1]] == ["m3"]
+
+        prompt = build_batch_mutant_kill_prompt(ctx, "def test_a(): pass", [m1, m2])
+        assert "M1: `m1`" in prompt[1].content
+        assert "M2: `m2`" in prompt[1].content
+
+        # SLM kills only m1; escalated LLM finishes m2 on the next attempt in the same batch.
+        slm = FakeModelClient(
+            [
+                "```python\ndef test_init():\n    assert 1 == 1\n```",
+                "```python\ndef test_kill_m1():\n    assert 'KILL_M1' == 'KILL_M1'\n```",
+            ],
+            model_id="fake-slm",
+            tier=Tier.SLM,
+        )
+        llm = FakeModelClient(
+            [
+                "```python\ndef test_kill_both():\n"
+                "    # KILL_M1 KILL_M2\n    assert True\n```",
+            ],
+            model_id="gpt-4o",
+            tier=Tier.LLM,
+        )
+        runner = _ScriptedRunner(
+            [
+                RunResult(
+                    passed=True,
+                    exit_code=0,
+                    error_kind=ErrorKind.NONE,
+                    coverage=CoverageReport(line_coverage_pct=100.0),
+                )
+            ]
+        )
+        engine = _FakeMutationEngine([m1, m2], {"m1": "KILL_M1", "m2": "KILL_M2"})
+        cfg = PyMutRouteConfig(
+            routing=RoutingConfig(mode="cascaded", max_mutant_rounds=1),
+        )
+        cfg = cfg.model_copy(
+            update={"mutation": cfg.mutation.model_copy(update={"batch_size": 2})}
+        )
+        agent = TestGenAgent(
+            slm_client=slm,
+            llm_client=llm,
+            router=CascadedPolicy(max_mutant_rounds=1),
+            runner=runner,
+            eq_filter=NoOpEquivalenceFilter(),
+            config=cfg,
+            mutation_engine=engine,
+        )
+        res = agent.run(sym, ctx, project_dir=tmp_path, source_pkg="demo")
+
+        assert res.killed_mutants == 2
+        assert res.surviving_mutants == 0
+        assert res.slm_calls == 2  # 1 init + 1 batch attempt killing m1
+        assert res.llm_calls == 1  # escalated to finish m2
+        assert res.escalations == 1
+

@@ -589,8 +589,295 @@ class MutmutEngine:
         finally:
             shutil.rmtree(workspace, ignore_errors=True)
 
+    def open_session(
+        self,
+        project_dir: Path,
+        source_pkg: str,
+        *,
+        target_file: Path | None = None,
+        incremental: bool = True,
+    ) -> MutationSession:
+        """Open a persistent isolated mutation workspace reusable across verification rounds."""
+        return MutationSession(
+            engine=self,
+            project_dir=project_dir,
+            source_pkg=source_pkg,
+            target_file=target_file,
+            incremental=incremental,
+        )
+
+
+class MutationSession:
+    """Persistent isolated ``mutmut`` workspace reusing ``mutants/`` and cached diffs.
+
+    Copies the target repository once on context entry, caches ``mutmut show`` diffs per
+    mutant ID, and updates only the modified test file during incremental verification rounds.
+    """
+
+    def __init__(
+        self,
+        *,
+        engine: MutmutEngine,
+        project_dir: Path,
+        source_pkg: str,
+        target_file: Path | None = None,
+        incremental: bool = True,
+    ) -> None:
+        self._engine = engine
+        self._project_root = Path(project_dir).resolve()
+        self._source_pkg = source_pkg
+        self._target_file = target_file
+        self._incremental = incremental
+        self._workspace: Path | None = None
+        self._staging_dir: Path | None = None
+        self._diff_cache: dict[str, Mutant] = {}
+        self._env = engine._build_env()
+
+    @property
+    def workspace(self) -> Path | None:
+        return self._workspace
+
+    @property
+    def diff_cache_size(self) -> int:
+        return len(self._diff_cache)
+
+    def __enter__(self) -> MutationSession:
+        self._workspace = _copy_project_workspace(self._project_root)
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: object,
+    ) -> None:
+        _ = (exc_type, exc, tb)
+        if self._workspace is not None:
+            shutil.rmtree(self._workspace, ignore_errors=True)
+            self._workspace = None
+            self._staging_dir = None
+
+    def _ensure_workspace(self) -> Path:
+        if self._workspace is None:
+            self._workspace = _copy_project_workspace(self._project_root)
+        return self._workspace
+
+    def _stub_mutant(self, mutant_id: str) -> Mutant:
+        rel_path = _fallback_path_from_mutant_id(mutant_id)
+        file_path = (
+            (self._project_root / rel_path).resolve() if not rel_path.is_absolute() else rel_path
+        )
+        return Mutant(
+            mutant_id=mutant_id,
+            file_path=file_path,
+            lineno=0,
+            original_line="",
+            mutated_line="",
+            operator="",
+            diff="",
+        )
+
+    def _fetch_mutant_cached(self, workspace: Path, mutant_id: str) -> Mutant:
+        cached = self._diff_cache.get(mutant_id)
+        if cached is not None:
+            return cached
+        try:
+            show_proc = subprocess.run(
+                self._engine._mutmut_cmd("show", mutant_id),
+                cwd=workspace,
+                env=self._env,
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+            show_stdout = show_proc.stdout or ""
+        except subprocess.TimeoutExpired:
+            logger.warning(
+                "mutmut show timed out for %s in %s; skipping diff",
+                mutant_id,
+                workspace,
+            )
+            show_stdout = ""
+        mutant = parse_mutmut_show(mutant_id, show_stdout, project_dir=self._project_root)
+        self._diff_cache[mutant_id] = mutant
+        return mutant
+
+    def _execute_mutmut(
+        self,
+        workspace: Path,
+        *,
+        target_ids: tuple[str, ...],
+        timeout_s: int,
+    ) -> tuple[int, int, list[str], bool]:
+        run_cmd = self._engine._mutmut_cmd(
+            "run",
+            "--max-children",
+            str(self._engine.max_children),
+            *target_ids,
+        )
+        try:
+            _run_mutmut_with_killpg(run_cmd, cwd=workspace, env=self._env, timeout_s=timeout_s)
+        except subprocess.TimeoutExpired:
+            logger.warning(
+                "mutmut run timed out after %ds in %s; collecting partial results",
+                timeout_s,
+                workspace,
+            )
+
+        try:
+            results_proc = subprocess.run(
+                self._engine._mutmut_cmd("results", "--all", "true"),
+                cwd=workspace,
+                env=self._env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            results_stdout = results_proc.stdout or ""
+        except subprocess.TimeoutExpired:
+            logger.warning("mutmut results timed out in %s; returning aborted summary", workspace)
+            return 0, 0, [], True
+
+        total_mutants, killed_count, surviving_ids = parse_mutmut_results_summary(results_stdout)
+        return total_mutants, killed_count, surviving_ids, False
+
+    def run_scan(
+        self,
+        test_dir: Path,
+        *,
+        covered_only: bool = True,
+        timeout_s: int = 120,
+        fetch_diffs: bool = True,
+        mutant_id_filter: Callable[[str], bool] | None = None,
+        max_diffs: int | None = None,
+    ) -> MutationRunResult:
+        """Execute initial mutation scan inside the persistent workspace and cache diffs."""
+        workspace = self._ensure_workspace()
+        if self._staging_dir is not None and self._staging_dir.exists():
+            shutil.rmtree(self._staging_dir, ignore_errors=True)
+        self._staging_dir = _stage_tests_in_project(workspace, test_dir, self._source_pkg)
+        test_selection = self._staging_dir.relative_to(workspace).as_posix()
+        only_mutate_rel = _resolve_only_mutate_rel(
+            workspace, self._project_root, self._target_file
+        )
+        pyproject_path = workspace / "pyproject.toml"
+        original_pyproject = (
+            pyproject_path.read_text(encoding="utf-8") if pyproject_path.is_file() else None
+        )
+        mutmut_block = _format_mutmut_toml_block(
+            self._source_pkg,
+            test_selection,
+            covered_only=covered_only,
+            only_mutate_rel=only_mutate_rel,
+        )
+        pyproject_path.write_text(
+            _merge_mutmut_pyproject(original_pyproject, mutmut_block),
+            encoding="utf-8",
+        )
+
+        total_mutants, killed_count, surviving_ids, aborted = self._execute_mutmut(
+            workspace, target_ids=(), timeout_s=timeout_s
+        )
+        if aborted:
+            return MutationRunResult(
+                total_mutants=0,
+                killed_count=0,
+                surviving_mutants=(),
+                aborted=True,
+            )
+
+        mutants: list[Mutant] = []
+        if not fetch_diffs:
+            mutants = [self._stub_mutant(mid) for mid in surviving_ids]
+        else:
+            diffs_fetched = 0
+            for mid in surviving_ids:
+                want_diff = (mutant_id_filter is None or mutant_id_filter(mid)) and (
+                    max_diffs is None or diffs_fetched < max_diffs
+                )
+                if not want_diff:
+                    mutants.append(self._diff_cache.get(mid) or self._stub_mutant(mid))
+                    continue
+                diffs_fetched += 1
+                mutants.append(self._fetch_mutant_cached(workspace, mid))
+
+        return MutationRunResult(
+            total_mutants=total_mutants,
+            killed_count=killed_count,
+            surviving_mutants=tuple(mutants),
+            aborted=False,
+        )
+
+    def verify_mutants(
+        self,
+        test_code: str,
+        test_filename: str,
+        candidate_ids: Sequence[str],
+        *,
+        covered_lines: set[int] | None = None,
+        timeout_s: int = 120,
+    ) -> MutationRunResult:
+        """Incrementally re-test only surviving ``candidate_ids`` after updating one test file."""
+        workspace = self._ensure_workspace()
+        if self._staging_dir is None:
+            self._staging_dir = Path(tempfile.mkdtemp(prefix="_pmr_mutmut_tests_", dir=workspace))
+            conftest_path = self._staging_dir / "conftest.py"
+            conftest_path.write_text(_build_conftest_shim(self._source_pkg), encoding="utf-8")
+
+        (self._staging_dir / test_filename).write_text(test_code, encoding="utf-8")
+
+        ids_to_run: list[str] = []
+        skipped_uncovered: list[str] = []
+        for mid in candidate_ids:
+            if self._incremental and covered_lines is not None:
+                cached = self._diff_cache.get(mid)
+                if cached is not None and cached.lineno > 0 and cached.lineno not in covered_lines:
+                    skipped_uncovered.append(mid)
+                    continue
+            ids_to_run.append(mid)
+
+        if not ids_to_run:
+            kept = tuple(
+                self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in candidate_ids
+            )
+            return MutationRunResult(
+                total_mutants=len(candidate_ids),
+                killed_count=0,
+                surviving_mutants=kept,
+                aborted=False,
+            )
+
+        total_mutants, killed_count, surviving_ids, aborted = self._execute_mutmut(
+            workspace,
+            target_ids=tuple(ids_to_run),
+            timeout_s=timeout_s,
+        )
+        if aborted:
+            return MutationRunResult(
+                total_mutants=0,
+                killed_count=0,
+                surviving_mutants=(),
+                aborted=True,
+            )
+
+        ids_to_run_set = set(ids_to_run)
+        still_surviving = [mid for mid in surviving_ids if mid in ids_to_run_set]
+        combined_surviving = still_surviving + skipped_uncovered
+        mutants = tuple(
+            self._diff_cache.get(mid) or self._stub_mutant(mid) for mid in combined_surviving
+        )
+        return MutationRunResult(
+            total_mutants=total_mutants,
+            killed_count=killed_count,
+            surviving_mutants=mutants,
+            aborted=False,
+        )
+
 
 __all__ = [
+    "MutationSession",
     "MutmutEngine",
     "parse_mutmut_results",
     "parse_mutmut_results_summary",

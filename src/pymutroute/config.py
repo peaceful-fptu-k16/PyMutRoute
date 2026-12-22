@@ -79,6 +79,15 @@ class BudgetConfig(BaseModel):
     max_mutants_per_symbol: int = Field(default=5, ge=0)
 
 
+class MutationConfig(BaseModel):
+    """V2.1 mutation engine execution, caching, and batching configuration."""
+
+    persistent_session: bool = True
+    incremental: bool = True
+    batch_size: int = Field(default=3, ge=1)
+    max_children: int = Field(default=2, ge=1)
+
+
 class RunnerConfig(BaseModel):
     """Sandbox pytest + coverage runner configuration."""
 
@@ -102,6 +111,7 @@ class PyMutRouteConfig(BaseModel):
     eq_filter: EqFilterConfig = Field(default_factory=EqFilterConfig)
     routing: RoutingConfig = Field(default_factory=RoutingConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
+    mutation: MutationConfig = Field(default_factory=MutationConfig)
     runner: RunnerConfig = Field(default_factory=RunnerConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 
@@ -176,6 +186,7 @@ __all__ = [
     "LoggingConfig",
     "ModelEndpointConfig",
     "ModelsConfig",
+    "MutationConfig",
     "PyMutRouteConfig",
     "RoutingConfig",
     "RunnerConfig",

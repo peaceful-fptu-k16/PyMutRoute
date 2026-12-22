@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pymutroute.mutation.base import EquivalenceFilter, MutationEngine, MutationRunResult
 from pymutroute.mutation.engine import (
+    MutationSession,
     MutmutEngine,
     parse_mutmut_results,
     parse_mutmut_results_summary,
@@ -25,6 +26,7 @@ __all__ = [
     "EquivalenceFilter",
     "MutationEngine",
     "MutationRunResult",
+    "MutationSession",
     "MutmutEngine",
     "NoOpEquivalenceFilter",
     "SlmEquivalenceFilter",
