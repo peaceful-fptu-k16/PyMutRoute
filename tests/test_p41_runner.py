@@ -120,3 +120,136 @@ def test_p41_run_pymutroute_project_v2_wall_clock_cache_and_timing(tmp_path: Pat
     assert len(rows) == 2
     assert "timing_mutmut_show_s" in rows[0]
     assert "timing_slice_s" in rows[0]
+
+
+def test_p41_exclude_errors_and_concurrency_flags(tmp_path: Path) -> None:
+    parsed = p41.parse_args(
+        [
+            "--methods",
+            "v2_full",
+            "--slm-concurrency",
+            "6",
+            "--llm-concurrency",
+            "8",
+            "--exclude-errors",
+        ]
+    )
+    assert parsed.slm_concurrency == 6
+    assert parsed.llm_concurrency == 8
+    assert parsed.exclude_errors is True
+
+    dataset_root = tmp_path / "dataset"
+    proj_dir = dataset_root / "tiny"
+    proj_dir.mkdir(parents=True)
+    (proj_dir / "__init__.py").write_text("", encoding="utf-8")
+    (proj_dir / "ops.py").write_text(
+        "def good(x: int) -> int:\n    return x + 1\n\ndef bad(x: int) -> int:\n    return x + 2\n",
+        encoding="utf-8",
+    )
+
+    class _MixedAgent:
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
+
+        def run(
+            self,
+            symbol: Symbol,
+            context: object,
+            *,
+            project_dir: Path,
+            source_pkg: str,
+            initial_cost_usd: float = 0.0,
+        ) -> AgentResult:
+            _ = (context, project_dir, source_pkg, initial_cost_usd)
+            if symbol.name == "bad":
+                return AgentResult(
+                    symbol=symbol,
+                    best_test_code="def test_partial(): assert True\n",
+                    passed=True,
+                    coverage=CoverageReport(line_coverage_pct=50.0),
+                    total_mutants=1,
+                    killed_mutants=0,
+                    filtered_equivalent_mutants=0,
+                    surviving_mutants=1,
+                    slm_calls=1,
+                    llm_calls=0,
+                    escalations=0,
+                    escalation_reasons=("model_client_error: HTTP 502 upstream blip",),
+                    total_cost_usd=0.001,
+                    total_tokens=20,
+                    elapsed_s=0.1,
+                )
+            return AgentResult(
+                symbol=symbol,
+                best_test_code="def test_good(): assert True\n",
+                passed=True,
+                coverage=CoverageReport(line_coverage_pct=100.0),
+                total_mutants=1,
+                killed_mutants=1,
+                filtered_equivalent_mutants=0,
+                surviving_mutants=0,
+                slm_calls=1,
+                llm_calls=0,
+                escalations=0,
+                escalation_reasons=(),
+                total_cost_usd=0.002,
+                total_tokens=30,
+                elapsed_s=0.1,
+            )
+
+    retry_root = tmp_path / "out"
+    run_dir = retry_root / "v2_full" / "seed_42" / "tiny"
+    with (
+        patch.object(p41, "DATASET_DIR", dataset_root),
+        patch("pymutroute.agent.loop.TestGenAgent", _MixedAgent),
+    ):
+        meta = p41._run_pymutroute_project(
+            method="v2_full",
+            project="tiny",
+            seed=42,
+            run_dir=run_dir,
+            max_budget_usd=1.0,
+            max_consecutive_slm_errors=3,
+            symbol_jobs=2,
+            slm_concurrency=6,
+            llm_concurrency=6,
+            exclude_errors=True,
+            retry_log_root=retry_root,
+        )
+
+    assert meta["incomplete"] is True
+    assert meta["symbols_processed"] == 1
+    assert meta["symbols_total"] == 2
+    assert not (run_dir / "gen_metrics.json").exists()
+    assert not (run_dir / "per_symbol.csv").exists()
+
+    ckpt_lines = (run_dir / "checkpoint.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(ckpt_lines) == 1
+    assert json.loads(ckpt_lines[0])["symbol"] == "good"
+
+    gen_files = [p.name for p in (run_dir / "generated_tests").glob("test_*.py")]
+    assert len(gen_files) == 1
+    assert "good" in gen_files[0]
+
+    failed_lines = (run_dir / "failed_symbols.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(failed_lines) == 1
+    assert "bad" in json.loads(failed_lines[0])["symbol"]
+
+    global_failed = (retry_root / "failed_runs.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(global_failed) == 1
+
+    # Also confirm _append_retry_note creates retry_notes.md cleanly.
+    p41._append_retry_note(
+        retry_root,
+        {
+            "method": "v2_full",
+            "seed": 42,
+            "project": "tiny",
+            "stage": "project_incomplete",
+            "failed_symbols": ["tiny.ops.bad"],
+            "reason": "processed 1/2 symbols cleanly",
+        },
+    )
+    notes_md = (retry_root / "retry_notes.md").read_text(encoding="utf-8")
+    assert "# Retry Notes (Excluded Errors)" in notes_md
+    assert "tiny.ops.bad" in notes_md

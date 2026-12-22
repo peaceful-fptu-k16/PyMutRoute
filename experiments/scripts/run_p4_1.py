@@ -777,6 +777,33 @@ def _prepare_tmp_project_copy(project: str, tmp_work: Path) -> None:
         )
 
 
+_RETRY_NOTE_LOCK = threading.Lock()
+
+
+def _append_retry_note(output_root: Path, entry: dict[str, Any]) -> None:
+    """Thread-safely record an excluded failure to ``failed_runs.jsonl`` and ``retry_notes.md``."""
+    output_root.mkdir(parents=True, exist_ok=True)
+    ts = str(entry.get("timestamp") or datetime.now(UTC).isoformat())
+    record = {"timestamp": ts, **entry}
+    jsonl_path = output_root / "failed_runs.jsonl"
+    md_path = output_root / "retry_notes.md"
+    method = record.get("method", "?")
+    seed = record.get("seed", "?")
+    project = record.get("project", "?")
+    stage = record.get("stage", "error")
+    reason = str(record.get("reason", "")).replace("\n", " ").strip()
+    failed_syms = record.get("failed_symbols") or []
+    sym_part = f" | symbols={failed_syms}" if failed_syms else ""
+    bullet = f"- `{ts}` **{method}/seed_{seed}/{project}** (`{stage}`){sym_part}: {reason}\n"
+    with _RETRY_NOTE_LOCK:
+        with jsonl_path.open("a", encoding="utf-8") as jf:
+            jf.write(json.dumps(record, ensure_ascii=False) + "\n")
+        if not md_path.exists():
+            md_path.write_text("# Retry Notes (Excluded Errors)\n\n", encoding="utf-8")
+        with md_path.open("a", encoding="utf-8") as mf:
+            mf.write(bullet)
+
+
 def _run_pymutroute_project(
     *,
     method: str,
@@ -787,6 +814,10 @@ def _run_pymutroute_project(
     max_consecutive_slm_errors: int,
     max_children: int | None = None,
     symbol_jobs: int | None = None,
+    slm_concurrency: int | None = None,
+    llm_concurrency: int | None = None,
+    exclude_errors: bool = False,
+    retry_log_root: Path | None = None,
     config_name: str | None = None,
     routing_overrides: dict[str, int] | None = None,
 ) -> dict[str, Any]:
@@ -821,6 +852,12 @@ def _run_pymutroute_project(
         max_children if max_children is not None else config.mutation.max_children
     )
     effective_symbol_jobs = symbol_jobs if symbol_jobs is not None else config.execution.max_workers
+    effective_slm_conc = (
+        slm_concurrency if slm_concurrency is not None else config.execution.slm_concurrency
+    )
+    effective_llm_conc = (
+        llm_concurrency if llm_concurrency is not None else config.execution.llm_concurrency
+    )
     routing_cfg = (
         config.routing.model_copy(update=routing_overrides) if routing_overrides else config.routing
     )
@@ -835,7 +872,13 @@ def _run_pymutroute_project(
             "routing": routing_cfg,
             "budget": config.budget.model_copy(update={"max_cost_usd": effective_budget}),
             "mutation": config.mutation.model_copy(update={"max_children": effective_max_children}),
-            "execution": config.execution.model_copy(update={"max_workers": effective_symbol_jobs}),
+            "execution": config.execution.model_copy(
+                update={
+                    "max_workers": effective_symbol_jobs,
+                    "slm_concurrency": effective_slm_conc,
+                    "llm_concurrency": effective_llm_conc,
+                }
+            ),
         }
     )
 
@@ -885,6 +928,7 @@ def _run_pymutroute_project(
     sym_lock = threading.Lock()
     stop_sym_event = threading.Event()
     sym_fatal: list[BaseException] = []
+    errored_symbols: list[dict[str, Any]] = []
     run_wall_s = 0.0
     proj_t0 = time.perf_counter()
 
@@ -912,7 +956,9 @@ def _run_pymutroute_project(
             f"[p4.1][{method}] {project} (seed={seed}): "
             f"symbols={len(target_symbols)} resumed={len(done_records)} "
             f"cum_cost=${cumulative_cost:.5f} cap=${effective_budget:.2f} "
-            f"sym_jobs={effective_symbol_jobs} max_children={effective_max_children}",
+            f"sym_jobs={effective_symbol_jobs} slm/llm_conc={effective_slm_conc}/"
+            f"{effective_llm_conc} max_children={effective_max_children} "
+            f"exclude_errors={exclude_errors}",
             flush=True,
         )
 
@@ -979,6 +1025,44 @@ def _run_pymutroute_project(
                 mutation_engine=mut_engine,
             )
 
+            def _note_symbol_error(
+                symbol: Symbol,
+                reason: str,
+                *,
+                cost_usd: float = 0.0,
+                elapsed_s: float = 0.0,
+            ) -> None:
+                nonlocal cumulative_cost
+                ts = datetime.now(UTC).isoformat()
+                sym_key = f"{symbol.module}.{symbol.qualname}"
+                err_rec: dict[str, Any] = {
+                    "timestamp": ts,
+                    "method": method,
+                    "seed": seed,
+                    "project": project,
+                    "stage": "symbol",
+                    "symbol": sym_key,
+                    "reason": reason,
+                    "partial_cost_usd": round(cost_usd, 10),
+                    "elapsed_s": round(elapsed_s, 4),
+                }
+                with sym_lock:
+                    cumulative_cost += cost_usd
+                    errored_symbols.append(err_rec)
+                    with (run_dir / "failed_symbols.jsonl").open("a", encoding="utf-8") as ef:
+                        ef.write(json.dumps(err_rec, ensure_ascii=False) + "\n")
+                if retry_log_root is not None:
+                    with _RETRY_NOTE_LOCK:
+                        retry_log_root.mkdir(parents=True, exist_ok=True)
+                        with (retry_log_root / "failed_runs.jsonl").open(
+                            "a", encoding="utf-8"
+                        ) as rf:
+                            rf.write(json.dumps(err_rec, ensure_ascii=False) + "\n")
+                print(
+                    f"[p4.1][{method}][EXCLUDED-ERROR] {sym_key}: {reason[:200]}",
+                    flush=True,
+                )
+
             def _run_symbol(symbol: Symbol) -> None:
                 nonlocal consecutive_slm_errors, cumulative_cost, newly_processed
                 if stop_sym_event.is_set():
@@ -1008,6 +1092,59 @@ def _run_pymutroute_project(
                         source_pkg=project,
                         initial_cost_usd=init_cost,
                     )
+                    err_reasons = [
+                        r for r in res.escalation_reasons if r.startswith("model_client_error:")
+                    ]
+                    if exclude_errors and err_reasons:
+                        err_text = "; ".join(err_reasons)
+                        probe_exc = ModelClientError(err_text)
+                        if _is_llm_quota_or_rate_limit(probe_exc):
+                            _note_symbol_error(
+                                symbol,
+                                err_text,
+                                cost_usd=res.total_cost_usd,
+                                elapsed_s=res.elapsed_s,
+                            )
+                            err = LLMQuotaOrRateLimitError(
+                                f"LLM API quota/rate-limit error on {sym_key}: {err_text}"
+                            )
+                            with sym_lock:
+                                sym_fatal.append(err)
+                            stop_sym_event.set()
+                            raise err from probe_exc
+                        if uses_slm and _is_slm_tunnel_error(probe_exc):
+                            _note_symbol_error(
+                                symbol,
+                                err_text,
+                                cost_usd=res.total_cost_usd,
+                                elapsed_s=res.elapsed_s,
+                            )
+                            with sym_lock:
+                                consecutive_slm_errors += 1
+                                err_cnt = consecutive_slm_errors
+                            print(
+                                f"[p4.1][{method}] SLM transport error "
+                                f"({err_cnt}/{max_consecutive_slm_errors}) on {sym_key}: "
+                                f"{err_text}",
+                                flush=True,
+                            )
+                            if err_cnt >= max_consecutive_slm_errors:
+                                tun_err = SLMTunnelDownError(
+                                    f"SLM tunnel unreachable after {err_cnt} "
+                                    f"consecutive errors (last symbol: {sym_key}): {err_text}"
+                                )
+                                with sym_lock:
+                                    sym_fatal.append(tun_err)
+                                stop_sym_event.set()
+                                raise tun_err from probe_exc
+                            return
+                        _note_symbol_error(
+                            symbol,
+                            err_text,
+                            cost_usd=res.total_cost_usd,
+                            elapsed_s=res.elapsed_s,
+                        )
+                        return
                     with sym_lock:
                         consecutive_slm_errors = 0
                     if res.best_test_code:
@@ -1047,6 +1184,12 @@ def _run_pymutroute_project(
                     }
                 except ModelClientError as exc:
                     if _is_llm_quota_or_rate_limit(exc):
+                        if exclude_errors:
+                            _note_symbol_error(
+                                symbol,
+                                f"{type(exc).__name__}: {exc}",
+                                elapsed_s=time.perf_counter() - t_sym,
+                            )
                         err = LLMQuotaOrRateLimitError(
                             f"LLM API quota/rate-limit error on {sym_key}: {exc}"
                         )
@@ -1055,6 +1198,12 @@ def _run_pymutroute_project(
                         stop_sym_event.set()
                         raise err from exc
                     if uses_slm and _is_slm_tunnel_error(exc):
+                        if exclude_errors:
+                            _note_symbol_error(
+                                symbol,
+                                f"{type(exc).__name__}: {exc}",
+                                elapsed_s=time.perf_counter() - t_sym,
+                            )
                         with sym_lock:
                             consecutive_slm_errors += 1
                             err_cnt = consecutive_slm_errors
@@ -1074,6 +1223,11 @@ def _run_pymutroute_project(
                             raise tun_err from exc
                         return
                     sym_elapsed = round(time.perf_counter() - t_sym, 4)
+                    if exclude_errors:
+                        _note_symbol_error(
+                            symbol, f"{type(exc).__name__}: {exc}", elapsed_s=sym_elapsed
+                        )
+                        return
                     print(f"[p4.1][{method}] ModelClientError on {sym_key}: {exc}", flush=True)
                     rec = {
                         "symbol": symbol.qualname,
@@ -1107,6 +1261,11 @@ def _run_pymutroute_project(
                     }
                 except Exception as exc:
                     sym_elapsed = round(time.perf_counter() - t_sym, 4)
+                    if exclude_errors:
+                        _note_symbol_error(
+                            symbol, f"{type(exc).__name__}: {exc}", elapsed_s=sym_elapsed
+                        )
+                        return
                     print(
                         f"[p4.1][{method}] ERROR on {sym_key}: {type(exc).__name__}: {exc}",
                         flush=True,
@@ -1207,6 +1366,28 @@ def _run_pymutroute_project(
         key=lambda r: sym_order.get(f"{r['module']}.{r['symbol']}", len(sym_order)),
     )
 
+    cpu_sum_elapsed_s = round(sum(float(r["elapsed_s"]) for r in ordered_records), 2)
+    if newly_processed == len(ordered_records) and ordered_records:
+        elapsed_s = round(run_wall_s, 2)
+    elif prior_wall_s > 0.0 or newly_processed > 0:
+        elapsed_s = round(prior_wall_s + run_wall_s, 2)
+    else:
+        elapsed_s = cpu_sum_elapsed_s
+
+    if exclude_errors and (errored_symbols or len(ordered_records) < len(target_symbols)):
+        return {
+            "project": project,
+            "method": method,
+            "seed": seed,
+            "incomplete": True,
+            "failed_symbols": errored_symbols,
+            "symbols_total": len(target_symbols),
+            "symbols_processed": len(ordered_records),
+            "cost_usd": round(cumulative_cost, 6),
+            "elapsed_s": elapsed_s,
+            "symbol_jobs": effective_symbol_jobs,
+        }
+
     fieldnames = [
         "symbol",
         "module",
@@ -1249,13 +1430,6 @@ def _run_pymutroute_project(
     llm_calls = sum(int(r["llm_calls"]) for r in ordered_records)
     escalations = sum(int(r["escalations"]) for r in ordered_records)
     total_cost_usd = round(sum(float(r["total_cost_usd"]) for r in ordered_records), 6)
-    cpu_sum_elapsed_s = round(sum(float(r["elapsed_s"]) for r in ordered_records), 2)
-    if newly_processed == len(ordered_records) and ordered_records:
-        elapsed_s = round(run_wall_s, 2)
-    elif prior_wall_s > 0.0 or newly_processed > 0:
-        elapsed_s = round(prior_wall_s + run_wall_s, 2)
-    else:
-        elapsed_s = cpu_sum_elapsed_s
 
     timing_summary: dict[str, float] = {
         "slice_s": round(sum(float(r.get("timing_slice_s", 0.0)) for r in ordered_records), 6),
@@ -1422,6 +1596,27 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=None,
         help="Concurrent symbols per project; defaults to config.execution.max_workers.",
+    )
+    parser.add_argument(
+        "--slm-concurrency",
+        type=int,
+        default=None,
+        help="Max concurrent SLM requests; defaults to config.execution.slm_concurrency.",
+    )
+    parser.add_argument(
+        "--llm-concurrency",
+        type=int,
+        default=None,
+        help="Max concurrent LLM requests; defaults to config.execution.llm_concurrency.",
+    )
+    parser.add_argument(
+        "--exclude-errors",
+        action="store_true",
+        default=False,
+        help=(
+            "Do not record errored symbols/projects into results; note them in "
+            "retry_notes.md and failed_runs.jsonl for later retry."
+        ),
     )
     parser.add_argument(
         "--coverup-concurrency",
@@ -1595,6 +1790,10 @@ def main(argv: list[str] | None = None) -> int:
                     max_consecutive_slm_errors=args.max_consecutive_slm_errors,
                     max_children=args.max_children,
                     symbol_jobs=args.symbol_jobs,
+                    slm_concurrency=args.slm_concurrency,
+                    llm_concurrency=args.llm_concurrency,
+                    exclude_errors=args.exclude_errors,
+                    retry_log_root=output_root,
                 )
                 new_cost = float(gen_meta.get("cost_usd", 0.0))
         except (SLMTunnelDownError, LLMQuotaOrRateLimitError) as exc:
@@ -1602,6 +1801,35 @@ def main(argv: list[str] | None = None) -> int:
                 fatal_exc.append(exc)
             stop_event.set()
             raise
+
+        if args.exclude_errors and gen_meta.get("incomplete"):
+            failed_syms = [
+                str(item.get("symbol", "?")) for item in gen_meta.get("failed_symbols", [])
+            ]
+            reason = (
+                f"processed {gen_meta.get('symbols_processed', 0)}/"
+                f"{gen_meta.get('symbols_total', 0)} symbols cleanly"
+            )
+            with state_lock:
+                spent_this_run += new_cost
+            _append_retry_note(
+                output_root,
+                {
+                    "method": method,
+                    "seed": seed,
+                    "project": project,
+                    "stage": "project_incomplete",
+                    "failed_symbols": failed_syms,
+                    "reason": reason,
+                    "partial_cost_usd": round(new_cost, 6),
+                },
+            )
+            print(
+                f"[p4.1][noted-incomplete] {method}/seed_{seed}/{project}: "
+                f"{reason}; excluded from results (failed={failed_syms})",
+                flush=True,
+            )
+            return
 
         if args.gen_only:
             with state_lock:
@@ -1627,13 +1855,57 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
 
-        eval_item = _run_docker_eval(
-            project=project,
-            collected_root=collected_root,
-            eval_out=run_dir / "eval",
-            image=args.image,
-            max_children=args.max_children if args.max_children is not None else 2,
-        )
+        if args.exclude_errors and valid_n == 0:
+            with state_lock:
+                spent_this_run += new_cost
+            _append_retry_note(
+                output_root,
+                {
+                    "method": method,
+                    "seed": seed,
+                    "project": project,
+                    "stage": "eval_anomaly",
+                    "reason": f"0 valid test files collected (skipped={skipped_n})",
+                    "partial_cost_usd": round(new_cost, 6),
+                },
+            )
+            print(
+                f"[p4.1][noted-eval-anomaly] {method}/seed_{seed}/{project}: "
+                "0 valid test files collected; excluded from results.",
+                flush=True,
+            )
+            return
+
+        try:
+            eval_item = _run_docker_eval(
+                project=project,
+                collected_root=collected_root,
+                eval_out=run_dir / "eval",
+                image=args.image,
+                max_children=args.max_children if args.max_children is not None else 2,
+            )
+        except Exception as exc:
+            if not args.exclude_errors:
+                raise
+            with state_lock:
+                spent_this_run += new_cost
+            _append_retry_note(
+                output_root,
+                {
+                    "method": method,
+                    "seed": seed,
+                    "project": project,
+                    "stage": "docker_eval",
+                    "reason": f"{type(exc).__name__}: {exc}",
+                    "partial_cost_usd": round(new_cost, 6),
+                },
+            )
+            print(
+                f"[p4.1][noted-eval-error] {method}/seed_{seed}/{project}: "
+                f"{type(exc).__name__}: {exc}; excluded from results.",
+                flush=True,
+            )
+            return
 
         record = _build_eval_record(
             project=project,
@@ -1642,6 +1914,37 @@ def main(argv: list[str] | None = None) -> int:
             gen_meta=gen_meta,
             eval_item=eval_item,
         )
+        not_checked = int(eval_item.get("mutmut_all_lines", {}).get("not_checked", 0) or 0)
+        if args.exclude_errors and (
+            record["line_cov_pct"] > 50.0 and record["mut_score_all_pct"] == 0.0 and not_checked > 0
+        ):
+            (run_dir / "eval_failed_note.json").write_text(
+                json.dumps(record, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            with state_lock:
+                spent_this_run += new_cost
+            _append_retry_note(
+                output_root,
+                {
+                    "method": method,
+                    "seed": seed,
+                    "project": project,
+                    "stage": "eval_anomaly",
+                    "reason": (
+                        f"mutmut not_checked={not_checked} with "
+                        f"line_cov={record['line_cov_pct']:.2f}% and MS_all=0.0%"
+                    ),
+                    "partial_cost_usd": round(new_cost, 6),
+                },
+            )
+            print(
+                f"[p4.1][noted-eval-anomaly] {method}/seed_{seed}/{project}: "
+                f"mutmut not_checked={not_checked}; excluded from results.",
+                flush=True,
+            )
+            return
+
         eval_metrics_path.write_text(
             json.dumps(record, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
