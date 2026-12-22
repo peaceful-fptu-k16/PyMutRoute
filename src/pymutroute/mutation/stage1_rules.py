@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import ast
 import copy
+import dis
 import textwrap
+import types
 from collections.abc import Callable
 
 from pymutroute.types import CodeContext, FilterVerdict, Mutant
@@ -429,14 +431,8 @@ def _is_pure_expr(node: ast.expr) -> bool:
     """Return True if evaluating ``node`` cannot trigger observable side effects."""
     if isinstance(node, (ast.Name, ast.Constant)):
         return True
-    if isinstance(node, ast.Attribute):
-        return _is_pure_expr(node.value)
     if isinstance(node, ast.UnaryOp):
         return _is_pure_expr(node.operand)
-    if isinstance(node, ast.BinOp):
-        return _is_pure_expr(node.left) and _is_pure_expr(node.right)
-    if isinstance(node, ast.Subscript):
-        return _is_pure_expr(node.value) and _is_pure_expr(node.slice)
     if isinstance(node, (ast.Tuple, ast.List)):
         return all(_is_pure_expr(elt) for elt in node.elts)
     return False
@@ -541,13 +537,148 @@ def _check_algebraic_identity(
     return None
 
 
+def _normalize_code_object(code: types.CodeType) -> tuple[object, ...]:
+    """Serialize a compiled Python code object ignoring line numbers and filenames."""
+    instructions: list[tuple[str, object]] = []
+    for inst in dis.get_instructions(code):
+        argval = inst.argval
+        if isinstance(argval, types.CodeType):
+            norm_arg: object = _normalize_code_object(argval)
+        elif isinstance(argval, (int, float, str, bytes, bool, type(None))):
+            norm_arg = argval
+        else:
+            norm_arg = repr(argval)
+        # Skip metadata-only opcodes and jump target offsets (represented structurally via order)
+        if inst.opname in {"CACHE", "RESUME", "NOP"}:
+            continue
+        instructions.append((inst.opname, norm_arg))
+    return (
+        code.co_argcount,
+        code.co_posonlyargcount,
+        code.co_kwonlyargcount,
+        code.co_varnames,
+        code.co_names,
+        tuple(instructions),
+    )
+
+
+def _check_bytecode_tce(
+    orig_source: str,
+    mut_source: str,
+) -> str | None:
+    """Rule 6: Compare compiled Python bytecode (ignoring line numbers and filenames)."""
+    if (
+        "__doc__" in orig_source
+        or "__annotations__" in orig_source
+        or "get_type_hints" in orig_source
+    ):
+        return None
+    try:
+        orig_code = compile(orig_source, "<pmr>", "exec")
+        mut_code = compile(mut_source, "<pmr>", "exec")
+    except (SyntaxError, ValueError, TypeError):
+        return None
+    if _normalize_code_object(orig_code) == _normalize_code_object(mut_code):
+        return "bytecode_tce: identical compiled Python bytecode"
+    return None
+
+
+def _collect_raise_dumps(tree: ast.AST) -> list[str]:
+    return [
+        ast.dump(n, include_attributes=False)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Raise)
+    ]
+
+
+def _collect_default_dumps(tree: ast.AST) -> list[str]:
+    out: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out.append(
+                ast.dump(
+                    ast.Tuple(
+                        elts=[
+                            *node.args.defaults,
+                            *[d for d in node.args.kw_defaults if d is not None],
+                        ],
+                        ctx=ast.Load(),
+                    ),
+                    include_attributes=False,
+                )
+            )
+    return out
+
+
+def _collect_key_and_eq_str_dumps(tree: ast.AST) -> list[str]:
+    out: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+            out.append(f"sub:{ast.dump(node.slice, include_attributes=False)}")
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in {"get", "pop", "setdefault"}
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+        ):
+            out.append(f"dict.{node.func.attr}:{ast.dump(node.args[0], include_attributes=False)}")
+        elif (
+            isinstance(node, ast.Compare)
+            and len(node.ops) == 1
+            and isinstance(node.ops[0], (ast.Eq, ast.NotEq))
+        ):
+            if isinstance(node.left, ast.Constant) and isinstance(node.left.value, str):
+                out.append(f"eqL:{node.left.value!r}")
+            for comp in node.comparators:
+                if isinstance(comp, ast.Constant) and isinstance(comp.value, str):
+                    out.append(f"eqR:{comp.value!r}")
+    return out
+
+
+def _count_none_constants(tree: ast.AST) -> int:
+    return sum(
+        1 for node in ast.walk(tree) if isinstance(node, ast.Constant) and node.value is None
+    )
+
+
+def _check_non_equivalent_veto_trees(orig_tree: ast.Module, mut_tree: ast.Module) -> str | None:
+    """Detect 100%-observable mutations that must NOT be discarded as equivalent.
+
+    Intentionally excludes ``<``<->``<=`` and ``>``<->``>=`` because boundary clamps
+    (e.g., ``if value < low: return low``) can be genuinely semantically equivalent.
+    """
+    if _collect_raise_dumps(orig_tree) != _collect_raise_dumps(mut_tree):
+        return "veto_raise_exception_observable"
+    if _collect_default_dumps(orig_tree) != _collect_default_dumps(mut_tree):
+        return "veto_default_param_literal"
+    if _collect_key_and_eq_str_dumps(orig_tree) != _collect_key_and_eq_str_dumps(mut_tree):
+        return "veto_key_or_string_literal"
+    if _count_none_constants(orig_tree) != _count_none_constants(mut_tree):
+        return "veto_none_constant_swap"
+    return None
+
+
+def check_non_equivalent_veto(
+    mutant: Mutant,
+    context: CodeContext | None = None,
+) -> str | None:
+    """Return a veto reason if ``mutant`` alters an always-observable Python construct."""
+    orig_source, mut_source = _extract_source_pair(mutant, context)
+    orig_tree = _parse_python(orig_source)
+    mut_tree = _parse_python(mut_source)
+    if orig_tree is None or mut_tree is None:
+        return None
+    return _check_non_equivalent_veto_trees(orig_tree, mut_tree)
+
+
 # ---------------------------------------------------------------------------
 # Public filter implementations
 # ---------------------------------------------------------------------------
 
 
 class AstEquivalenceFilter:
-    """Stage 1 equivalent mutant filter using conservative Python AST rules (C2 Stage 1).
+    """Stage 1 equivalent mutant filter using conservative Python AST + bytecode rules (C2 S1).
 
     Parameters
     ----------
@@ -564,12 +695,20 @@ class AstEquivalenceFilter:
     def include_warnings(self) -> bool:
         return self._include_warnings
 
+    def check_non_equivalent_veto(
+        self,
+        mutant: Mutant,
+        context: CodeContext | None = None,
+    ) -> str | None:
+        """Check precision-safe hard non-equivalent veto guards before invoking Stage 2 SLM."""
+        return check_non_equivalent_veto(mutant, context)
+
     def is_equivalent(
         self,
         mutant: Mutant,
         context: CodeContext | None = None,
     ) -> FilterVerdict:
-        """Apply the 5 conservative Python AST equivalence rules in order."""
+        """Apply the 5 conservative Python AST rules plus Rule 6 bytecode TCE in order."""
         orig_source, mut_source = _extract_source_pair(mutant, context)
         orig_tree = _parse_python(orig_source)
         mut_tree = _parse_python(mut_source)
@@ -591,6 +730,7 @@ class AstEquivalenceFilter:
                 include_warnings=self._include_warnings,
             ),
             lambda: _check_algebraic_identity(orig_source, orig_tree, mut_tree),
+            lambda: _check_bytecode_tce(orig_source, mut_source),
         )
 
         for check in checks:
@@ -628,4 +768,4 @@ class NoOpEquivalenceFilter:
         )
 
 
-__all__ = ["AstEquivalenceFilter", "NoOpEquivalenceFilter"]
+__all__ = ["AstEquivalenceFilter", "NoOpEquivalenceFilter", "check_non_equivalent_veto"]

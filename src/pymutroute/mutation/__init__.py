@@ -13,8 +13,10 @@ from pymutroute.mutation.engine import (
 from pymutroute.mutation.stage1_rules import (
     AstEquivalenceFilter,
     NoOpEquivalenceFilter,
+    check_non_equivalent_veto,
 )
 from pymutroute.mutation.stage2_slm import (
+    CachedEquivalenceFilter,
     SlmEquivalenceFilter,
     TwoStageEquivalenceFilter,
     build_equivalence_filter,
@@ -23,6 +25,7 @@ from pymutroute.mutation.stage2_slm import (
 
 __all__ = [
     "AstEquivalenceFilter",
+    "CachedEquivalenceFilter",
     "EquivalenceFilter",
     "MutationEngine",
     "MutationRunResult",
@@ -32,6 +35,7 @@ __all__ = [
     "SlmEquivalenceFilter",
     "TwoStageEquivalenceFilter",
     "build_equivalence_filter",
+    "check_non_equivalent_veto",
     "parse_mutmut_results",
     "parse_mutmut_results_summary",
     "parse_mutmut_show",

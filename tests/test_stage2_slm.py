@@ -232,3 +232,141 @@ class TestBuildEquivalenceFilter:
                 EqFilterConfig(stage1_enabled=True, stage2_enabled=True),
                 slm_client=None,
             )
+
+
+class TestC2V2Upgrades:
+    def test_counterexample_overrides_contradictory_equivalent_true(self) -> None:
+        raw = (
+            '{"counterexample": "divide(1, 0)", "equivalent": true, '
+            '"confidence": 0.95, "reason": "looks similar"}'
+        )
+        parsed = parse_slm_verdict_json(raw)
+        assert parsed is not None
+        eq, conf, reason = parsed
+        assert eq is False
+        assert conf == pytest.approx(0.95)
+        assert "counterexample_found: divide(1, 0)" in reason
+
+        null_ce = (
+            '{"counterexample": null, "equivalent": true, '
+            '"confidence": 0.92, "reason": "proved equivalent"}'
+        )
+        assert parse_slm_verdict_json(null_ce) == (True, 0.92, "proved equivalent")
+
+    @pytest.mark.parametrize(
+        ("orig_line", "mut_line", "expected_veto"),
+        [
+            (
+                '    raise ValueError("bad input")',
+                '    raise ValueError("XXbad inputXX")',
+                "veto_raise_exception_observable",
+            ),
+            (
+                "def foo(limit=5):",
+                "def foo(limit=6):",
+                "veto_default_param_literal",
+            ),
+            (
+                "    return mapping['S']",
+                "    return mapping['s']",
+                "veto_key_or_string_literal",
+            ),
+            (
+                "    target = None",
+                '    target = ""',
+                "veto_none_constant_swap",
+            ),
+        ],
+    )
+    def test_veto_guards_short_circuit_stage2_with_zero_slm_calls(
+        self, orig_line: str, mut_line: str, expected_veto: str
+    ) -> None:
+        client = FakeModelClient(
+            ['{"equivalent": true, "confidence": 0.99, "reason": "should not be called"}'],
+            tier=Tier.SLM,
+        )
+        two_stage = TwoStageEquivalenceFilter(
+            stage1=AstEquivalenceFilter(),
+            stage2=SlmEquivalenceFilter(client, confidence_threshold=0.85),
+            veto_guards_enabled=True,
+        )
+        mutant = Mutant(
+            mutant_id="m_veto",
+            file_path=Path("nonexistent_demo.py"),
+            lineno=1,
+            original_line=orig_line,
+            mutated_line=mut_line,
+        )
+        verdict = two_stage.is_equivalent(mutant)
+        assert verdict.is_equivalent is False
+        assert verdict.stage == "stage1_ast"
+        assert verdict.reason == expected_veto
+        assert len(client.calls) == 0
+
+    def test_clamp_boundary_not_vetoed_still_reaches_stage2(self) -> None:
+        client = FakeModelClient(
+            ['{"counterexample": null, "equivalent": true, "confidence": 0.93, "reason": "eq"}'],
+            tier=Tier.SLM,
+        )
+        two_stage = TwoStageEquivalenceFilter(
+            stage1=AstEquivalenceFilter(),
+            stage2=SlmEquivalenceFilter(client, confidence_threshold=0.85),
+            veto_guards_enabled=True,
+        )
+        verdict = two_stage.is_equivalent(_semantic_mutant(), _sample_context())
+        assert verdict.is_equivalent is True
+        assert verdict.stage == "stage2_slm"
+        assert len(client.calls) == 1
+
+    def test_bytecode_tce_detects_constant_folding(self) -> None:
+        ast_filter = AstEquivalenceFilter()
+        mutant = Mutant(
+            mutant_id="m_tce",
+            file_path=Path("nonexistent_tce.py"),
+            lineno=1,
+            original_line="SECONDS_PER_HOUR = 60 * 60",
+            mutated_line="SECONDS_PER_HOUR = 3600",
+        )
+        verdict = ast_filter.is_equivalent(mutant)
+        assert verdict.is_equivalent is True
+        assert verdict.stage == "stage1_ast"
+        assert "bytecode_tce" in verdict.reason
+
+    def test_self_consistency_rejects_disagreement_on_pass2(self) -> None:
+        client = FakeModelClient(
+            [
+                '{"equivalent": true, "confidence": 0.95, "reason": "pass1"}',
+                '{"equivalent": false, "confidence": 0.80, "reason": "found edge case"}',
+            ],
+            tier=Tier.SLM,
+        )
+        flt = SlmEquivalenceFilter(
+            client,
+            confidence_threshold=0.85,
+            seed=42,
+            self_consistency_passes=2,
+        )
+        verdict = flt.is_equivalent(_semantic_mutant(), _sample_context())
+        assert verdict.is_equivalent is False
+        assert verdict.slm_calls == 2
+        assert "self_consistency_disagree" in verdict.reason
+
+    def test_cached_equivalence_filter_returns_zero_charge_on_hit(self) -> None:
+        from pymutroute.mutation import CachedEquivalenceFilter
+
+        client = FakeModelClient(
+            ['{"equivalent": true, "confidence": 0.96, "reason": "eq"}'],
+            tier=Tier.SLM,
+        )
+        cached = CachedEquivalenceFilter(SlmEquivalenceFilter(client, confidence_threshold=0.85))
+        first = cached.is_equivalent(_semantic_mutant(), _sample_context())
+        second = cached.is_equivalent(_semantic_mutant(), _sample_context())
+
+        assert first.is_equivalent is True
+        assert first.slm_calls == 1
+        assert second.is_equivalent is True
+        assert second.slm_calls == 0
+        assert second.cost_usd == 0.0
+        assert cached.cache_hits == 1
+        assert len(client.calls) == 1
+

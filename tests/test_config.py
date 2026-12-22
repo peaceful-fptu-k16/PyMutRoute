@@ -24,7 +24,7 @@ def test_load_default_yaml_config() -> None:
     assert cfg.slicing.max_context_tokens == 4096
     assert cfg.eq_filter.stage1_enabled is True
     assert cfg.eq_filter.stage2_enabled is True
-    assert cfg.eq_filter.confidence_threshold == pytest.approx(0.7)
+    assert cfg.eq_filter.confidence_threshold == pytest.approx(0.85)
     assert cfg.routing.mode == "cascaded"
     assert cfg.routing.max_fail_rounds == 2
     assert cfg.routing.max_mutant_rounds == 1

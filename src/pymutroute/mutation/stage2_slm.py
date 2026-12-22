@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
 import re
+import threading
 from typing import Any
 
 from pymutroute.config import EqFilterConfig
@@ -18,18 +20,23 @@ logger = logging.getLogger(__name__)
 
 _FENCED_JSON_RE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 _JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
+_NULL_COUNTEREXAMPLES: frozenset[str] = frozenset({"", "none", "null", "n/a", "nil", "no"})
 
 _SYSTEM_PROMPT = (
     "You are a conservative Python mutation-testing analyst. "
-    "Determine whether a code mutant is semantically equivalent to the original code "
-    "for ALL possible valid inputs and observable side effects. "
+    "First try to construct a concrete Python input, call, or assertion that distinguishes the "
+    "original code from the mutant (remember: exception message strings ARE observable via "
+    "`pytest.raises(..., match=...)`, and default parameter values or dict keys ARE observable). "
+    "If ANY distinguishing counterexample exists, answer equivalent=false. "
     "When uncertain, always answer false (non-equivalent) so killable mutants are never discarded. "
-    'Respond ONLY with a JSON object: {"equivalent": bool, "confidence": float, "reason": str}.'
+    "Respond ONLY with a JSON object: "
+    '{"counterexample": "<python input or null>", "equivalent": bool, '
+    '"confidence": float, "reason": str}.'
 )
 
 
 def _build_stage2_messages(mutant: Mutant, context: CodeContext | None) -> list[Message]:
-    """Build a concise prompt asking the SLM to judge semantic equivalence."""
+    """Build a counterexample-first prompt asking the SLM to judge semantic equivalence."""
     parts: list[str] = [
         f"File: {mutant.file_path}",
         f"Line: {mutant.lineno}",
@@ -47,8 +54,11 @@ def _build_stage2_messages(mutant: Mutant, context: CodeContext | None) -> list[
         parts.append(f"Context ({context.target.qualname}):\n```python\n{snippet}\n```")
 
     parts.append(
-        'Return ONLY JSON: {"equivalent": true|false, "confidence": 0.0-1.0, '
-        '"reason": "short explanation"}'
+        "Step 1: Try to find a concrete input/call/exception check showing different behavior "
+        "(including `pytest.raises(..., match=...)` on exception messages). "
+        "Step 2: Return ONLY JSON: "
+        '{"counterexample": "<call/input or null>", "equivalent": true|false, '
+        '"confidence": 0.0-1.0, "reason": "short explanation"}'
     )
     return [
         Message(role="system", content=_SYSTEM_PROMPT),
@@ -83,9 +93,19 @@ def _reject_json_constant(token: str) -> Any:
     raise ValueError(f"Non-standard JSON constant rejected: {token!r}")
 
 
+def _has_real_counterexample(raw_ce: Any) -> bool:
+    if raw_ce is None or raw_ce is False:
+        return False
+    if isinstance(raw_ce, str):
+        return raw_ce.strip().lower() not in _NULL_COUNTEREXAMPLES
+    return True
+
+
 def parse_slm_verdict_json(raw_text: str) -> tuple[bool, float, str] | None:
     """Safely parse ``{"equivalent": bool, "confidence": float, "reason": str}`` from text.
 
+    Supports optional ``"counterexample"`` field: when a non-empty counterexample is present,
+    forces ``equivalent = False`` even if the model contradicted itself.
     Returns ``None`` if the response cannot be parsed, contains non-finite numbers
     (``NaN``/``Infinity``), or fails strict schema validation.
     """
@@ -111,6 +131,10 @@ def parse_slm_verdict_json(raw_text: str) -> tuple[bool, float, str] | None:
 
         confidence = max(0.0, min(1.0, confidence_float))
         reason = str(reason_raw).strip() if reason_raw is not None else ""
+        if "counterexample" in parsed and _has_real_counterexample(parsed.get("counterexample")):
+            ce_text = str(parsed.get("counterexample")).strip()
+            suffix = f" ({reason})" if reason else ""
+            return False, confidence, f"counterexample_found: {ce_text}{suffix}"
         return equivalent, confidence, reason
 
     return None
@@ -119,9 +143,9 @@ def parse_slm_verdict_json(raw_text: str) -> tuple[bool, float, str] | None:
 class SlmEquivalenceFilter:
     """Stage 2 SLM-based semantic equivalent mutant classifier (C2 Stage 2).
 
-    Precision-first / conservative: returns ``is_equivalent=True`` ONLY when the SLM
-    outputs valid JSON with ``equivalent is True`` AND ``confidence >= confidence_threshold``.
-    Any malformed output or client error conservatively returns ``is_equivalent=False``.
+    Precision-first / conservative: returns ``is_equivalent=True`` ONLY when ALL
+    configured ``self_consistency_passes`` output valid JSON with ``equivalent is True``,
+    no counterexample, AND ``confidence >= confidence_threshold``.
     """
 
     def __init__(
@@ -132,114 +156,214 @@ class SlmEquivalenceFilter:
         max_tokens: int = 256,
         temperature: float = 0.0,
         seed: int | None = None,
+        self_consistency_passes: int = 1,
     ) -> None:
         if not (0.0 <= confidence_threshold <= 1.0):
             raise ValueError(
                 f"confidence_threshold must be within [0.0, 1.0], got {confidence_threshold}"
+            )
+        if self_consistency_passes < 1:
+            raise ValueError(
+                f"self_consistency_passes must be >= 1, got {self_consistency_passes}"
             )
         self._client = client
         self._confidence_threshold = confidence_threshold
         self._max_tokens = max_tokens
         self._temperature = temperature
         self._seed = seed
+        self._self_consistency_passes = self_consistency_passes
 
     @property
     def confidence_threshold(self) -> float:
         return self._confidence_threshold
+
+    @property
+    def self_consistency_passes(self) -> int:
+        return self._self_consistency_passes
 
     def is_equivalent(
         self,
         mutant: Mutant,
         context: CodeContext | None = None,
     ) -> FilterVerdict:
-        """Query the SLM classifier and apply the conservative confidence threshold."""
+        """Query the SLM classifier and apply conservative threshold + self-consistency."""
         messages = _build_stage2_messages(mutant, context)
-        try:
-            completion = self._client.complete(
-                messages,
-                max_tokens=self._max_tokens,
-                temperature=self._temperature,
-                seed=self._seed,
-                task_id=f"eq_filter:{mutant.mutant_id}",
-            )
-        except Exception as exc:
-            logger.warning(
-                "Stage 2 SLM filter call failed for mutant %s: %s",
-                mutant.mutant_id,
-                exc,
-            )
-            return FilterVerdict(
-                is_equivalent=False,
-                stage="stage2_slm",
-                confidence=0.0,
-                reason=f"slm_client_error: {exc}",
-            )
+        total_calls = 0
+        total_prompt = 0
+        total_comp = 0
+        total_cost = 0.0
+        confidences: list[float] = []
+        last_reason = "slm_equivalent"
 
-        def _make_verdict(
-            *,
-            is_equivalent: bool,
-            confidence: float,
-            reason: str,
-        ) -> FilterVerdict:
-            return FilterVerdict(
-                is_equivalent=is_equivalent,
-                stage="stage2_slm",
-                confidence=confidence,
-                reason=reason,
-                slm_calls=1,
-                prompt_tokens=completion.prompt_tokens,
-                completion_tokens=completion.completion_tokens,
-                cost_usd=completion.cost_usd,
-            )
+        for pass_idx in range(self._self_consistency_passes):
+            pass_temp = self._temperature if pass_idx == 0 else max(self._temperature, 0.1)
+            pass_seed = (self._seed + pass_idx) if self._seed is not None else None
+            try:
+                completion = self._client.complete(
+                    messages,
+                    max_tokens=self._max_tokens,
+                    temperature=pass_temp,
+                    seed=pass_seed,
+                    task_id=f"eq_filter:{mutant.mutant_id}",
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Stage 2 SLM filter call failed for mutant %s: %s",
+                    mutant.mutant_id,
+                    exc,
+                )
+                return FilterVerdict(
+                    is_equivalent=False,
+                    stage="stage2_slm",
+                    confidence=0.0,
+                    reason=f"slm_client_error: {exc}",
+                    slm_calls=total_calls,
+                    prompt_tokens=total_prompt,
+                    completion_tokens=total_comp,
+                    cost_usd=total_cost,
+                )
 
-        parsed = parse_slm_verdict_json(completion.text)
-        if parsed is None:
-            return _make_verdict(
-                is_equivalent=False,
-                confidence=0.0,
-                reason="invalid_json_conservative_false",
-            )
+            total_calls += 1
+            total_prompt += completion.prompt_tokens
+            total_comp += completion.completion_tokens
+            total_cost += completion.cost_usd
 
-        equivalent, confidence, reason = parsed
-        if equivalent and confidence >= self._confidence_threshold:
-            return _make_verdict(
-                is_equivalent=True,
-                confidence=confidence,
-                reason=reason or "slm_equivalent",
-            )
+            parsed = parse_slm_verdict_json(completion.text)
+            if parsed is None:
+                return FilterVerdict(
+                    is_equivalent=False,
+                    stage="stage2_slm",
+                    confidence=0.0,
+                    reason="invalid_json_conservative_false",
+                    slm_calls=total_calls,
+                    prompt_tokens=total_prompt,
+                    completion_tokens=total_comp,
+                    cost_usd=total_cost,
+                )
 
-        if equivalent and confidence < self._confidence_threshold:
-            suffix = f" ({reason})" if reason else ""
-            return _make_verdict(
-                is_equivalent=False,
-                confidence=confidence,
-                reason=(
-                    f"below_confidence_threshold: {confidence:.2f} < "
-                    f"{self._confidence_threshold:.2f}{suffix}"
-                ),
-            )
+            equivalent, confidence, reason = parsed
+            confidences.append(confidence)
+            if not equivalent:
+                return FilterVerdict(
+                    is_equivalent=False,
+                    stage="stage2_slm",
+                    confidence=confidence,
+                    reason=(
+                        f"self_consistency_disagree: {reason or 'slm_non_equivalent'}"
+                        if pass_idx > 0
+                        else (reason or "slm_non_equivalent")
+                    ),
+                    slm_calls=total_calls,
+                    prompt_tokens=total_prompt,
+                    completion_tokens=total_comp,
+                    cost_usd=total_cost,
+                )
+            if confidence < self._confidence_threshold:
+                suffix = f" ({reason})" if reason else ""
+                return FilterVerdict(
+                    is_equivalent=False,
+                    stage="stage2_slm",
+                    confidence=confidence,
+                    reason=(
+                        f"below_confidence_threshold: {confidence:.2f} < "
+                        f"{self._confidence_threshold:.2f}{suffix}"
+                    ),
+                    slm_calls=total_calls,
+                    prompt_tokens=total_prompt,
+                    completion_tokens=total_comp,
+                    cost_usd=total_cost,
+                )
+            last_reason = reason or "slm_equivalent"
 
-        return _make_verdict(
-            is_equivalent=False,
-            confidence=confidence,
-            reason=reason or "slm_non_equivalent",
+        min_conf = min(confidences) if confidences else 0.0
+        return FilterVerdict(
+            is_equivalent=True,
+            stage="stage2_slm",
+            confidence=min_conf,
+            reason=last_reason,
+            slm_calls=total_calls,
+            prompt_tokens=total_prompt,
+            completion_tokens=total_comp,
+            cost_usd=total_cost,
         )
+
+
+class CachedEquivalenceFilter:
+    """Thread-safe memoizing wrapper around any ``EquivalenceFilter``.
+
+    Caches verdicts by ``(file_sha256, mutant_key)``. On a cache hit, returns the cached
+    decision with zero SLM call/token/cost charges so cost accounting stays exact.
+    """
+
+    def __init__(self, inner: EquivalenceFilter) -> None:
+        self._inner = inner
+        self._lock = threading.Lock()
+        self._cache: dict[tuple[str, str, str, str], FilterVerdict] = {}
+        self.cache_hits = 0
+
+    @property
+    def cache_size(self) -> int:
+        with self._lock:
+            return len(self._cache)
+
+    def _cache_key(self, mutant: Mutant, context: CodeContext | None) -> tuple[str, str, str, str]:
+        if mutant.file_path.is_file():
+            try:
+                src_bytes = mutant.file_path.read_bytes()
+            except OSError:
+                src_bytes = b""
+        elif context is not None:
+            src_bytes = context.source.encode("utf-8")
+        else:
+            src_bytes = b""
+        file_sha = hashlib.sha256(src_bytes).hexdigest()
+        return (file_sha, mutant.diff, mutant.original_line, mutant.mutated_line)
+
+    def is_equivalent(
+        self,
+        mutant: Mutant,
+        context: CodeContext | None = None,
+    ) -> FilterVerdict:
+        """Return cached verdict if present, else delegate to inner filter and store."""
+        key = self._cache_key(mutant, context)
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                self.cache_hits += 1
+                return FilterVerdict(
+                    is_equivalent=cached.is_equivalent,
+                    stage=cached.stage,
+                    confidence=cached.confidence,
+                    reason=cached.reason,
+                    slm_calls=0,
+                    prompt_tokens=0,
+                    completion_tokens=0,
+                    cost_usd=0.0,
+                )
+
+        verdict = self._inner.is_equivalent(mutant, context)
+        with self._lock:
+            self._cache[key] = verdict
+        return verdict
 
 
 class TwoStageEquivalenceFilter:
     """Two-stage equivalent mutant filter chaining Stage 1 AST rules and Stage 2 SLM (C2).
 
-    Short-circuits immediately when Stage 1 returns ``is_equivalent=True``, avoiding
-    unnecessary SLM calls and tokens.
+    Short-circuits immediately when Stage 1 returns ``is_equivalent=True`` or when a
+    precision-safe non-equivalent veto guard fires (saving SLM calls and preventing FPs).
     """
 
     def __init__(
         self,
         stage1: EquivalenceFilter | None = None,
         stage2: EquivalenceFilter | None = None,
+        *,
+        veto_guards_enabled: bool = True,
     ) -> None:
         self._stage1 = stage1
         self._stage2 = stage2
+        self._veto_guards_enabled = veto_guards_enabled
 
     @property
     def stage1(self) -> EquivalenceFilter | None:
@@ -254,12 +378,23 @@ class TwoStageEquivalenceFilter:
         mutant: Mutant,
         context: CodeContext | None = None,
     ) -> FilterVerdict:
-        """Run Stage 1 first; invoke Stage 2 only when Stage 1 does not mark equivalent."""
+        """Run Stage 1 equivalence rules, veto guards, then Stage 2 SLM classifier."""
         stage1_verdict: FilterVerdict | None = None
         if self._stage1 is not None:
             stage1_verdict = self._stage1.is_equivalent(mutant, context)
             if stage1_verdict.is_equivalent:
                 return stage1_verdict
+            if self._veto_guards_enabled:
+                veto_fn = getattr(self._stage1, "check_non_equivalent_veto", None)
+                if callable(veto_fn):
+                    veto_reason = veto_fn(mutant, context)
+                    if veto_reason:
+                        return FilterVerdict(
+                            is_equivalent=False,
+                            stage="stage1_ast",
+                            confidence=1.0,
+                            reason=str(veto_reason),
+                        )
 
         if self._stage2 is not None:
             return self._stage2.is_equivalent(mutant, context)
@@ -298,10 +433,15 @@ def build_equivalence_filter(
             client=slm_client,
             confidence_threshold=cfg.confidence_threshold,
             seed=seed,
+            self_consistency_passes=cfg.self_consistency_passes,
         )
 
     if stage1 is not None and stage2 is not None:
-        return TwoStageEquivalenceFilter(stage1=stage1, stage2=stage2)
+        return TwoStageEquivalenceFilter(
+            stage1=stage1,
+            stage2=stage2,
+            veto_guards_enabled=cfg.veto_guards_enabled,
+        )
     if stage1 is not None:
         return stage1
     if stage2 is not None:
@@ -310,6 +450,7 @@ def build_equivalence_filter(
 
 
 __all__ = [
+    "CachedEquivalenceFilter",
     "SlmEquivalenceFilter",
     "TwoStageEquivalenceFilter",
     "build_equivalence_filter",

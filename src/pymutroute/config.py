@@ -57,7 +57,9 @@ class EqFilterConfig(BaseModel):
 
     stage1_enabled: bool = True
     stage2_enabled: bool = True
-    confidence_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+    veto_guards_enabled: bool = True
+    confidence_threshold: float = Field(default=0.85, ge=0.0, le=1.0)
+    self_consistency_passes: int = Field(default=1, ge=1, le=5)
 
 
 class RoutingConfig(BaseModel):

@@ -29,7 +29,9 @@ slicing:
 eq_filter:
   stage1_enabled: true
   stage2_enabled: true
-  confidence_threshold: 0.7
+  veto_guards_enabled: true
+  confidence_threshold: 0.85
+  self_consistency_passes: 1
 
 routing:
   mode: "cascaded"  # cascaded | slm_only | llm_only

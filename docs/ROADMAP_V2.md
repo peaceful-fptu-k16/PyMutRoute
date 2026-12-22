@@ -40,8 +40,8 @@
 - [x] V2.1.3 Batch Mutant Killing (`group_mutants_for_batch`, `build_batch_mutant_kill_prompt`, partial kill handling) + ADR-0006 (2026-12-22)
 
 ### V2.2 — Nâng cấp Độ chính xác Bộ lọc C2
-- [ ] V2.2.1 Stage 1 purity fix + Rule 6 Bytecode TCE + Hard Non-Equivalent Veto Guards (`raise`, biên so sánh, default/dict literal)
-- [ ] V2.2.2 Stage 2 Counterexample-first prompt + đồng nhất `confidence_threshold=0.85` + self-consistency + `CachedEquivalenceFilter`
+- [x] V2.2.1 Stage 1 purity fix + Rule 6 Bytecode TCE + Hard Non-Equivalent Veto Guards (`raise`, default param, key/str literal, `None` swap) (2026-12-22)
+- [x] V2.2.2 Stage 2 Counterexample-first prompt + đồng nhất `confidence_threshold=0.85` + self-consistency + `CachedEquivalenceFilter` (2026-12-22)
 - [ ] V2.2.3 *(Cần nhãn thực nghiệm mới)* Chấm lại 180–200 mẫu có đủ ngữ cảnh cho cả 2 rater (`κ ≥ 0,60`)
 
 ### V2.3 — Cost-Aware Predictive Router v2, Early Stopping, Song song hóa & Feature Parity
