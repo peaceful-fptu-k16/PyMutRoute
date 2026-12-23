@@ -25,10 +25,10 @@
 | **MuTAP** (IST 2024) | Hàm đơn lẻ (Python) | Gián tiếp | ✅ | ❌ | ❌ |
 | **HITS** (ASE 2024) | Hàm phức tạp (Java, intra-method slicing) | ✅ | ❌ | ❌ | ❌ |
 | **CoverUp** (FSE 2025) | Package/Multi-file (Python) | ✅ (`pytest-cov`) | ❌ | ❌ | ❌ (API đắt tiền) |
-| **Meta ACH** (FSE 2025 Industry) | Class (Android Kotlin nội bộ) | ❌ | ✅ (Targeted) | ✅ (LLM agent) | ❌ (Nội bộ Meta) |
-| **Straubinger et al.** (arXiv 2025) | Hàm/Module (Python) | ✅ | ✅ (Sci. Debugging) | Một phần (đánh giá) | ❌ (Chi phí cao) |
+| **Meta ACH** (FSE 2025, DOI `10.1145/3696630.3728544`) | Class (Android Kotlin nội bộ) | ❌ | ✅ (Targeted) | ✅ (LLM agent) | ❌ (Nội bộ Meta) |
+| **Straubinger et al.** (arXiv 2025) | Hàm/Module (Python) | ✅ | ✅ (Sci. Debugging) | Một phần (đánh giá) | ❌ (Chi phí cao, tới 7,29× token) |
 | **MutGen** (IEEE TSE 2026) | Hàm đơn lẻ (Java — HumanEval/LeetCode) | ✅ | ✅ | ❌ | ❌ |
-| **AdverTest** (arXiv 2026) | Class/Hàm (Java Defects4J) | ✅ | ✅ (Adversarial) | ❌ | ❌ (2 agent LLM) |
+| **AdverTest** (arXiv 2026 v3) | Class/Hàm (Java Defects4J/GrowingBugs & Python SWE-Rebench) | ✅ | ✅ (Adversarial) | ❌ | ❌ (2 agent LLM) |
 | **SWE-Router** (ICML'26 DL4C) | Repo (Issue Repair, không phải Test Gen) | ❌ | ❌ | ❌ | ✅ (Temporal Routing) |
 | **PyMutRoute (Đề xuất)** | **Multi-File Python (Call-Graph Slicing)** | **✅** | **✅ (`mutmut`)** | **✅ (2 tầng AST+SLM)** | **✅ (Cascaded SLM–LLM)** |
 
