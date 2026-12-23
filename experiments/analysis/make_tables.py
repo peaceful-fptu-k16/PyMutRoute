@@ -114,6 +114,10 @@ _TABLE_METADATA: dict[str, tuple[str, str]] = {
         "PyMutRoute v2.0 Tri-Zone Routing Pareto Sweep Over Calibrated Probability Thresholds",
         "tab:v2-predictive-router-pareto",
     ),
+    "v2_c2_filter_audit": (
+        "C2 Equivalent Mutant Filter v2.0 Counterfactual (180 Gold) and Live (60 Runs) Audit",
+        "tab:v2-c2-filter-audit",
+    ),
 }
 
 

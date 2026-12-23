@@ -738,3 +738,200 @@ def test_run_v2_analysis_generates_csvs_and_valid_svgs(tmp_path: Path) -> None:
     assert out["v2_ablation_summary"].is_file()
     for fig_key in ("fig_pareto", "fig_ablation", "fig_timing"):
         ET.parse(out[fig_key])
+
+
+def test_label_mutants_include_context_schema_and_cli(tmp_path: Path) -> None:
+    import json
+
+    from experiments.labels.label_mutants import (
+        CONTEXT_CSV_FIELDNAMES,
+        CSV_FIELDNAMES,
+        load_labels_csv,
+    )
+    from experiments.labels.label_mutants import (
+        main as label_main,
+    )
+
+    run_dir = tmp_path / "seed_42" / "demo"
+    run_dir.mkdir(parents=True)
+    rec = {
+        "task_id": "eq_filter:demo.mod.x_fn__mutmut_1",
+        "messages": [
+            {
+                "role": "user",
+                "content": (
+                    "File: /tmp/pmr_v2_demo_123/demo/mod.py\n"
+                    "Line: 10\n"
+                    "Original line: return x + 1\n"
+                    "Mutated line:  return x - 1\n"
+                    "Diff:\n-    return x + 1\n+    return x - 1\n"
+                    "Context (fn):\n```python\ndef fn(x):\n    return x + 1\n```\n"
+                    "Step 1: Try to find a counterexample."
+                ),
+            }
+        ],
+        "response": json.dumps(
+            {
+                "counterexample": "fn(1) -> 2 vs 0",
+                "equivalent": False,
+                "confidence": 0.95,
+                "reason": "Arithmetic sign change alters return value.",
+            }
+        ),
+    }
+    (run_dir / "llm_calls.jsonl").write_text(json.dumps(rec) + "\n", encoding="utf-8")
+
+    out_plain = tmp_path / "plain.csv"
+    assert label_main(["sample", "--results-dir", str(tmp_path), "--out", str(out_plain)]) == 0
+    with out_plain.open("r", encoding="utf-8", newline="") as handle:
+        plain_header = handle.readline().strip().split(",")
+    assert plain_header == list(CSV_FIELDNAMES)
+
+    out_ctx = tmp_path / "ctx.csv"
+    assert (
+        label_main(
+            [
+                "sample",
+                "--results-dir",
+                str(tmp_path),
+                "--out",
+                str(out_ctx),
+                "--size",
+                "10",
+                "--confidence-threshold",
+                "0.85",
+                "--include-context",
+            ]
+        )
+        == 0
+    )
+    with out_ctx.open("r", encoding="utf-8", newline="") as handle:
+        ctx_header = handle.readline().strip().split(",")
+    assert ctx_header == list(CONTEXT_CSV_FIELDNAMES)
+
+    loaded = load_labels_csv(out_ctx)
+    assert len(loaded) == 1
+    assert loaded[0].module == "demo/mod.py"
+    assert "Diff:" in loaded[0].context_snippet
+    assert "Context (fn):" in loaded[0].context_snippet
+    assert loaded[0].slm_counterexample == "fn(1) -> 2 vs 0"
+    assert loaded[0].slm_reason == "Arithmetic sign change alters return value."
+    assert loaded[0].predicted_equivalent is False
+
+
+def test_audit_c2_v2_counterfactual_and_live(tmp_path: Path) -> None:
+    import csv
+    import json
+
+    from experiments.labels.label_mutants import CSV_FIELDNAMES
+    from experiments.scripts.audit_c2_v2 import (
+        compute_counterfactual_audit,
+        compute_live_audit,
+        write_audit_csv,
+    )
+
+    def _write_rater_csv(path: Path, labels: list[str], rater: str) -> None:
+        rows = [
+            (
+                "m1",
+                "pkg",
+                "pkg/a.py",
+                "10",
+                'raise ValueError("Bad")',
+                'raise ValueError("bad")',
+                "false",
+                "true",
+                "0.95",
+                "true",
+            ),
+            (
+                "m2",
+                "pkg",
+                "pkg/a.py",
+                "20",
+                "if x < 5:",
+                "if x <= 5:",
+                "false",
+                "true",
+                "0.90",
+                "true",
+            ),
+            (
+                "m3",
+                "pkg",
+                "pkg/a.py",
+                "30",
+                "return x + 1",
+                "return x - 1",
+                "false",
+                "false",
+                "0.95",
+                "false",
+            ),
+        ]
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(CSV_FIELDNAMES))
+            writer.writeheader()
+            for tup, lbl in zip(rows, labels, strict=True):
+                writer.writerow(
+                    {
+                        "mutant_id": tup[0],
+                        "project": tup[1],
+                        "module": tup[2],
+                        "line": tup[3],
+                        "original": tup[4],
+                        "mutated": tup[5],
+                        "stage1_filtered": tup[6],
+                        "stage2_filtered": tup[7],
+                        "stage2_confidence": tup[8],
+                        "predicted_equivalent": tup[9],
+                        "label": lbl,
+                        "reason": "test",
+                        "rater": rater,
+                    }
+                )
+
+    r1_csv = tmp_path / "r1.csv"
+    r2_csv = tmp_path / "r2.csv"
+    _write_rater_csv(r1_csv, ["killable", "equivalent", "killable"], "r1")
+    _write_rater_csv(r2_csv, ["killable", "equivalent", "killable"], "r2")
+
+    cf_rows, veto_counts, vetoed_true_eq = compute_counterfactual_audit(r1_csv, r2_csv)
+    assert vetoed_true_eq == 0
+    assert veto_counts["veto_raise_exception_observable"] == 1
+    by_key = {(r["config"], r["reference"]): r for r in cf_rows}
+    assert by_key[("v1_baseline_conf_0.70", "rater1_full_ctx")]["fp"] == 1
+    assert by_key[("v2_hard_veto_line_conf_0.85", "rater1_full_ctx")]["fp"] == 0
+    assert by_key[("v2_hard_veto_line_conf_0.85", "rater1_full_ctx")]["precision_pct"] == "100.00"
+
+    v2_run = tmp_path / "v2_full" / "seed_42" / "demo"
+    v2_run.mkdir(parents=True)
+    (v2_run / "per_symbol.csv").write_text(
+        "symbol,module,file_path,passed,line_coverage_pct,branch_coverage_pct,"
+        "total_mutants,killed_mutants,filtered_equivalent_mutants,surviving_mutants\n"
+        "fn,demo,demo/a.py,True,100.0,100.0,10,8,1,1\n",
+        encoding="utf-8",
+    )
+    (v2_run / "llm_calls.jsonl").write_text(
+        json.dumps(
+            {
+                "task_id": "eq_filter:m_live_1",
+                "response": json.dumps(
+                    {"counterexample": "fn(0)", "equivalent": False, "confidence": 0.9}
+                ),
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    live = compute_live_audit(tmp_path / "v2_full")
+    assert live.n_runs == 1
+    assert live.total_mutants == 10
+    assert live.stage1_filtered == 1
+    assert live.stage2_calls == 1
+    assert live.stage2_counterexample_rejected == 1
+    assert live.stage2_positive_any_conf == 0
+
+    out_csv = write_audit_csv(tmp_path / "audit.csv", cf_rows, live)
+    assert out_csv.is_file()

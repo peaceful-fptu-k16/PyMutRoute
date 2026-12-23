@@ -46,6 +46,14 @@ CSV_FIELDNAMES: tuple[str, ...] = (
 )
 
 
+CONTEXT_CSV_FIELDNAMES: tuple[str, ...] = (
+    *CSV_FIELDNAMES,
+    "context_snippet",
+    "slm_counterexample",
+    "slm_reason",
+)
+
+
 @dataclass
 class MutantSample:
     """Single surviving mutant record prepared for manual equivalent-mutant labeling."""
@@ -63,6 +71,9 @@ class MutantSample:
     label: str = ""
     reason: str = ""
     rater: str = ""
+    context_snippet: str = ""
+    slm_counterexample: str = ""
+    slm_reason: str = ""
 
 
 def _parse_bool(value: Any) -> bool:
@@ -90,6 +101,9 @@ def _record_to_sample(rec: dict[str, Any], default_project: str) -> MutantSample
         label=str(rec.get("label", "")).strip().lower(),
         reason=str(rec.get("reason", "")).strip(),
         rater=str(rec.get("rater", "")).strip(),
+        context_snippet=str(rec.get("context_snippet", "")),
+        slm_counterexample=str(rec.get("slm_counterexample", "")),
+        slm_reason=str(rec.get("slm_reason", "")),
     )
 
 
@@ -100,13 +114,58 @@ _EQ_PROMPT_RE = re.compile(
     r"Mutated line:\s*(?P<mut>.*?)(?:\n(?:Operator|Diff|Context|Return ONLY)|\Z)",
     re.DOTALL,
 )
+_EQ_CONTEXT_RE = re.compile(
+    r"(?P<ctx>(?:Diff|Context\b).*?)(?:\n(?:Step 1:|Return ONLY)|\Z)",
+    re.DOTALL,
+)
 _TMP_PREFIX_RE = re.compile(r"^/tmp/pmr_[^/]+/")
+_CE_PREFIX = "counterexample_found: "
 
 
 def _normalize_module_path(raw_file: str) -> str:
     """Strip ephemeral `/tmp/pmr_*/` container prefixes from recorded file paths."""
     cleaned = raw_file.strip().replace("\\", "/")
     return _TMP_PREFIX_RE.sub("", cleaned)
+
+
+def _extract_context_snippet(user_prompt: str, *, max_chars: int = 2000) -> str:
+    """Extract Diff + enclosing Context snippet from an ``eq_filter`` user prompt."""
+    match = _EQ_CONTEXT_RE.search(user_prompt)
+    if match is None:
+        return ""
+    snippet = match.group("ctx").strip()
+    if len(snippet) > max_chars:
+        snippet = snippet[:max_chars].rstrip() + "\n# ... [truncated]"
+    return snippet
+
+
+def _extract_slm_details(raw_response: str) -> tuple[str, str]:
+    """Extract ``(counterexample, reason)`` strings from raw SLM JSON response."""
+    stripped = raw_response.strip()
+    candidates: list[str] = []
+    fence_match = re.search(r"```(?:json)?\s*\n(.*?)```", stripped, re.DOTALL | re.IGNORECASE)
+    if fence_match is not None:
+        candidates.append(fence_match.group(1).strip())
+    candidates.append(stripped)
+    obj_match = re.search(r"\{.*\}", stripped, re.DOTALL)
+    if obj_match is not None:
+        candidates.append(obj_match.group(0).strip())
+
+    for cand in candidates:
+        try:
+            obj = json.loads(cand)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not isinstance(obj, dict):
+            continue
+        raw_ce = obj.get("counterexample")
+        ce_text = "" if raw_ce is None or raw_ce is False else str(raw_ce).strip()
+        if ce_text.lower() in {"", "none", "null", "n/a", "nil", "no"}:
+            ce_text = ""
+        raw_reason = obj.get("reason", "")
+        reason_text = "" if raw_reason is None else str(raw_reason).strip()
+        return ce_text, reason_text
+    return "", ""
 
 
 def _record_to_eq_filter_sample(
@@ -139,15 +198,22 @@ def _record_to_eq_filter_sample(
     line = int(match.group("line"))
     orig = match.group("orig").strip()
     mut = match.group("mut").strip()
+    context_snippet = _extract_context_snippet(user_prompt)
 
     # Records logged under ``eq_filter:`` only reach Stage 2 after Stage 1 AST rules
     # returned non-equivalent on the full source context.
     stage1 = False
 
-    parsed = parse_slm_verdict_json(str(rec.get("response", "")))
+    raw_response = str(rec.get("response", ""))
+    parsed = parse_slm_verdict_json(raw_response)
+    slm_ce, slm_reason = _extract_slm_details(raw_response)
     if parsed is not None:
-        eq_pred, conf, _ = parsed
+        eq_pred, conf, parsed_reason = parsed
         stage2 = bool(eq_pred and conf >= confidence_threshold)
+        if not slm_reason:
+            slm_reason = parsed_reason
+        if not slm_ce and parsed_reason.startswith(_CE_PREFIX):
+            slm_ce = parsed_reason[len(_CE_PREFIX) :]
     else:
         conf = 0.0
         stage2 = False
@@ -163,6 +229,9 @@ def _record_to_eq_filter_sample(
         stage2_filtered=stage2,
         stage2_confidence=round(conf, 4),
         predicted_equivalent=(stage1 or stage2),
+        context_snippet=context_snippet,
+        slm_counterexample=slm_ce,
+        slm_reason=slm_reason,
     )
 
 
@@ -305,30 +374,39 @@ def stratified_sample_mutants(
     return selected
 
 
-def save_labels_csv(samples: Sequence[MutantSample], csv_path: Path) -> Path:
+def save_labels_csv(
+    samples: Sequence[MutantSample],
+    csv_path: Path,
+    *,
+    include_context: bool = False,
+) -> Path:
     """Persist mutant samples and annotations to CSV."""
     csv_path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = CONTEXT_CSV_FIELDNAMES if include_context else CSV_FIELDNAMES
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(CSV_FIELDNAMES))
+        writer = csv.DictWriter(handle, fieldnames=list(fieldnames))
         writer.writeheader()
         for item in samples:
-            writer.writerow(
-                {
-                    "mutant_id": item.mutant_id,
-                    "project": item.project,
-                    "module": item.module,
-                    "line": item.line,
-                    "original": item.original,
-                    "mutated": item.mutated,
-                    "stage1_filtered": str(item.stage1_filtered).lower(),
-                    "stage2_filtered": str(item.stage2_filtered).lower(),
-                    "stage2_confidence": f"{item.stage2_confidence:.4f}",
-                    "predicted_equivalent": str(item.predicted_equivalent).lower(),
-                    "label": item.label,
-                    "reason": item.reason,
-                    "rater": item.rater,
-                }
-            )
+            row: dict[str, Any] = {
+                "mutant_id": item.mutant_id,
+                "project": item.project,
+                "module": item.module,
+                "line": item.line,
+                "original": item.original,
+                "mutated": item.mutated,
+                "stage1_filtered": str(item.stage1_filtered).lower(),
+                "stage2_filtered": str(item.stage2_filtered).lower(),
+                "stage2_confidence": f"{item.stage2_confidence:.4f}",
+                "predicted_equivalent": str(item.predicted_equivalent).lower(),
+                "label": item.label,
+                "reason": item.reason,
+                "rater": item.rater,
+            }
+            if include_context:
+                row["context_snippet"] = item.context_snippet
+                row["slm_counterexample"] = item.slm_counterexample
+                row["slm_reason"] = item.slm_reason
+            writer.writerow(row)
     return csv_path
 
 
@@ -350,6 +428,9 @@ def interactive_label(
 ) -> int:
     """Interactive resumable CLI labeling session; returns number of newly labeled mutants."""
     samples = load_labels_csv(csv_path)
+    has_context = any(
+        bool(s.context_snippet or s.slm_counterexample or s.slm_reason) for s in samples
+    )
     total = len(samples)
     already_done = sum(1 for s in samples if s.label in VALID_LABELS)
     output_fn(f"Loaded {total} mutants ({already_done} already labeled). Rater: {rater}")
@@ -373,12 +454,15 @@ def interactive_label(
         )
         output_fn(f"  - original: {item.original}")
         output_fn(f"  + mutated : {item.mutated}")
+        if item.context_snippet:
+            output_fn("  [context]:")
+            output_fn(item.context_snippet)
 
         while True:
             raw = input_fn("Label ([e]quivalent / [k]illable / [u]nsure / [s]kip / [q]uit): ")
             choice = raw.strip().lower()
             if choice in {"q", "quit"}:
-                save_labels_csv(samples, csv_path)
+                save_labels_csv(samples, csv_path, include_context=has_context)
                 output_fn(f"Saved progress ({newly_labeled} newly labeled). Exiting.")
                 return newly_labeled
             if choice in {"s", "skip", ""}:
@@ -388,11 +472,11 @@ def interactive_label(
                 item.reason = input_fn("Reason (short note): ").strip()
                 item.rater = rater
                 newly_labeled += 1
-                save_labels_csv(samples, csv_path)
+                save_labels_csv(samples, csv_path, include_context=has_context)
                 break
             output_fn("Invalid choice. Enter e, k, u, s, or q.")
 
-    save_labels_csv(samples, csv_path)
+    save_labels_csv(samples, csv_path, include_context=has_context)
     output_fn(f"Session complete: {newly_labeled} newly labeled mutants saved to {csv_path}.")
     return newly_labeled
 
@@ -510,6 +594,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     p_sample.add_argument("--size", type=int, default=180)
     p_sample.add_argument("--seed", type=int, default=42)
+    p_sample.add_argument(
+        "--confidence-threshold",
+        type=float,
+        default=0.70,
+        help="Stage 2 confidence threshold for predicted_equivalent (default: 0.70).",
+    )
+    p_sample.add_argument(
+        "--include-context",
+        action="store_true",
+        help="Include context_snippet, slm_counterexample, and slm_reason columns in output CSV.",
+    )
 
     p_label = subparsers.add_parser("label", help="Interactively label mutants (resumable).")
     p_label.add_argument("csv_path", type=Path)
@@ -523,9 +618,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "sample":
-        all_mutants = discover_mutants(args.results_dir)
+        all_mutants = discover_mutants(
+            args.results_dir,
+            confidence_threshold=args.confidence_threshold,
+        )
         sampled = stratified_sample_mutants(all_mutants, sample_size=args.size, seed=args.seed)
-        save_labels_csv(sampled, args.out)
+        save_labels_csv(sampled, args.out, include_context=args.include_context)
         print(f"Sampled {len(sampled)}/{len(all_mutants)} mutants -> {args.out}")
         return 0
 
@@ -555,6 +653,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 __all__ = [
+    "CONTEXT_CSV_FIELDNAMES",
     "CSV_FIELDNAMES",
     "VALID_LABELS",
     "LabelEvaluation",
