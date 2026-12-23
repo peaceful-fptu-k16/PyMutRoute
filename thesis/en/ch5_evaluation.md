@@ -223,3 +223,73 @@ Auditing all `300` P4.1 suites across seven AST test smells (`src/pymutroute/sme
 | `stock2` | 2 / 6 | 81 $\rightarrow$ 77 | -4.94 | 100.0 $\rightarrow$ 100.0 | 83.99 $\rightarrow$ 83.99 |
 | `svm` | 1 / 5 | 46 $\rightarrow$ 43 | -6.52 | 100.0 $\rightarrow$ 100.0 | 64.81 $\rightarrow$ 64.81 |
 | **Total** | **9 / 31 (29.0%)** | **621 $\rightarrow$ 572** | **-7.89** | **0 Regressions** | **0 Regressions** |
+
+---
+
+## 5.8. PyMutRoute v2.0 Evaluation (`v0.2.0`, 150/150 Clean Colab L4 Runs)
+
+Directly addressing v1.0 latency (`63.22` min/repo) and Stage-2 false positives, the v2.0 campaign executes **120 clean main runs** (`v2_full` and clean `v2_pure_llm`, 20 MultiFileTest repositories $\times$ 3 seeds `{42, 1337, 2026}`) plus **30 controlled Package~2 ablation runs** (6 core repos, `seed=42`) on identical **Google Colab L4** instances (`12 vCPU`, `24 GB VRAM`, `OLLAMA_NUM_PARALLEL=6`, `W=6`, `B=3`) with `0` network retries and `0` `not_checked` mutants during `--network=none` Docker evaluation. USD figures use the uniform internal `deepseek-v4-pro` rate (`\$0.27/\$1.10` per 1M tokens; external gateway `1gw.gwai.cloud` scales $\approx 2.97\times$).
+
+### 5.8.1. Main v2.0 Benchmark (120/120 Clean Runs) and Holm–Bonferroni Tests
+
+**Table 5.12:** PyMutRoute v2.0 main benchmark (`120` clean Colab L4 runs) vs. v1.0 baselines (`60` runs/method; `results/summary/v2_rq1_summary.csv`, `v2_rq1_stats.csv`).
+
+| Method ($n=60$) | Pass (%) | Line (%) | Branch (%) | MS_all (%) | MS_cov (%) | Cost (USD) | MS/1¢ | Mean Time (min) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2_full`** | 96.40 | 87.10 | 80.29 | 71.60 | 83.63 | **\$2.6260** | **16.36** | **6.11** |
+| `v2_full` (excl. `doudizhu 0%`, $n=58$) | 99.73 | 90.10 | 83.06 | 74.07 | 86.51 | \$2.5343 | 16.95 | 6.16 |
+| `v2_pure_llm` | 94.82 | 90.64 | 85.75 | **79.85** | **86.70** | \$3.4963 | 13.70 | **5.24** |
+| `v1_full` | 96.57 | 89.04 | 82.27 | 71.06 | 79.80 | \$3.9335 | 10.84 | 63.22 |
+| `v1_llm_only` | 94.92 | **91.27** | **86.89** | 68.82 | 73.81 | \$5.2463 | 7.87 | 35.86 |
+| `v1_coverup` | **98.02** | 86.11 | 78.94 | 57.61 | 69.27 | \$2.9273 | 11.81 | 8.70 |
+| `v1_slm_only` | 73.33 | 21.76 | 9.16 | 4.59 | 45.71 | \$0.0000 | — | 36.94 |
+| `v1_pynguin` | 46.11 | 56.34 | 41.82 | 8.77 | 18.70 | \$0.0000 | — | 4.81 |
+
+- **10.35× Speedup and #1 Cost Efficiency:** `v2_full` slashes runtime by **-90.34%** vs. `v1_full` (`63.22 → 6.11` min/repo, median `5.33` min; $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12} = 0.000$ *large*), runs **82.97% faster** and **49.95% cheaper** than `v1_llm_only` (both $p_{\text{adj}} = 7.64 \times 10^{-6}$), and runs **29.79% faster** than `v1_coverup` ($p_{\text{adj}} = 0.0215$) with **+13.99 pp** higher MS_all ($p_{\text{adj}} = 0.3162$).
+- **`v2_full` vs. `v2_pure_llm`:** `v2_full` cuts total 60-run API spend by **-24.89%** (`\$2.6260` vs. `\$3.4963`; $n=20$: $p_{\text{adj}} = 9.54 \times 10^{-5}$, $\hat{A}_{12} = 0.333$ *medium*; $n=60$: $p_{\text{adj}} = 2.0 \times 10^{-8}$) and leads `MS/1¢` (**16.36**), trading `+52.0s` (`+16.54%`, $p_{\text{adj}} = 0.0214$) and `-8.25 pp` MS_all ($p_{\text{adj}} = 0.0769$ *ns* at $n=20$; $p_{\text{adj}} = 2.66 \times 10^{-5}$ at $n=60$; MS_cov `-3.07 pp`, $p_{\text{adj}} = 0.0126$).
+
+### 5.8.2. Per-Phase Additive CPU Time Breakdown (`n=60` Runs/Method)
+
+**Table 5.13:** Mean additive per-phase CPU time and effective parallel speedup (`results/summary/v2_timing_breakdown.csv`).
+
+| Method | `phase_a_slm` | `phase_a_llm` | `phase_b_llm` | `mutmut_init` | `phase_a_pytest` | `mutmut_exec` | `c2_filter` | `CPU sum` (s) | `Wall` (s) | Speedup |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2_full`** | 576.8 s (36.73%) | 423.9 s (26.99%) | 156.8 s (9.99%) | 139.6 s (8.89%) | 130.5 s (8.31%) | 78.7 s (5.01%) | 32.6 s (2.08%) | 1,570.5 | 366.4 | **4.29×** |
+| `pure_llm` | 0.0 s (0.00%) | 706.0 s (63.91%) | 130.0 s (11.77%) | 142.4 s (12.89%) | 69.5 s (6.29%) | 43.2 s (3.91%) | 0.0 s (0.00%) | 1,104.7 | 314.4 | 3.51× |
+
+*(Remaining `v2_full` phases: `phase_b_pytest_s = 17.6s [1.12%]`, `mutmut_show_s = 10.3s [0.65%]`, `phase_b_slm_s = 3.5s [0.22%]`, `slice_s = 0.02s [0.00%]`.)*
+
+### 5.8.3. Package 2 Controlled Same-Hardware Speed Ablation and Nested-LOFO Tri-Zone
+
+To isolate algorithmic optimizations independent of T4 $\rightarrow$ L4 hardware differences, **Table 5.14** summarizes 30 clean runs across the 6 core repositories (`seed=42`) on the exact same Colab L4 host. The leak-free nested-LOFO Platt-calibrated XGBoost router (`1,056` v2 symbols) achieves **ROC-AUC = 0.7103**, **PR-AUC = 0.9620** (per-family AUCs `0.7407–0.7618`), configured at Tri-Zone thresholds `(0.85, 0.92)`.
+
+**Table 5.14:** Package 2 same-hardware speed ablation and nested-LOFO Tri-Zone summary (6 core repos, `seed=42`; `results/summary/v2_ablation_summary.csv`).
+
+| Variant | Total Time (min) | $\Delta$ Time | MS_all (%) | MS_cov (%) | Line (%) | SLM / LLM | Cost (USD) | $\Delta$ vs. `pure_llm` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2_full`** | 31.31 | 0.0% | 76.43 | 85.05 | 93.06 | 235 / 158 | **\$0.1780** | **-33.7%** |
+| `pure_llm` | 29.04 | -7.2% | **84.52** | **90.14** | 95.23 | 0 / 159 | \$0.2685 | 0.0% |
+| `v2_predictive_trizone` (all 6) | 30.77 | -1.7% | 72.34 | 85.73 | 88.10 | **99** / 153 | \$0.2413 | -10.1% |
+| *excl. `slugify` outlier (5/6)* | 28.81 | +4.3% | **83.48** | 89.81 | 94.89 | 96 / 146 | \$0.2307 | -8.5% |
+| `no_persistent` | **29.23** | -6.7% | 77.97 | 83.03 | **95.57** | 239 / 160 | \$0.1899 | -29.3% |
+| `no_batch` (`B=1`) | 40.74 | **+30.1%** | 77.25 | 83.12 | 95.14 | 235 / 185 | \$0.2066 | -23.0% |
+| `no_early_stop` | 39.60 | **+26.5%** | 79.79 | 87.38 | 93.78 | 214 / 196 | \$0.2432 | -9.4% |
+| `no_parallel` (`W=1`, no cache) | **100.06** | **+219.6%** | 75.39 | 85.06 | 92.83 | 220 / 168 | \$0.1899 | -29.3% |
+
+- **Speed Levers:** Bounded parallelism & caching (**3.20×** slower if disabled), batch mutant killing `B=3` (**+30.1%** wall time, `mutmut_exec_s` `3.24×` from `56.9 → 184.1s`, **+16.1%** cost), and adaptive early stopping (**+26.5%** time, `phase_b_llm_s` `+75.0%`, **+36.6%** cost for `+3.36 pp` MS_all). Persistent sessions are **neutral** on `mutmut 3.8` (`CPU sum = 1,264.9s` vs `1,260.2s`).
+- **Tri-Zone LOFO:** Cuts SLM calls **-57.9%** (`235 → 99`) and `phase_a_slm_s` **-78.8%** (`571.9 → 121.3s`), stays **-10.1%** cheaper than `pure_llm`, and achieves **83.48% MS_all** on 5/6 repos excluding the `slugify` Phase-A outlier (`16.67%`; `+8.06 pp` vs `v2_full`'s `75.42%`, outperforming `pure_llm` on `keras_preprocessing` `75.27%` and `stock2` `87.54%`).
+
+### 5.8.4. C2 v2 Counterfactual and Live Audit (`V2.2.3`)
+
+To remain strictly honest without fabricating human labels, **Table 5.15** reports counterfactual evaluation on the locked 180-mutant gold dataset (Rater-1 full context) alongside live audit metrics across all 60 `v2_full` runs (`results/summary/v2_c2_filter_audit.csv`).
+
+**Table 5.15:** C2 v2 counterfactual (180 gold mutants, Rater-1) and live audit (60 `v2_full` runs, `27,546` mutants).
+
+| C2 Mode / Config | TP / FP / TN / FN | Precision (%) | Recall (%) | F1 (%) | Accuracy (%) | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| v1.0 baseline (`conf ≥ 0.70`, no veto) | 7 / 14 / 157 / 2 | 33.33 | 77.78 | 46.67 | 91.11 | Original v1.0 |
+| v2.0 Hard Veto (line-level, `conf ≥ 0.85`) | 7 / 5 / 166 / 2 | **58.33** | 77.78 | 66.67 | 96.11 | Cuts **9/14 (64.3%)** FPs, `0` new FN |
+| v2.0 Hard Veto (full-AST `raise`) | 7 / 4 / 167 / 2 | **63.64** | 77.78 | **70.00** | **96.67** | Cuts **10/14 (71.4%)** FPs |
+| v2.0 Live (`v2_main/v2_full`, 60 runs) | — / **0** / — / — | — | — | — | — | 7 S1 filters; 549 S2 (419 CE-rej, 3 parse err, **0** S2 pos) |
+
+Hard Non-Equivalent Veto Guards fire on `86/180` (`47.8%`) gold mutants (`none_swap=41`, `raise=28`, `key_str=9`, `default_param=8`) with `0/9` true equivalents vetoed. Across live `v2_full` runs (`27,546` mutants, `24,618` killed), unique Stage-2 queries drop **-79.4%** in `seed_42` (`798 → 164`), **419/549 (76.3%)** are rejected via an explicit counterexample, and `0/549` emit Stage-2 positives. An unlabeled context-rich sheet (`experiments/labels/v2_mutants_sample_164_context.csv`, `164/164` rows with full `Diff`/`Context`) is released for optional fresh human dual-rater review.

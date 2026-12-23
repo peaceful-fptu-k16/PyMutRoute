@@ -154,7 +154,7 @@ and Cascaded SLM--LLM Routing}}\\[0.35cm]
 \textbf{Email:} & \texttt{binh25ms13259@fsb.edu.vn} \\
 \textbf{Đơn vị đào tạo:} & FPT School of Business and Technology,
 FPT University, Vietnam \\
-\textbf{Sản phẩm phần mềm:} & \texttt{pymutroute v0.1.0}
+\textbf{Sản phẩm phần mềm:} & \texttt{pymutroute v0.2.0}
 (CLI, GitHub Action, Dashboard) \\
 \end{tabular}
 
@@ -192,8 +192,8 @@ Vietnam} đã tận tình hướng dẫn, đóng góp nhiều ý kiến chuyên 
 Tác giả cũng xin cảm ơn cộng đồng mã nguồn mở đứng sau các bộ chuẩn đánh giá và
 công cụ nền tảng như MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}
 và họ mô hình \texttt{Qwen2.5-Coder}, những đóng góp này đã giúp toàn bộ chuỗi
-thực nghiệm đối chứng quy mô 300 lượt chạy đa seed và gói tái lập mở của đề án
-được kiểm chứng minh bạch và tái lập hoàn chỉnh.
+thực nghiệm đối chứng đa seed và gói tái lập mở của đề án được kiểm chứng minh
+bạch và tái lập hoàn chỉnh.
 
 \begin{flushright}
 \textit{Học viên thực hiện}\\
@@ -203,21 +203,27 @@ thực nghiệm đối chứng quy mô 300 lượt chạy đa seed và gói tái
 \chapter*{Tóm tắt đề án}
 \addcontentsline{toc}{chapter}{Tóm tắt đề án}
 Đề án thiết kế, hiện thực hóa và đánh giá thực nghiệm hệ thống
-\textbf{PyMutRoute} (\texttt{v0.1.0}), một khung sinh ca kiểm thử đơn vị tự động
+\textbf{PyMutRoute} (\texttt{v0.2.0}), một khung sinh ca kiểm thử đơn vị tự động
 tối ưu chi phí API cho các dự án Python đa tệp thông qua ba đóng góp kỹ thuật
 hiệp đồng: (C1) cắt lát ngữ cảnh liên tệp theo đồ thị lời gọi có ngân sách
-token; (C2) bộ lọc đột biến tương đương hai tầng (5 luật AST tĩnh + bộ phân
-loại SLM bảo thủ) tách biệt với cơ chế chỉ đột biến dòng đã phủ ở hạ tầng; và
+token; (C2) bộ lọc đột biến tương đương hai tầng (luật AST tĩnh, TCE, Hard
+Non-Equivalent Veto Guards + bộ phân loại SLM \emph{counterexample-first}); và
 (C3) bộ định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng thực thi kèm bộ
-bảo vệ ngân sách USD. Thực nghiệm trên 20 dự án MultiFileTest (300 lượt chạy
-đa seed kiểm soát theo 7 họ độc lập) và 26 lỗi BugsInPy chứng minh PyMutRoute đạt
-điểm đột biến cao nhất (\textbf{71,06\%} MS\textsubscript{all}; \textbf{73,68\%}
-trên 7 họ), giảm \textbf{25,02\%} chi phí API so với Pure-LLM ($p < 0,001$,
-thống trị Pareto) nhờ chuyển \textbf{66,12\%} lượt gọi sang SLM 7B miễn phí,
-phát hiện \textbf{57,7\%} lỗi thực tế gấp 7,5 lần CoverUp, và được kiểm chứng
-mở rộng qua ablation \emph{live}, bộ định tuyến dự đoán XGBoost
-(\textbf{-20,6\%} thời gian thực thi \emph{live}) cùng tái cấu trúc
-\emph{test smell} an toàn ở chi phí \$0.
+bảo vệ ngân sách USD và tùy chọn Tri-Zone XGBoost. Ở bản v1.0 (300 lượt
+MultiFileTest + 26 lỗi BugsInPy), PyMutRoute đạt \textbf{71,06\%}
+MS\textsubscript{all} (\textbf{73,68\%} trên 7 họ), giảm \textbf{25,02\%} chi
+phí API so với Pure-LLM ($p < 0,001$) và phát hiện \textbf{57,7\%} lỗi thực tế
+(gấp 7,5 lần CoverUp). Ở bản nâng cấp \textbf{v2.0} (150 lượt sạch trên Colab
+L4: 120 lượt chính + 30 lượt ablation Gói~2), song song hóa có giới hạn
+($W=6$), batch killing ($B=3$), dừng sớm thích ứng và gia cố C2 v2 giúp rút
+ngắn \textbf{90,34\%} thời gian thực thi (\textbf{10,35$\times$}: $63,22
+\rightarrow \mathbf{6,11}$ phút/repo, $p_{\text{adj}} = 7,64 \times 10^{-6}$),
+tiết kiệm \textbf{24,89\%} chi phí so với \texttt{v2\_pure\_llm}
+($p_{\text{adj}} = 9,54 \times 10^{-5}$), dẫn đầu hiệu suất chi phí
+(\textbf{16,36 MS/1\textcent} tại \textbf{71,60\%} MS\textsubscript{all},
+\textbf{83,63\%} MS\textsubscript{cov}), nâng Precision phản chứng C2 từ
+\textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} đủ AST \texttt{raise},
+0 FN mới) và đạt \textbf{0/549} FP Tầng~2 thực tế trên 27.546 đột biến.
 
 \tableofcontents
 \begingroup\sloppy
@@ -320,7 +326,7 @@ Các mô hình ngôn ngữ chuyên biệt cho mã nguồn hiện đại được
 \Needspace{5\baselineskip}
 \section{Tổng quan các công trình liên quan}
 
-Quá trình khảo sát tài liệu có hệ thống (tính đến tháng 11/2026) đã rà soát và kiểm chứng \textbf{34 công trình nghiên cứu} tiêu biểu, được tổng hợp theo bốn hướng nghiên cứu chính liên quan trực tiếp đến đề tài.
+Quá trình khảo sát tài liệu có hệ thống (cập nhật tháng 12/2026) đã rà soát và kiểm chứng \textbf{37 công trình nghiên cứu} tiêu biểu, được tổng hợp theo bốn hướng nghiên cứu chính liên quan trực tiếp đến đề tài.
 
 \Needspace{4\baselineskip}
 \subsection{Sinh kiểm thử đơn vị tự động dựa trên tìm kiếm và mô hình ngôn ngữ lớn}
@@ -329,21 +335,21 @@ Trong nhóm phương pháp phi-LLM cho Python, \textbf{Pynguin} \cite{lukasczyk2
 
 Tiếp bước xu hướng thuần LLM có phản hồi thực thi, \textbf{TestPilot} \cite{schafer2024testpilot} thực hiện nghiên cứu thực nghiệm quy mô lớn trên 25 gói npm JavaScript (1.684 hàm API), chứng minh vòng lặp sửa lỗi dựa trên thông báo lỗi thực thi giúp GPT-3.5-turbo đạt trung vị 70,2\% độ phủ câu lệnh và 52,8\% độ phủ nhánh (vượt Nessie 51,3\%/25,6\%), đồng thời ghi nhận mô hình mở StarCoder đạt 54,0\%. Trên Java, \textbf{ChatUniTest} \cite{chen2024chatunitest} xây dựng khung lặp \textit{generation--validation--repair} kèm trích xuất ngữ cảnh tiêu điểm thích ứng (\textit{adaptive focal context}), vượt EvoSuite và TestSpark về độ phủ dòng trên một nửa số dự án thử nghiệm. Đối với các hàm/lớp có độ phức tạp điều khiển cao trên Java, \textbf{HITS} \cite{wang2024hits} áp dụng kỹ thuật cắt lát nội hàm (\textit{intra-method slicing}) để chia nhỏ hàm phức tạp cho LLM sinh kiểm thử theo từng lát cắt, trong khi \textbf{Panta} \cite{gu2026panta} kết hợp phân tích đồ thị luồng điều khiển tĩnh với độ phủ động lặp lại, cải thiện +26\% độ phủ dòng và +23\% độ phủ nhánh trên các lớp có độ phức tạp cyclomatic cao. Một hướng khác là \textbf{CasModaTest} \cite{ni2024casmodatest} trên Java (Defects4J), đạt mức cải thiện độ chính xác 60,62\%--352,55\% và độ phủ 2,83\%--87,27\%; cần lưu ý rằng thuật ngữ \textit{"cascaded"} trong CasModaTest chỉ cơ chế phân tầng \textit{tác vụ} (sinh tiền tố kiểm thử trước rồi mới sinh lời khẳng định --- \textit{prefix $\rightarrow$ oracle}), hoàn toàn khác với cơ chế định tuyến chi phí giữa các tầng mô hình SLM--LLM.
 
-Riêng trên ngôn ngữ Python, \textbf{SymPrompt} \cite{ryan2024symprompt} sử dụng \texttt{tree-sitter} trích xuất ràng buộc đường đi (\textit{path constraints}) cùng thông tin kiểu và phụ thuộc nội hàm để dẫn đường LLM, giúp tăng gấp 5 lần số ca kiểm thử đúng và tăng tương đối +26\% độ phủ trên mô hình nhỏ CodeGen2 (và trên 2 lần với GPT-4). Đáng chú ý nhất là \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) --- công trình dẫn đầu hiện nay về sinh kiểm thử hướng độ phủ cho Python ở mức gói/đa tệp. CoverUp sử dụng vòng lặp phản hồi trực tiếp với \texttt{pytest-cov} kết hợp ngữ cảnh mã nguồn và gọi GPT-4 API để phủ các dòng/nhánh còn thiếu, đạt trung vị 80\% độ phủ dòng+nhánh trên tập dự án CodaMosa/Pynguin (so với 47\% của CodaMosa) và 89\% độ phủ tổng thể (so với 77\% của MuTAP). Tuy nhiên, toàn bộ nhóm công trình trên đều chỉ dừng ở mục tiêu độ phủ cấu trúc, chưa khai thác kiểm thử đột biến để củng cố lời khẳng định và chưa tối ưu chi phí gọi API LLM.
+Riêng trên ngôn ngữ Python, \textbf{SymPrompt} \cite{ryan2024symprompt} sử dụng \texttt{tree-sitter} trích xuất ràng buộc đường đi (\textit{path constraints}) cùng thông tin kiểu và phụ thuộc nội hàm để dẫn đường LLM, giúp tăng gấp 5 lần số ca kiểm thử đúng và tăng tương đối +26\% độ phủ trên mô hình nhỏ CodeGen2 (và trên 2 lần với GPT-4). Đáng chú ý nhất là \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) --- công trình dẫn đầu hiện nay về sinh kiểm thử hướng độ phủ cho Python ở mức gói/đa tệp. CoverUp sử dụng vòng lặp phản hồi trực tiếp với \texttt{pytest-cov} kết hợp ngữ cảnh mã nguồn và gọi GPT-4 API để phủ các dòng/nhánh còn thiếu, đạt trung vị 80\% độ phủ dòng+nhánh trên tập dự án CodaMosa/Pynguin (so với 47\% của CodaMosa) và 89\% độ phủ tổng thể (so với 77\% của MuTAP). Khảo sát tổng quan hệ thống gần đây của \textbf{Chu et al.} \cite{chu2026llmutgsurvey} trên 178 công trình (đến tháng 7/2026) cũng khẳng định hạn chế về phát hiện lỗi thật, tính hợp lệ của bộ chuẩn và chi phí/độ tin cậy công nghiệp vẫn là những bài toán mở. Tuy nhiên, toàn bộ nhóm công trình trên đều chỉ dừng ở mục tiêu độ phủ cấu trúc, chưa khai thác kiểm thử đột biến để củng cố lời khẳng định và chưa tối ưu chi phí gọi API LLM.
 
 \Needspace{4\baselineskip}
 \subsection{Sinh kiểm thử dẫn đường bởi kiểm thử đột biến và phát hiện đột biến tương đương}
 
-Để vượt qua giới hạn của độ phủ cấu trúc, nhiều công trình gần đây đã tích hợp trực tiếp kiểm thử đột biến vào vòng lặp LLM. Trên Python, \textbf{MuTAP} \cite{dakhel2024mutap} bổ sung các đột biến còn sống vào câu lệnh nhắc (không cần mô tả ngôn ngữ tự nhiên) nhằm buộc LLM tăng cường lời khẳng định; MuTAP phát hiện thêm tới 28\% mã lỗi (trong đó 17\% bị cả Pynguin và phương pháp zero/few-shot bỏ sót) và đạt 93,57\% điểm đột biến trên tập lỗi tổng hợp, nhưng chỉ hoạt động ở mức hàm đơn lẻ và chưa xử lý đột biến tương đương. \textbf{Straubinger et al.} \cite{straubinger2025mutation} tiếp cận bài toán trên Python theo quy trình \textit{Scientific Debugging} lặp lại để hình thành giả thuyết và sửa ca kiểm thử nhằm tiêu diệt đột biến (có khảo sát khả năng nhận diện đột biến tương đương của LLM); phương pháp này vượt Pynguin về cả điểm đột biến lẫn độ phủ, nhưng chính các tác giả cũng ghi nhận chi phí tính toán và gọi LLM rất cao là rào cản lớn.
+Để vượt qua giới hạn của độ phủ cấu trúc, nhiều công trình gần đây đã tích hợp trực tiếp kiểm thử đột biến vào vòng lặp LLM. Trên Python, \textbf{MuTAP} \cite{dakhel2024mutap} bổ sung các đột biến còn sống vào câu lệnh nhắc (không cần mô tả ngôn ngữ tự nhiên) nhằm buộc LLM tăng cường lời khẳng định; MuTAP phát hiện thêm tới 28\% mã lỗi (trong đó 17\% bị cả Pynguin và phương pháp zero/few-shot bỏ sót) và đạt 93,57\% điểm đột biến trên tập lỗi tổng hợp, nhưng chỉ hoạt động ở mức hàm đơn lẻ và chưa xử lý đột biến tương đương. \textbf{Straubinger et al.} \cite{straubinger2025mutation} tiếp cận bài toán trên Python theo quy trình \textit{Scientific Debugging} lặp lại để hình thành giả thuyết và sửa ca kiểm thử nhằm tiêu diệt đột biến (có khảo sát khả năng nhận diện đột biến tương đương của LLM); phương pháp này vượt Pynguin về cả điểm đột biến lẫn độ phủ, nhưng chính các tác giả cũng ghi nhận chi phí tính toán và gọi LLM rất cao là rào cản lớn. Bên cạnh đó, \textbf{RM-RF} \cite{bruches2026rmrf} (2026) huấn luyện mô hình phần thưởng không cần chạy (\textit{run-free reward model}) trên Python, Java và Go để dự đoán khả năng biên dịch/chạy, độ phủ và tỷ lệ diệt đột biến (\texttt{F1 =\penalty200\relax  0,69} trung bình), đóng vai trò bổ trợ chấm điểm nhanh thay vì thay thế kiểm chứng sandbox xác định hay bộ lọc đột biến tương đương.
 
-Trên hệ sinh thái Java và Kotlin, \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) áp dụng phản hồi đột biến lặp lại với PITest trên 204 đối tượng thuộc HumanEval-Java và LeetCode-Java, đạt điểm đột biến 89,5\% và 89,1\% đồng thời chỉ ra hiện tượng bộ kiểm thử 100\% độ phủ vẫn có thể chỉ đạt 4\% điểm đột biến; tuy nhiên MutGen dừng ở mức phương thức đơn lớp trên Java và chỉ phân tích nguyên nhân đột biến tương đương thay vì tích hợp bộ lọc. \textbf{AdverTest} \cite{chang2026advertest} đề xuất kiến trúc hai tác tử đối kháng (Test Agent và Mutant Agent) đồng tiến hóa trên Defects4J (Java), tăng khả năng phát hiện lỗi +8,56\% so với LLM tiên tiến và +63,30\% so với EvoSuite, nhưng việc vận hành đồng thời hai tác tử LLM làm gia tăng đáng kể chi phí token. Ở quy mô công nghiệp, \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Industry Track) triển khai sinh kiểm thử dẫn đường bởi đột biến nhắm lỗi riêng tư trên 10.795 lớp Android Kotlin nội bộ của Meta: hệ thống sinh 9.095 thể đột biến, 571 ca kiểm thử quyền riêng tư với tỷ lệ kỹ sư chấp nhận 73\%, và đặc biệt tích hợp một tác tử LLM phát hiện đột biến tương đương đạt Precision 0,79 / Recall 0,47 (tăng lên 0,95 / 0,96 sau bước tiền xử lý). Dù chứng minh mạnh mẽ giá trị thực tiễn của việc lọc đột biến tương đương, Meta ACH là hệ thống đóng cho Android Kotlin và không giải quyết bài toán cắt lát đa tệp Python hay tối ưu chi phí SLM--LLM.
+Trên hệ sinh thái Java, Kotlin và Python, \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) áp dụng phản hồi đột biến lặp lại với PITest trên 204 đối tượng thuộc HumanEval-Java và LeetCode-Java, đạt điểm đột biến 89,5\% và 89,1\% đồng thời chỉ ra hiện tượng bộ kiểm thử 100\% độ phủ vẫn có thể chỉ đạt 4\% điểm đột biến; tuy nhiên MutGen dừng ở mức phương thức đơn lớp trên Java và chỉ phân tích nguyên nhân đột biến tương đương thay vì tích hợp bộ lọc. \textbf{AdverTest} \cite{chang2026advertest} (bản v3, tháng 8/2026) đề xuất kiến trúc hai tác tử đối kháng (Test Agent và Mutant Agent) đồng tiến hóa trên cả Java (\texttt{Defects4J}, \texttt{GrowingBugs}) và Python (\texttt{SWE-Rebench}), tăng khả năng phát hiện lỗi +8,56\% so với LLM tiên tiến và +50,20\% so với EvoSuite; đáng chú ý, công trình này phải hoãn đánh giá lại vì phản hồi đột biến tức thì có thể tiêu tốn tới \textbf{7,29$\times$ lượng token API} \cite{straubinger2025mutation}, nhưng vẫn thiếu cả bộ lọc đột biến tương đương hai tầng lẫn định tuyến SLM--LLM. Ở quy mô công nghiệp, \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Companion, pp. 180--191, DOI \texttt{10.\penalty200\relax 1145/\penalty200\relax 3696630.\penalty200\relax 3728544}) triển khai sinh kiểm thử dẫn đường bởi đột biến nhắm lỗi riêng tư trên 10.795 lớp Android Kotlin nội bộ của Meta: hệ thống sinh 9.095 thể đột biến, 571 ca kiểm thử quyền riêng tư với tỷ lệ kỹ sư chấp nhận 73\%, và đặc biệt tích hợp một tác tử LLM phát hiện đột biến tương đương đạt Precision 0,79 / Recall 0,47 (tăng lên 0,95 / 0,96 sau bước tiền xử lý). Dù chứng minh mạnh mẽ giá trị thực tiễn của việc lọc đột biến tương đương, Meta ACH là hệ thống đóng cho Android Kotlin và không giải quyết bài toán cắt lát đa tệp Python hay tối ưu chi phí SLM--LLM.
 
 Song song với sinh kiểm thử, lĩnh vực phát hiện đột biến tương đương (\textit{Equivalent Mutant Detection --- EMD}) cũng ghi nhận bước ngoặt nhờ mô hình ngôn ngữ. Khởi đầu từ phương pháp phân tích biên dịch kinh điển \textbf{TCE} \cite{papadakis2015tce} trên C/C++ (loại bỏ nhanh đột biến tương đương tầm thường với 0 dương tính giả), nghiên cứu của \textbf{Tian et al.} \cite{tian2024emd} (ISSTA 2024) là công trình đầu tiên đánh giá LLM cho EMD trên 3.302 cặp thể đột biến Java, chứng minh LLM vượt trung bình +35,69\% chỉ số F1 so với các phương pháp EMD truyền thống, trong đó chiến lược tinh chỉnh biểu diễn nhúng mã nguồn (\textit{fine-tuned code embedding}) cân bằng tốt nhất giữa độ chính xác và thời gian suy luận. Nghiên cứu mở rộng \textbf{Shu et al.} \cite{shu2026multilingualemd} trên 3.302 cặp Java và 1.088 cặp C tiếp tục khẳng định năng lực tổng quát hóa đa ngôn ngữ của LLM với thời gian suy luận tương đương học máy truyền thống. Bên cạnh đó, khảo sát toàn diện của \textbf{Wang et al.} \cite{wang2024llmmutationstudy} trên 851 lỗi thật Java với 7 LLM mở/đóng đã hệ thống hóa ưu nhược điểm và tỷ lệ phát sinh đột biến tương đương khi dùng LLM trong kiểm thử đột biến. Tuy vậy, hiện vẫn chưa có nghiên cứu nào thiết kế bộ lọc đột biến tương đương hai tầng nhẹ, mã nguồn mở dành riêng cho Python đa tệp và tích hợp chặt với cơ chế định tuyến chi phí.
 
 \Needspace{4\baselineskip}
 \subsection{Định tuyến mô hình ngôn ngữ tối ưu chi phí và mô hình ngôn ngữ cỡ nhỏ cho Kỹ thuật phần mềm}
 
-Trong lĩnh vực tối ưu hóa chi phí suy luận LLM tổng quát, \textbf{FrugalGPT} \cite{chen2023frugalgpt} đặt nền móng cho mô hình \textbf{định tuyến theo tầng} (\textit{LLM cascade}) kết hợp thích nghi câu lệnh nhắc và xấp xỉ, chứng minh khả năng đạt hiệu năng tương đương GPT-4 với mức giảm chi phí tới 98\% (hoặc tăng +4\% độ chính xác ở cùng mức chi phí). \textbf{AutoMix} \cite{aggarwal2024automix} (NeurIPS 2024) cho phép SLM tự kiểm chứng câu trả lời theo kiểu few-shot và sử dụng bộ định tuyến POMDP để quyết định leo thang lên LLM lớn, giúp tiết kiệm trên 50\% chi phí tính toán trên 5 bộ dữ liệu suy luận. \textbf{RouteLLM} \cite{ong2024routellm} huấn luyện bộ định tuyến phân loại truy vấn giữa mô hình yếu và mô hình mạnh từ dữ liệu ưu tiên của con người (\textit{human preference}), giảm hơn 2 lần chi phí trong khi giữ nguyên chất lượng.
+Trong lĩnh vực tối ưu hóa chi phí suy luận LLM tổng quát, \textbf{FrugalGPT} \cite{chen2023frugalgpt} đặt nền móng cho mô hình \textbf{định tuyến theo tầng} (\textit{LLM cascade}) kết hợp thích nghi câu lệnh nhắc và xấp xỉ, chứng minh khả năng đạt hiệu năng tương đương GPT-4 với mức giảm chi phí tới 98\% (hoặc tăng +4\% độ chính xác ở cùng mức chi phí). \textbf{AutoMix} \cite{aggarwal2024automix} (NeurIPS 2024) cho phép SLM tự kiểm chứng câu trả lời theo kiểu few-shot và sử dụng bộ định tuyến POMDP để quyết định leo thang lên LLM lớn, giúp tiết kiệm trên 50\% chi phí tính toán trên 5 bộ dữ liệu suy luận. \textbf{RouteLLM} \cite{ong2024routellm} huấn luyện bộ định tuyến phân loại truy vấn giữa mô hình yếu và mô hình mạnh từ dữ liệu ưu tiên của con người (\textit{human preference}), giảm hơn 2 lần chi phí trong khi giữ nguyên chất lượng. Mới nhất, \textbf{RADA} \cite{yang2026rada} (tháng 12/2026) điều phối cộng tác SLM--LLM ở mức từng bước (\textit{Accept, Repair, or Restart}) bằng bộ ước lượng rủi ro học được trên bài toán suy luận --- khác với PyMutRoute sử dụng tín hiệu thực thi xác định từ \texttt{pytest}/\texttt{mutmut}.
 
 Gần đây, ý tưởng định tuyến mô hình đã bắt đầu được chuyển giao sang Kỹ thuật phần mềm, nhưng chủ yếu tập trung vào bài toán sửa lỗi tự động (\textit{issue repair}) trên SWE-bench. \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026 DL4C Workshop) chứng minh tính tối ưu Bayes của chiến lược định tuyến theo quỹ đạo thời gian (\textit{temporal trajectory routing}): cho mô hình rẻ chạy thăm dò vài bước trước rồi dựa vào quỹ đạo trung gian để quyết định tiếp tục hay leo thang sang LLM tiên tiến. Tuy nhiên, SWE-Router cần huấn luyện một mô hình định giá (\textit{value model}) trên dữ liệu quỹ đạo của bài toán sửa lỗi thay vì tận dụng tín hiệu thực thi xác định của kiểm thử. \textbf{Triage} \cite{madeyski2026triage} phân luồng 300 tác vụ SWE-bench Lite vào 3 tầng LLM (nhẹ/chuẩn/nặng) dựa trên các chỉ số sức khỏe mã nguồn tĩnh (\textit{code health signals}) trước khi thực thi và thiết lập hai điều kiện toán học để định tuyến đạt hiệu quả chi phí, nhưng chưa phản ứng động theo kết quả chạy mã trong vòng lặp.
 
@@ -371,7 +377,7 @@ Bảng 1.1 tổng hợp đối chiếu các công trình tiêu biểu nhất gia
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
-  \caption{So sánh tổng quan PyMutRoute với các công trình tiêu biểu (2023--2026).}
+  \caption{So sánh tổng quan PyMutRoute với các công trình tiêu biểu (2023--2026, cập nhật 12/2026).}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{llcccc}
     \toprule
@@ -382,13 +388,13 @@ Bảng 1.1 tổng hợp đối chiếu các công trình tiêu biểu nhất gia
     \textbf{MuTAP} \cite{dakhel2024mutap} (IST 2024) & Python · Hàm đơn lẻ & Gián tiếp & \checkmark (Surviving mutants) & --- & --- \\
     \textbf{HITS} \cite{wang2024hits} (ASE 2024) & Java · Hàm phức tạp (cắt lát nội hàm) & \checkmark & --- & --- & --- \\
     \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) & Python · Gói / Đa tệp & \checkmark (\texttt{pytest-cov}) & --- & --- & --- (API LLM đắt) \\
-    \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Ind.) & Android Kotlin · Lớp (nội bộ Meta) & --- & \checkmark (Đột biến có đích) & \checkmark (Tác tử LLM) & --- (Hệ thống đóng) \\
-    \textbf{Straubinger et al.} \cite{straubinger2025mutation} (arXiv 2025) & Python · Hàm / Mô-đun & \checkmark & \checkmark (Scientific Debugging) & Một phần (đánh giá) & --- (Chi phí cao) \\
+    \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Comp.) & Android Kotlin · Lớp (nội bộ Meta) & --- & \checkmark (Đột biến có đích) & \checkmark (Tác tử LLM) & --- (Hệ thống đóng) \\
+    \textbf{Straubinger et al.} \cite{straubinger2025mutation} (arXiv 2025) & Python · Hàm / Mô-đun & \checkmark & \checkmark (Scientific Debugging) & Một phần (đánh giá) & --- (Chi phí tới 7,29$\times$ token) \\
     \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) & Java · Phương thức đơn lớp & \checkmark & \checkmark (PITest lặp) & --- & --- \\
-    \textbf{AdverTest} \cite{chang2026advertest} (arXiv 2026) & Java · Lớp / Phương thức (Defects4J) & \checkmark & \checkmark (Đối kháng T--M) & --- & --- (2 tác tử LLM) \\
+    \textbf{AdverTest} \cite{chang2026advertest} (arXiv 2026 v3) & Java (\texttt{Defects4J}) \& Python (\texttt{SWE-Rebench}) & \checkmark & \checkmark (Đối kháng T--M) & --- & --- (2 tác tử LLM) \\
     \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026 DL4C) & Python · Kho mã nguồn (\textit{Sửa lỗi}, không phải sinh test) & --- & --- & --- & \checkmark (Định tuyến quỹ đạo) \\
     \textbf{Triage} \cite{madeyski2026triage} (arXiv 2026) & Python · Kho mã nguồn (\textit{Sửa lỗi}, không phải sinh test) & --- & --- & --- & \checkmark (Tĩnh, 3 tầng) \\
-    \textbf{PyMutRoute (Đề xuất)} & \textbf{Python · Dự án đa tệp (Cắt lát AST \& Đồ thị lời gọi)} & \textbf{\checkmark} & \textbf{\checkmark (\texttt{mutmut})} & \textbf{\checkmark (2 tầng AST + SLM)} & \textbf{\checkmark (Định tuyến theo tầng SLM$\rightarrow$LLM)} \\
+    \textbf{PyMutRoute (v2.0)} & \textbf{Python · Dự án đa tệp (Cắt lát AST \& Đồ thị lời gọi)} & \textbf{\checkmark} & \textbf{\checkmark (\texttt{mutmut} + Batch)} & \textbf{\checkmark (2 tầng AST + Veto + SLM)} & \textbf{\checkmark (C3 + Tri-Zone)} \\
     \bottomrule
   \end{tabular}%
   }
@@ -412,7 +418,7 @@ Từ Bảng 1.1 và phân tích ở Mục 1.3, có thể khẳng định \textbf
   \item \textbf{C2 bảo vệ hiệu quả chi phí của C3:} Nếu thiếu bộ lọc đột biến tương đương C2, các đột biến tương đương (về bản chất không bao giờ bị tiêu diệt được) sẽ chắc chắn sống vượt quá $m$ vòng lặp, liên tục kích hoạt leo thang sai sang LLM tiên tiến ở C3 và làm sụp đổ hoàn toàn lợi ích tiết kiệm chi phí của cơ chế định tuyến theo tầng.
 \end{itemize}
 
-\textit{(Ghi chú tài liệu tham khảo: đối với Meta ACH \cite{foster2025ach}, nghiên cứu sử dụng thông tin thư mục đã xác minh từ bản tiền xuất bản \texttt{ar\penalty200\relax Xiv:\penalty200\relax 2501.\penalty200\relax 12862} [FSE 2025 Industry Track].)}
+\textit{(Ghi chú tài liệu tham khảo: đối với Meta ACH \cite{foster2025ach}, thông tin thư mục đã được xác minh chính thức qua CrossRef API với DOI \texttt{10.\penalty200\relax 1145/\penalty200\relax 3696630.\penalty200\relax 3728544} --- FSE Companion '25, pp. 180--191.)}
 
 \medskip
 
@@ -605,7 +611,7 @@ Hình 2.1 minh họa sơ đồ ca sử dụng tổng thể của hệ thống Py
   % System boundary
   \draw[dashed, thick, draw=navyaccent!50, fill=white, rounded corners=6pt]
     (3.7,-2.45) rectangle (14.1, 4.15);
-  \node[font=\sffamily\small\bfseries, text=navyaccent] at (8.9, 3.82) {Hệ thống PyMutRoute v0.1.0};
+  \node[font=\sffamily\small\bfseries, text=navyaccent] at (8.9, 3.82) {Hệ thống PyMutRoute v0.2.0};
 
   % Actors cleanly aligned on left (zero crossing edges)
   \node[actor] (dev) at (0.6, 2.2) {Lập trình viên Python};
@@ -1205,6 +1211,21 @@ Ba đóng góp C1, C2 và C3 không phải là sự ghép nối cơ học ba k�
 
 Các giả thuyết về hiệu quả độc lập và tác động cộng hưởng này sẽ được kiểm chứng định lượng thông qua bộ thực nghiệm RQ1--RQ4 (bao gồm Ablation Study và Sensitivity Analysis) trình bày trong Chương 5.
 
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Kiến trúc nâng cấp PyMutRoute v2.0 (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0})}
+
+Nhằm giải quyết triệt để hai nút thắt phát hiện sau chiến dịch v1.0 (thời gian thực thi trung bình \texttt{63,22} phút/dự án và tỷ lệ dương tính giả C2 Tầng 2 do chuỗi ngoại lệ \texttt{raise}), phiên bản \textbf{PyMutRoute v2.0} bổ sung bốn mô-đun nâng cấp tương thích ngược hoàn toàn với lõi C1--C2--C3:
+
+\begin{enumerate}
+  \item \textbf{Thực thi song song cấp biểu tượng và bộ nhớ đệm chia sẻ (\texttt{V2.\penalty200\relax 3.\penalty200\relax 3/\penalty200\relax V2.\penalty200\relax 3.\penalty200\relax 5}):} \texttt{pipeline.\penalty200\relax py} điều phối các biểu tượng độc lập qua \texttt{Thread\penalty200\relax Pool\penalty200\relax Executor} có giới hạn (\texttt{W=\penalty200\relax 6}), được bảo vệ bởi semaphore riêng cho từng tầng mô hình (khớp \texttt{OLLAMA\_\penalty200\relax NUM\_\penalty200\relax PARALLEL=\penalty200\relax 6}), kết nối HTTP keep-alive, thu hẹp phạm vi đo độ phủ Pha A ở mức từng biểu tượng, khử trùng lặp hàm mục tiêu và ghi nhớ khóa băm SHA-256 cùng phán quyết C2 (\texttt{Cached\penalty200\relax Equivalence\penalty200\relax Filter}).
+  \item \textbf{Động cơ đột biến bền vững/gia tăng, Batch Killing và dừng sớm thích ứng (\texttt{V2.\penalty200\relax 1/\penalty200\relax V2.\penalty200\relax 3.\penalty200\relax 2}):} \texttt{Mutation\penalty200\relax Session} cô lập \texttt{mutmut} trong bản sao workspace riêng (\texttt{PYTHONHASHSEED=\penalty200\relax 0}, \texttt{killpg} \texttt{SIGKILL}), lưu đệm diff đột biến và xác minh trực tiếp qua biến \texttt{MUTANT\_\penalty200\relax UNDER\_\penalty200\relax TEST} để bỏ qua cache lỗi thời của \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1}. Hàm \texttt{group\_\penalty200\relax mutants\_\penalty200\relax for\_\penalty200\relax batch()} gom nhóm đột biến liên quan theo lô (\textbf{\texttt{B=\penalty200\relax 3}}) nhằm phân bổ chi phí suy luận và tái chạy \texttt{pytest}; cơ chế dừng sớm thích ứng Pha A/B dừng ngay các vòng lặp bão hòa độ phủ hoặc không tiêu diệt thêm đột biến, đồng thời loại bỏ ứng viên trùng lặp hoặc thoái lui độ phủ \textit{trước} khi gọi \texttt{mutmut}.
+  \item \textbf{Gia cố độ chính xác C2 v2 (\texttt{V2.\penalty200\relax 2}):} Tầng 1 siết chặt luật biểu thức thuần túy, bổ sung \textbf{Luật 6 Bytecode TCE} và bốn chốt chặn xác định \textbf{Hard Non-Equivalent Veto Guards} (\texttt{check\_\penalty200\relax non\_\penalty200\relax equivalent\_\penalty200\relax veto}: chuỗi ngoại lệ \texttt{raise}, giá trị tham số mặc định, khóa/chuỗi hằng và hoán đổi \texttt{None}) gắn nhãn \texttt{killable} tức thì trước Tầng 2. Tầng 2 chuyển sang câu lệnh nhắc \textit{counterexample-first} (bắt buộc tìm phản ví dụ phân biệt), nâng ngưỡng \texttt{confidence\_\penalty200\relax threshold} từ \texttt{0,70} lên \textbf{\texttt{0,85}}, chặn điểm \texttt{NaN}/\texttt{Infinity} và hỗ trợ \texttt{self\_\penalty200\relax consistency\_\penalty200\relax passes}.
+  \item \textbf{Bộ định tuyến dự đoán Tri-Zone XGBoost hiệu chỉnh Platt (\texttt{V2.\penalty200\relax 3.\penalty200\relax 1}):} \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} sử dụng 7 mô hình LOFO lồng nhau không rò rỉ dữ liệu (\texttt{results/\penalty200\relax models/\penalty200\relax predictive\_\penalty200\relax router\_\penalty200\relax lofo\_\penalty200\relax *.\penalty200\relax json}) huấn luyện trên 14 đặc trưng AST tĩnh (đã \texttt{dedent}, không đọc đĩa trong \texttt{decide()}). Hai ngưỡng xác suất hiệu chỉnh $(\tau_{\text{low}}, \tau_{\text{high}}) = (0,85;\ 0,92)$ chia biểu tượng thành 3 vùng: \textit{Zone 1} (ưu tiên SLM nhanh), \textit{Zone 2} (định tuyến phân tầng bảo thủ) và \textit{Zone 3} (chuyển thẳng Tầng 2 LLM).
+\end{enumerate}
+
 % === ch4_cai_dat.md ===
 
 \chapter{Cài đặt, Đóng gói Sản phẩm và Kiểm thử Hệ thống}
@@ -1409,7 +1430,7 @@ Kết quả trên khẳng định độ tin cậy kỹ thuật cao của sản p
 \Needspace{5\baselineskip}
 \section{Tổng kết Chương 4}
 
-Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm \textbf{PyMutRoute v0.1.0}. Hệ thống không chỉ dừng ở mức mã nguồn thực nghiệm mà đã hoàn thiện đầy đủ 3 giao diện sử dụng thực tế (CLI, GitHub Action, Web Dashboard), vượt qua 162 ca kiểm thử cốt lõi trong bảng trên với độ phủ 87\% tổng thể (90,6\% phần lõi) và đóng gói thành công tệp wheel cài đặt sạch; sau đó gói mã nguồn được mở rộng lên \textbf{38 tệp nguồn trong \texttt{src/\penalty200\relax pymutroute/\penalty200\relax }} (bổ sung mô-đun định tuyến dự đoán XGBoost \texttt{router/\penalty200\relax predictive.\penalty200\relax py} và mô-đun phát hiện/tái cấu trúc mùi kiểm thử \texttt{smells/\penalty200\relax } kèm bộ kiểm thử đơn vị riêng) và đều đạt sạch 100\% \texttt{ruff}, \texttt{mypy --strict} và \texttt{pytest}. Sản phẩm hoàn thiện này là nền tảng vững chắc để trình bày toàn bộ kết quả thực nghiệm đa seed (\texttt{300/\penalty200\relax 300} lượt chạy) và các đánh giá mở rộng ở Chương 5.
+Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm \textbf{PyMutRoute v0.1.0} (hoàn thiện 3 giao diện CLI, GitHub Action, Web Dashboard và đóng gói wheel cài đặt sạch; độ phủ 87\% tổng thể và 90,6\% phần lõi ở 162 ca kiểm thử cơ sở). Trên nền tảng đó, phiên bản \textbf{PyMutRoute \texttt{v0.\penalty200\relax 2.\penalty200\relax 0}} mở rộng lên \textbf{38 tệp nguồn trong \texttt{src/\penalty200\relax pymutroute/\penalty200\relax }} với đầy đủ kiểu tĩnh nghiêm ngặt (\texttt{mypy --strict} 0 lỗi, \texttt{ruff} 0 lỗi), tích hợp đo lường thời gian chi tiết (\texttt{Timing\penalty200\relax Breakdown}, \texttt{cpu\_\penalty200\relax sum\_\penalty200\relax elapsed\_\penalty200\relax s}, \texttt{network\_\penalty200\relax retries}, \texttt{timing\_\penalty200\relax contaminated}), ghi đè mô hình qua \texttt{PMR\_\penalty200\relax PREDICTIVE\_\penalty200\relax MODEL\_\penalty200\relax PATH}, bộ kiểm toán C2 v2 (\texttt{experiments/\penalty200\relax scripts/\penalty200\relax audit\_\penalty200\relax c2\_\penalty200\relax v2.\penalty200\relax py} và \texttt{label\_\penalty200\relax mutants.\penalty200\relax py --include-\penalty200\relax context}), sổ tay thực nghiệm Colab L4 (\texttt{scripts/\penalty200\relax colab\_\penalty200\relax v2\_\penalty200\relax runner.\penalty200\relax ipynb}, \texttt{scripts/\penalty200\relax colab\_\penalty200\relax v2\_\penalty200\relax ablation\_\penalty200\relax runner.\penalty200\relax ipynb}), và mở rộng bộ kiểm thử ngoại tuyến lên \textbf{273 ca \texttt{pytest} đạt xanh (1 deselected)} cùng \textbf{58/58 tạo tác v1.0} kiểm chứng nguyên vẹn qua \texttt{results/\penalty200\relax MANIFEST.\penalty200\relax sha256}. Nền tảng kỹ thuật vững chắc này đảm bảo tính tái lập hoàn chỉnh cho toàn bộ thực nghiệm v1.0 và v2.0 ở Chương 5.
 
 % === ch5_thuc_nghiem.md ===
 
@@ -1900,6 +1921,232 @@ Khi kích hoạt \textit{live} \texttt{Test\penalty200\relax Smell\penalty200\re
 \end{table}
 
 
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{Đánh giá Phiên bản Tối ưu PyMutRoute v2.0 (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0}, 150/150 lượt sạch Colab L4)}
+
+Khắc phục hai nút thắt phát hiện ở bản v1.0 (thời gian chạy trung bình \texttt{63,22} phút/dự án và dương tính giả C2 Tầng 2), toàn bộ chiến dịch v2.0 gồm \textbf{120 lượt benchmark chính} (\texttt{v2\_full} và \texttt{v2\_pure\_llm} sạch trên 20 dự án MultiFileTest $\times$ 3 seed \texttt{\{42, 1337, 2026\}}) và \textbf{30 lượt ablation Gói 2} (6 dự án lõi, \texttt{seed=\penalty200\relax 42}) được thực thi trên cùng phần cứng \textbf{Google Colab L4 (\texttt{12 vCPU}, \texttt{24 GB VRAM}, \texttt{OLLAMA\_\penalty200\relax NUM\_\penalty200\relax PARALLEL=\penalty200\relax 6}, \texttt{W=\penalty200\relax 6}, \texttt{B=\penalty200\relax 3})} với \texttt{0} retry và \texttt{0} \texttt{not\_checked} khi chấm trong Docker cô lập \texttt{--network=\penalty200\relax none}. Toàn bộ chi phí quy đổi đồng nhất theo đơn giá nội bộ \texttt{deepseek-\penalty200\relax v4-\penalty200\relax pro} (\texttt{\$0,27/\penalty200\relax \$1,10} mỗi 1M token; gateway ngoài \texttt{1gw.\penalty200\relax gwai.\penalty200\relax cloud} $\approx 2,97\times$). Số liệu gốc lưu tại \texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax *.\penalty200\relax csv}, bảng Markdown tại \texttt{thesis/\penalty200\relax tables/\penalty200\relax v2\_\penalty200\relax *.\penalty200\relax md}, và biểu đồ SVG tại \texttt{paper/\penalty200\relax figures/\penalty200\relax v2\_\penalty200\relax *.\penalty200\relax svg}.
+
+\Needspace{4\baselineskip}
+\subsection{Kết quả Benchmark Chính v2.0 (120/120 lượt sạch) và Kiểm định Holm--Bonferroni}
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{So sánh PyMutRoute v2.0 (\texttt{120} lượt sạch Colab L4) với các baseline v1.0 (\texttt{60} lượt/phương pháp; \texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax rq1\_\penalty200\relax summary.\penalty200\relax csv}, \texttt{v2\_\penalty200\relax rq1\_\penalty200\relax stats.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Phương pháp ($n=60$)} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\_all (\%)} & \textbf{MS\_cov (\%)} & \textbf{Chi phí (USD)} & \textbf{MS/1¢} & \textbf{Time TB (phút)} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 96,40 & 87,10 & 80,29 & 71,60 & 83,63 & \textbf{\$2,6260} & \textbf{16,36} & \textbf{6,11} \\
+    \texttt{v2\_full} (bỏ \texttt{doudizhu 0\%}, $n=58$) & 99,73 & 90,10 & 83,06 & 74,07 & 86,51 & \$2,5343 & 16,95 & 6,16 \\
+    \texttt{v2\_pure\_llm} & 94,82 & 90,64 & 85,75 & \textbf{79,85} & \textbf{86,70} & \$3,4963 & 13,70 & \textbf{5,24} \\
+    \texttt{v1\_full} & 96,57 & 89,04 & 82,27 & 71,06 & 79,80 & \$3,9335 & 10,84 & 63,22 \\
+    \texttt{v1\_llm\_only} & 94,92 & \textbf{91,27} & \textbf{86,89} & 68,82 & 73,81 & \$5,2463 & 7,87 & 35,86 \\
+    \texttt{v1\_coverup} & \textbf{98,02} & 86,11 & 78,94 & 57,61 & 69,27 & \$2,9273 & 11,81 & 8,70 \\
+    \texttt{v1\_slm\_only} & 73,33 & 21,76 & 9,16 & 4,59 & 45,71 & \$0,0000 & --- & 36,94 \\
+    \texttt{v1\_pynguin} & 46,11 & 56,34 & 41,82 & 8,77 & 18,70 & \$0,0000 & --- & 4,81 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\textwidth,
+  height=6.5cm,
+  xlabel={Thời gian trung bình mỗi dự án (phút)},
+  ylabel={MS\textsubscript{all} trung bình (\%)},
+  xmin=0, xmax=72,
+  ymin=0, ymax=92,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[only marks, mark=*, mark size=3.3pt, color=navyaccent]
+    coordinates {(6.11,71.60) (5.24,79.85)};
+  \addplot[only marks, mark=square*, mark size=2.8pt, color=gray!80!black]
+    coordinates {(63.22,71.06) (35.86,68.82) (8.70,57.61) (36.94,4.59) (4.81,8.77)};
+  \draw[->, thick, teal!75!black, dashed] (axis cs:63.22,71.06)
+    -- node[above, font=\footnotesize\bfseries]{nhanh hơn $10{,}35\times$} (axis cs:7.6,71.60);
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:7.5,66.5) {v2\_full (\$2,63)};
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:6.8,82.0) {v2\_pure\_llm (\$3,50)};
+  \node[anchor=north, font=\footnotesize] at (axis cs:63.22,68.0) {v1\_full};
+  \node[anchor=north, font=\footnotesize] at (axis cs:35.86,65.5) {v1\_llm\_only};
+  \node[anchor=west, font=\footnotesize] at (axis cs:10.0,56.5) {CoverUp};
+  \node[anchor=south, font=\footnotesize] at (axis cs:36.94,7.0) {v1\_slm};
+  \node[anchor=west, font=\footnotesize] at (axis cs:6.2,10.5) {Pynguin};
+\end{axis}
+\end{tikzpicture}
+\caption{Biên tốc độ--điểm đột biến v2.0 trên 20 dự án (60 lượt/phương pháp): thời gian giảm từ 63,22 xuống 6,11 phút/dự án, chi phí 60 lượt chỉ \$2,6260.}
+\end{figure}
+
+
+\begin{itemize}
+  \item \textbf{Tăng tốc vượt mục tiêu và dẫn đầu hiệu suất chi phí:} \texttt{v2\_full} giảm \textbf{90,34\%} thời gian thực thi so với \texttt{v1\_full} (\textbf{10,35$\times$}: \texttt{63,22 $\rightarrow$ 6,11} phút/repo, trung vị \texttt{5,33} phút; $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12} = 0,000$ \textit{large}), giảm \textbf{82,97\%} thời gian và \textbf{49,95\%} chi phí so với \texttt{v1\_llm\_only} (cả hai $p_{\text{adj}} = 7,64 \times 10^{-6}$), nhanh hơn \texttt{v1\_coverup} \textbf{29,79\%} ($p_{\text{adj}} = 0,0215$) với \textbf{+13,99 đpt} MS\_all ($p_{\text{adj}} = 0,3162$).
+  \item \textbf{Đối sánh trực diện \texttt{v2\_full} vs. \texttt{v2\_pure\_llm}:} \texttt{v2\_full} tiết kiệm \textbf{24,89\%} tổng chi phí API (\texttt{\$2,6260} vs. \texttt{\$3,4963}; $n=20$: $p_{\text{adj}} = 9,54 \times 10^{-5}$, $\hat{A}_{12} = 0,333$ \textit{medium}; $n=60$: $p_{\text{adj}} = 2,0 \times 10^{-8}$) và đạt \textbf{16,36 MS/1¢} (cao nhất toàn bảng), đổi lấy thời gian chậm hơn \texttt{52,0s} (\texttt{+16,54\%}, $p_{\text{adj}} = 0,0214$) và MS\_all thấp hơn \texttt{8,25 đpt} ($p_{\text{adj}} = 0,0769$ \textit{ns} ở $n=20$; $p_{\text{adj}} = 2,66 \times 10^{-5}$ ở $n=60$; MS\_cov \texttt{-3,07 đpt}, $p_{\text{adj}} = 0,0126$).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Phân rã Thời gian CPU theo Từng Pha (\texttt{n=\penalty200\relax 60} lượt/phương pháp)}
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Phân rã thời gian CPU cộng dồn trung bình theo từng pha và hệ số tăng tốc song song hiệu dụng (\texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax timing\_\penalty200\relax breakdown.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Phương pháp} & \textbf{\texttt{phase\_a\_slm}} & \textbf{\texttt{phase\_a\_llm}} & \textbf{\texttt{phase\_b\_llm}} & \textbf{\texttt{mutmut\_init}} & \textbf{\texttt{phase\_\penalty200\relax a\_\penalty200\relax pytest}} & \textbf{\texttt{mutmut\_exec}} & \textbf{\texttt{c2\_filter}} & \textbf{\texttt{CPU sum} (s)} & \textbf{\texttt{Wall} (s)} & \textbf{Tăng tốc} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 576,8 s (36,73\%) & 423,9 s (26,99\%) & 156,8 s (9,99\%) & 139,6 s (8,89\%) & 130,5 s (8,31\%) & 78,7 s (5,01\%) & 32,6 s (2,08\%) & 1.570,5 & 366,4 & \textbf{4,29$\times$} \\
+    \texttt{pure\_llm} & 0,0 s (0,00\%) & 706,0 s (63,91\%) & 130,0 s (11,77\%) & 142,4 s (12,89\%) & 69,5 s (6,29\%) & 43,2 s (3,91\%) & 0,0 s (0,00\%) & 1.104,7 & 314,4 & 3,51$\times$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked,
+  bar width=16pt,
+  width=0.88\textwidth,
+  height=4.6cm,
+  xmin=0, xmax=100,
+  xlabel={Tỷ trọng thời gian CPU cộng dồn trung bình (\%)},
+  symbolic y coords={purellm,vfull},
+  ytick=data,
+  yticklabels={\texttt{pure\_llm},\texttt{v2\_full}},
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=4, font=\footnotesize, draw=none},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=teal!75] coordinates {(36.73,vfull) (0.0,purellm)};
+  \addplot[fill=navyaccent!80] coordinates {(26.99,vfull) (63.91,purellm)};
+  \addplot[fill=orange!80] coordinates {(9.99,vfull) (11.77,purellm)};
+  \addplot[fill=purple!60] coordinates {(8.89,vfull) (12.89,purellm)};
+  \addplot[fill=cyan!60!black] coordinates {(8.31,vfull) (6.29,purellm)};
+  \addplot[fill=red!65] coordinates {(5.01,vfull) (3.91,purellm)};
+  \addplot[fill=gray!60] coordinates {(4.08,vfull) (1.22,purellm)};
+  \legend{PA-SLM,PA-LLM,PB-LLM,MM-Init,PA-pytest,MM-Exec,C2+Khác}
+\end{axis}
+\end{tikzpicture}
+\caption{Cơ cấu thời gian CPU cộng dồn theo pha (60 lượt/phương pháp; \texttt{v2\_full}: 1.570,5\,s CPU $\rightarrow$ 366,4\,s thực, $4{,}29\times$; \texttt{pure\_llm}: 1.104,7\,s $\rightarrow$ 314,4\,s).}
+\end{figure}
+
+
+\textit{(Các pha phụ còn lại của \texttt{v2\_full}: \texttt{phase\_\penalty200\relax b\_\penalty200\relax pytest\_\penalty200\relax s =\penalty200\relax  17,6s [1,12\%]}, \texttt{mutmut\_\penalty200\relax show\_\penalty200\relax s =\penalty200\relax  10,3s [0,65\%]}, \texttt{phase\_\penalty200\relax b\_\penalty200\relax slm\_\penalty200\relax s =\penalty200\relax  3,5s [0,22\%]}, \texttt{slice\_\penalty200\relax s =\penalty200\relax  0,02s [0,00\%]}.)}
+
+\Needspace{4\baselineskip}
+\subsection{Ablation Tốc độ Cùng Phần cứng L4 và Tri-Zone LOFO (Gói 2, \texttt{30/\penalty200\relax 30} lượt sạch)}
+
+Để tách bạch tác động thuật toán khỏi khác biệt phần cứng T4 $\rightarrow$ L4, \textbf{Bảng 5.14} trình bày 30 lượt chạy sạch trên 6 dự án lõi (\texttt{slugify}, \texttt{blackjack}, \texttt{fuzzywuzzy}, \texttt{keras\_\penalty200\relax preprocessing}, \texttt{stock2}, \texttt{svm}; \texttt{seed=\penalty200\relax 42}) trên cùng máy Colab L4. Mô hình XGBoost hiệu chỉnh Platt LOFO lồng nhau (không rò rỉ dữ liệu, \texttt{1.\penalty200\relax 056} symbol v2) đạt \textbf{ROC-AUC = 0,7103}, \textbf{PR-AUC = 0,9620} (từng họ \texttt{0,7407--0,7618}), cấu hình Tri-Zone $(\tau_{\text{low}}, \tau_{\text{high}}) = (0,85;\ 0,92)$.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Ablation tốc độ Gói 2 trên cùng phần cứng Colab L4 và Tri-Zone LOFO (6 dự án lõi, \texttt{seed=\penalty200\relax 42}, \texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax ablation\_\penalty200\relax summary.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Biến thể} & \textbf{Tổng Time (phút)} & \textbf{$\Delta$ Time} & \textbf{MS\_all (\%)} & \textbf{MS\_cov (\%)} & \textbf{Line (\%)} & \textbf{SLM / LLM} & \textbf{Chi phí (USD)} & \textbf{$\Delta$ vs. \texttt{pure\_llm}} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 31,31 & 0,0\% & 76,43 & 85,05 & 93,06 & 235 / 158 & \textbf{\$0,1780} & \textbf{-33,7\%} \\
+    \texttt{pure\_llm} & 29,04 & -7,2\% & \textbf{84,52} & \textbf{90,14} & 95,23 & 0 / 159 & \$0,2685 & 0,0\% \\
+    \texttt{v2\_\penalty200\relax predictive\_\penalty200\relax trizone} (6 dự án) & 30,77 & -1,7\% & 72,34 & 85,73 & 88,10 & \textbf{99} / 153 & \$0,2413 & -10,1\% \\
+    \textit{bỏ outlier \texttt{slugify} (5/6)} & 28,81 & +4,3\% & \textbf{83,48} & 89,81 & 94,89 & 96 / 146 & \$0,2307 & -8,5\% \\
+    \texttt{no\_\penalty200\relax persistent} & \textbf{29,23} & -6,7\% & 77,97 & 83,03 & \textbf{95,57} & 239 / 160 & \$0,1899 & -29,3\% \\
+    \texttt{no\_batch} (\texttt{B=\penalty200\relax 1}) & 40,74 & \textbf{+30,1\%} & 77,25 & 83,12 & 95,14 & 235 / 185 & \$0,2066 & -23,0\% \\
+    \texttt{no\_\penalty200\relax early\_\penalty200\relax stop} & 39,60 & \textbf{+26,5\%} & 79,79 & 87,38 & 93,78 & 214 / 196 & \$0,2432 & -9,4\% \\
+    \texttt{no\_parallel} (\texttt{W=\penalty200\relax 1}, tắt cache) & \textbf{100,06} & \textbf{+219,6\%} & 75,39 & 85,06 & 92,83 & 220 / 168 & \$0,1899 & -29,3\% \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar,
+  bar width=10pt,
+  width=0.88\textwidth,
+  height=6.0cm,
+  xmin=0, xmax=118,
+  xlabel={Tổng thời gian thực 6 dự án (phút)},
+  symbolic y coords={noparallel,nobatch,noearlystop,vfull,trizone,nopersistent,purellm},
+  ytick=data,
+  yticklabels={\texttt{no\_parallel},\texttt{no\_batch},\texttt{no\_early\_stop},\texttt{v2\_full},\texttt{trizone},\texttt{no\_persistent},\texttt{pure\_llm}},
+  nodes near coords,
+  nodes near coords style={font=\footnotesize},
+  grid=major,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    (29.04,purellm) (29.23,nopersistent) (30.77,trizone) (31.31,vfull)
+    (39.60,noearlystop) (40.74,nobatch) (100.06,noparallel)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{Ablation tốc độ cùng phần cứng trên 6 dự án lõi (\texttt{seed=42}, Colab L4): bỏ song song hóa/bộ nhớ đệm làm chậm $3{,}20\times$ ($+219{,}6\%$).}
+\end{figure}
+
+
+\begin{itemize}
+  \item \textbf{Xếp hạng đóng góp tốc độ:} Song song hóa \& bộ nhớ đệm (\textbf{3,20$\times$} chậm hơn nếu tắt), Batch Mutant Killing \texttt{B=\penalty200\relax 3} (\textbf{+30,1\%} thời gian, \texttt{mutmut\_\penalty200\relax exec\_\penalty200\relax s} \texttt{3,24$\times$} từ \texttt{56,9 $\rightarrow$ 184,1s}, \textbf{+16,1\%} chi phí), và Dừng sớm thích ứng (\textbf{+26,5\%} thời gian, \texttt{phase\_\penalty200\relax b\_\penalty200\relax llm\_\penalty200\relax s} \texttt{+75,0\%}, \textbf{+36,6\%} chi phí đổi lấy \texttt{+3,36 đpt} MS\_all). Phiên \texttt{persistent} cho kết quả \textbf{trung tính} trên \texttt{mutmut 3.\penalty200\relax 8} (\texttt{CPU sum =\penalty200\relax  1.\penalty200\relax 264,9s} vs \texttt{1.\penalty200\relax 260,2s}).
+  \item \textbf{Tri-Zone LOFO:} Cắt \textbf{-57,9\%} lượt SLM (\texttt{235 $\rightarrow$ 99}), \textbf{-78,8\%} \texttt{phase\_\penalty200\relax a\_\penalty200\relax slm\_\penalty200\relax s} (\texttt{571,9 $\rightarrow$ 121,3s}), rẻ hơn \texttt{pure\_llm} \textbf{-10,1\%}, và trên 5/6 dự án không dính outlier Pha A \texttt{slugify} (\texttt{16,67\%}) đạt \textbf{83,48\% MS\_all} (\texttt{+8,06 đpt} so với \texttt{v2\_full} \texttt{75,42\%}, vượt \texttt{pure\_llm} trên \texttt{keras\_\penalty200\relax preprocessing} \texttt{75,27\%} và \texttt{stock2} \texttt{87,54\%}).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Kiểm toán Bộ lọc C2 v2 Phản chứng và Thực tế (\texttt{V2.\penalty200\relax 2.\penalty200\relax 3})}
+
+Để bảo đảm trung thực khoa học (không tự tạo nhãn người giả), \textbf{Bảng 5.15} kết hợp đánh giá phản chứng trên bộ chuẩn vàng 180 đột biến v1.0 (Rater-1 đủ ngữ cảnh) và kiểm toán nhật ký thực tế trên toàn bộ 60 lượt \texttt{v2\_full} (\texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax c2\_\penalty200\relax filter\_\penalty200\relax audit.\penalty200\relax csv}).
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Kiểm toán C2 v2 phản chứng (180 đột biến vàng, Rater-1) và thực tế (60 lượt \texttt{v2\_full}, \texttt{27.\penalty200\relax 546} đột biến).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Chế độ / Cấu hình C2} & \textbf{TP / FP / TN / FN} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1 (\%)} & \textbf{Accuracy (\%)} & \textbf{Ghi chú} \\
+    \midrule
+    v1.0 gốc (\texttt{conf $\ge$ 0,70}, chưa veto) & 7 / 14 / 157 / 2 & 33,33 & 77,78 & 46,67 & 91,11 & Chuẩn đối sánh v1.0 \\
+    v2.0 Hard Veto (mức dòng, \texttt{conf $\ge$ 0,85}) & 7 / 5 / 166 / 2 & \textbf{58,33} & 77,78 & 66,67 & 96,11 & Khử \textbf{9/14 (64,3\%)} FP, \texttt{0} FN mới \\
+    v2.0 Hard Veto (đủ AST \texttt{raise}) & 7 / 4 / 167 / 2 & \textbf{63,64} & 77,78 & \textbf{70,00} & \textbf{96,67} & Khử \textbf{10/14 (71,4\%)} FP \\
+    v2.0 Live (\texttt{v2\_\penalty200\relax main/\penalty200\relax v2\_\penalty200\relax full}, 60 lượt) & --- / \textbf{0} / --- / --- & --- & --- & --- & --- & 7 S1 lọc; 549 S2 (419 CE-rej, 3 lỗi parse, \textbf{0} S2 pos) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+Chốt chặn \textbf{Hard Non-Equivalent Veto Guards} kích hoạt trên \texttt{86/\penalty200\relax 180} (\texttt{47,8\%}) mẫu vàng (\texttt{none\_\penalty200\relax swap=\penalty200\relax 41}, \texttt{raise=\penalty200\relax 28}, \texttt{key\_\penalty200\relax str=\penalty200\relax 9}, \texttt{default\_\penalty200\relax param=\penalty200\relax 8}) mà không loại nhầm bất kỳ đột biến tương đương thật nào (\texttt{0/\penalty200\relax 9}). Ở môi trường thực tế (\texttt{27.\penalty200\relax 546} đột biến, \texttt{24.\penalty200\relax 618} bị diệt), số truy vấn Tầng 2 trên \texttt{seed\_42} giảm \textbf{-79,4\%} (\texttt{798 $\rightarrow$ 164} duy nhất), \textbf{419/549 (76,3\%)} bị bác bỏ nhờ phản ví dụ rõ ràng và không phát sinh bất kỳ FP Tầng 2 nào. Tệp \texttt{experiments/\penalty200\relax labels/\penalty200\relax v2\_\penalty200\relax mutants\_\penalty200\relax sample\_\penalty200\relax 164\_\penalty200\relax context.\penalty200\relax csv} (\texttt{164/\penalty200\relax 164} dòng kèm đủ \texttt{Diff} và \texttt{Context}, cột \texttt{label}/\texttt{rater} để trống) được phát hành sẵn sàng cho việc gán nhãn kép độc lập bằng người thật.
+
 % === ch6_ket_luan.md ===
 
 \chapter{Kết luận và Hướng phát triển}
@@ -1925,7 +2172,8 @@ Về mặt thực nghiệm định lượng toàn diện (trọn bộ \textbf{30
 \begin{itemize}
   \item \textbf{Chất lượng phát hiện biến dị và lỗi thực tế đứng đầu:} \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} đạt \textbf{96,57\% Pass Rate}, \textbf{89,04\% Line Coverage} và \textbf{Mutation Score cao nhất (71,06\% MS\_all / 79,80\% MS\_cov)} --- vượt \textbf{+13,45 đpt} MS\_all so với CoverUp (\texttt{57,61\%}) và \textbf{+2,24 đpt} so với Pure-LLM (\texttt{68,82\%}). Khi gộp thành 7 họ dự án độc lập, \texttt{full} dẫn đầu cả Pass Rate (\textbf{98,88\%}) lẫn MS\_all (\textbf{73,68\%}, vượt CoverUp \textbf{+20,98 đpt}, $\hat{A}_{12}=0,755$ \textit{large}, và vượt Pure-LLM \textbf{+6,81 đpt}). Trên 26 lỗi thực tế BugsInPy, hệ thống phát hiện \textbf{15/26 lỗi (57,7\%)}, gấp 7,5 lần CoverUp (\textbf{2/26 = 7,7\%}).
   \item \textbf{Hiệu quả chi phí được kiểm chứng thống kê trên cả 20/20 dự án:} Định tuyến phân tầng C3 chuyển \textbf{66,12\% tổng số lượt gọi} về SLM 7B cục bộ miễn phí, giảm \textbf{25,02\% chi phí API} so với Pure-LLM (\$1,3112 so với \$1,7488 mỗi đợt 20 dự án; Wilcoxon $p_{\text{adj}} < 0,001$; giảm \textbf{33,2\%} theo 7 họ độc lập), đưa \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} lên biên tối ưu Pareto và loại bỏ hoàn toàn \texttt{Pure-LLM}.
-  \item \textbf{Độ tin cậy C2, thực nghiệm bóc tách \textit{live} P4.4 và giá trị P4.8--P4.9:} Trên 180 đột biến được hai người chấm độc lập ($\kappa = 0,2462$ toàn bộ / $\kappa = 0,4773$ trên 158 mẫu dứt khoát), C2 đạt Accuracy \textbf{91,11\%} và Recall \textbf{77,78\%} trong khi chỉ lọc \texttt{0,73\%} tổng số đột biến (\texttt{188 /\penalty200\relax  25.\penalty200\relax 604}). Thực nghiệm \textit{live} P4.4 chứng minh bỏ C1 làm tăng chi phí \textbf{+24,6\%} và thời gian chạy \textbf{+83,1\%}, bỏ C2 Stage 1 làm chậm \textbf{+68,6\%}, bỏ C2 Stage 2 làm sụt \textbf{-86,4\%} số đột biến lọc được, và cấu hình $(2, 1, 5)$ đạt thời gian chạy nhanh nhất (\texttt{3.\penalty200\relax 090,7s}). Bộ định tuyến dự đoán XGBoost (\texttt{P4.\penalty200\relax 8}) đạt \textbf{95,36\% độ chính xác LOFO-CV} (tránh \texttt{1.\penalty200\relax 975} lượt SLM thừa ở Vòng 0) và khi chạy \textit{live} trên 6 dự án giúp cắt \textbf{76,2\%} lượt SLM và \textbf{20,6\%} tổng thời gian thực thi. Về chất lượng mã kiểm thử (\texttt{P4.\penalty200\relax 9}), \texttt{full} có mật độ smell \textbf{thấp hơn 30,3\% so với CoverUp} (\texttt{1,0252} vs \texttt{1,4712} smell/test), và tái cấu trúc \textit{live} bằng SLM 7B miễn phí dưới \texttt{Regression\penalty200\relax Gate} giúp giảm thêm \textbf{7,89\%} số smell (\texttt{621 -> 572}) với \textbf{0 hồi quy}.
+  \item \textbf{Độ tin cậy C2, thực nghiệm bóc tách \textit{live} P4.4 và giá trị P4.8--P4.9:} Trên 180 đột biến được hai người chấm độc lập ($\kappa = 0,2462$ toàn bộ / $\kappa = 0,4773$ trên 158 mẫu dứt khoát), C2 v1.0 đạt Accuracy \textbf{91,11\%} và Recall \textbf{77,78\%} trong khi chỉ lọc \texttt{0,73\%} tổng số đột biến (\texttt{188 /\penalty200\relax  25.\penalty200\relax 604}). Thực nghiệm \textit{live} P4.4 chứng minh bỏ C1 làm tăng chi phí \textbf{+24,6\%} và thời gian chạy \textbf{+83,1\%}, bỏ C2 Stage 1 làm chậm \textbf{+68,6\%}, bỏ C2 Stage 2 làm sụt \textbf{-86,4\%} số đột biến lọc được, và cấu hình $(2, 1, 5)$ đạt thời gian chạy nhanh nhất (\texttt{3.\penalty200\relax 090,7s}). Bộ định tuyến dự đoán XGBoost (\texttt{P4.\penalty200\relax 8}) đạt \textbf{95,36\% độ chính xác LOFO-CV} (tránh \texttt{1.\penalty200\relax 975} lượt SLM thừa ở Vòng 0) và cắt \textbf{20,6\%} thời gian chạy \textit{live} trên 6 dự án. Về chất lượng mã kiểm thử (\texttt{P4.\penalty200\relax 9}), \texttt{full} có mật độ smell \textbf{thấp hơn 30,3\% so với CoverUp} (\texttt{1,0252} vs \texttt{1,4712} smell/test), và tái cấu trúc \textit{live} bằng SLM 7B miễn phí dưới \texttt{Regression\penalty200\relax Gate} giảm thêm \textbf{7,89\%} số smell (\texttt{621 -> 572}) với \textbf{0 hồi quy}.
+  \item \textbf{Đột phá hiệu năng và gia cố C2 ở PyMutRoute v2.0 (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0}, 150/150 lượt sạch Colab L4):} Qua \textbf{120 lượt benchmark chính} (\texttt{0} retry, \texttt{0} \texttt{not\_checked}), \texttt{v2\_full} rút ngắn thời gian trung bình \textbf{-90,34\% (10,35$\times$}: \texttt{63,22 $\rightarrow$ 6,11} phút/repo, $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12}=0,000$), tiết kiệm \textbf{-24,89\%} tổng chi phí so với \texttt{v2\_pure\_llm} (\texttt{\$2,6260} vs \texttt{\$3,4963}, $p_{\text{adj}} = 9,54 \times 10^{-5}$) và \textbf{-33,24\%} so với \texttt{v1\_full}, dẫn đầu hiệu suất chi phí (\textbf{16,36 MS/1¢} tại \texttt{71,60\%} MS\_all, \texttt{83,63\%} MS\_cov). \textbf{30 lượt ablation cùng phần cứng L4 (Gói 2)} chứng minh song song hóa \& cache (\textbf{3,20$\times$}), batch killing \texttt{B=\penalty200\relax 3} (\textbf{+30,1\%} thời gian nếu tắt) và dừng sớm thích ứng (\textbf{+26,5\%} thời gian, \textbf{+36,6\%} chi phí) là ba đòn bẩy chính, trong khi phiên \texttt{persistent} trung tính trên \texttt{mutmut 3.\penalty200\relax 8}; bộ định tuyến \textbf{Tri-Zone LOFO \texttt{(0,85; 0,92)}} cắt \textbf{-57,9\%} lượt SLM, \textbf{-78,8\%} \texttt{phase\_\penalty200\relax a\_\penalty200\relax slm\_\penalty200\relax s} và đạt \texttt{83,48\%} MS\_all trên 5/6 dự án (loại trừ outlier \texttt{slugify}). Về \textbf{C2 v2 (\texttt{V2.\penalty200\relax 2.\penalty200\relax 3})}, chốt chặn Hard Non-Equivalent Veto Guards nâng Precision phản chứng trên 180 mẫu vàng từ \textbf{33,33\% $\rightarrow$ 58,33\%} (\textbf{63,64\%} đủ ngữ cảnh \texttt{raise} đa dòng, \texttt{0} FN mới) và đạt \textbf{0/549} FP Tầng 2 thực tế trên \texttt{27.\penalty200\relax 546} đột biến.
 \end{itemize}
 
 \medskip
@@ -1935,9 +2183,9 @@ Về mặt thực nghiệm định lượng toàn diện (trọn bộ \textbf{30
 \section{Hạn chế còn tồn tại}
 
 \begin{enumerate}
-  \item \textbf{Giới hạn của SLM cục bộ và thời gian thực thi \textit{wall-clock}:} Khi tách riêng (\texttt{slm\_only}), mô hình 7B chỉ tự hoàn tất \texttt{11,65\%} symbol (\texttt{123/\penalty200\relax 1.\penalty200\relax 056}) qua 3 seed; do phải thử Tier 1 tuần tự trước khi leo thang, tổng thời gian chạy của \texttt{full} (\texttt{3.\penalty200\relax 793,4} s/dự án) dài hơn \texttt{Pure-LLM} (\texttt{2.\penalty200\relax 151,6} s) và \texttt{CoverUp} (\texttt{521,8} s).
-  \item \textbf{Độ chính xác chuỗi ngoại lệ trong C2 Stage 2:} SLM 7B chưa phân biệt nhất quán giữa chuỗi thông báo có thể bị \texttt{pytest.\penalty200\relax raises(.\penalty200\relax .\penalty200\relax .\penalty200\relax , match=\penalty200\relax .\penalty200\relax .\penalty200\relax .\penalty200\relax )} kiểm tra với chuỗi nội bộ vô hại, dẫn tới Precision \texttt{33,33\%} (\texttt{14 FP /\penalty200\relax  180 mẫu}), dù tác động thực tế trên MS bị giới hạn dưới \texttt{0,8\%}.
-  \item \textbf{Ràng buộc hạ tầng \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} và tệp đơn khối:} \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} yêu cầu Python $\ge 3,10$ (không chạy Phase B trên venv Python 3.8 của BugsInPy), quét cấp tệp trên monolith \texttt{youtube-dl} (>2.900 LOC), và vẫn gặp tỷ lệ gãy trampoline ở một số ít bộ test ghép (\texttt{4/\penalty200\relax 60} ở \texttt{full}, thấp hơn \texttt{9/\penalty200\relax 60} của \texttt{Pure-LLM}).
+  \item \textbf{Đánh đổi chất lượng--chi phí giữa \texttt{v2\_full} và \texttt{v2\_pure\_llm} cùng độ nhạy outlier:} Dù \texttt{v2\_full} tiết kiệm \texttt{24,89\%} chi phí và dẫn đầu hiệu suất \texttt{MS/\penalty200\relax 1¢}, \texttt{v2\_pure\_llm} nhanh hơn \texttt{52,0s} (\texttt{+16,54\%}) và có MS\_all cao hơn \texttt{8,25 đpt} (\texttt{p\_\penalty200\relax adj =\penalty200\relax  0,0769} không ý nghĩa thống kê ở \texttt{n=\penalty200\relax 20}, nhưng có ý nghĩa ở \texttt{n=\penalty200\relax 60}); đồng thời \texttt{v2\_\penalty200\relax predictive\_\penalty200\relax trizone} gặp 1 outlier Pha A trên \texttt{slugify} (\texttt{16,67\%}).
+  \item \textbf{Độ bảo thủ cao của C2 v2 Tầng 2:} Gợi nhắc \textit{counterexample-first} triệt tiêu FP Tầng 2 (\texttt{0/\penalty200\relax 549} thực tế) nhưng khiến độ thu hồi ngữ nghĩa Tầng 2 giảm mạnh; kết quả phản chứng trên bộ 180 mẫu v1.0 chưa thay thế được thẩm định kép mới bởi hai người chấm người thật.
+  \item \textbf{Ràng buộc hạ tầng \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1}, tệp đơn khối và đường dẫn tương đối:} \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} yêu cầu Python $\ge 3,10$ (chặn Pha B trên venv Python 3.8 cũ của BugsInPy), quét cấp tệp trên monolith \texttt{youtube-dl} (>2.900 LOC), và dự án \texttt{doudizhu} vẫn phụ thuộc đường dẫn JSON tương đối (\texttt{2/\penalty200\relax 3} seed lỗi thu thập).
 \end{enumerate}
 
 \medskip
@@ -1947,9 +2195,9 @@ Về mặt thực nghiệm định lượng toàn diện (trọn bộ \textbf{30
 \section{Hướng phát triển tiếp theo}
 
 \begin{enumerate}
-  \item \textbf{Bổ sung luật bảo vệ chuỗi ngoại lệ và tham số mặc định vào C2 Stage 1:} Thêm bộ lọc AST bảo thủ gắn nhãn \texttt{killable} (bỏ qua SLM Stage 2) đối với đột biến bên trong tham số của \texttt{raise}, \texttt{warnings.\penalty200\relax warn}, và giá trị mặc định chữ ký hàm để khử trực tiếp nhóm 50\% FP đã phát hiện.
+  \item \textbf{Thẩm định người thật trên tệp \texttt{v2\_\penalty200\relax mutants\_\penalty200\relax sample\_\penalty200\relax 164\_\penalty200\relax context.\penalty200\relax csv} và hiệu chỉnh cân bằng C2 Tầng 2:} Mời hai người chấm độc lập gán nhãn 164 mẫu đã kèm đủ ngữ cảnh để đo chính xác \texttt{$\kappa$} mới, đồng thời tinh chỉnh prompt để khôi phục Recall ngữ nghĩa mà vẫn giữ FP gần 0.
   \item \textbf{Đột biến khoanh vùng theo hàm mục tiêu (Function-Scoped Mutation):} Thu hẹp không gian đột biến \texttt{mutmut} theo phạm vi AST của hàm/lớp mục tiêu nhằm xử lý hiệu quả các tệp monolith nhiều nghìn dòng như \texttt{youtube-dl}.
-  \item \textbf{Định tuyến lai động giữa C3 và P4.8:} Huấn luyện bộ định tuyến nhận thức ngân sách USD để tự động chọn giữa chiến lược ưu tiên chi phí (\texttt{full} C3) và chiến lược ưu tiên tốc độ (\texttt{Predictive\penalty200\relax Router\penalty200\relax Policy}, giảm 20,6\% thời gian chạy).
+  \item \textbf{Mở rộng bộ chuẩn (\texttt{n $\ge$ 12} họ độc lập) và kiểm chứng đa mô hình API:} Triển khai các kho mã trong \texttt{experiments/\penalty200\relax v2\_\penalty200\relax benchmark\_\penalty200\relax candidates.\penalty200\relax md}, chạy lại \texttt{CoverUp}/\texttt{BugsInPy} trên \texttt{v0.\penalty200\relax 2.\penalty200\relax 0} và thử nghiệm với các LLM/SLM thế hệ mới để củng cố tính tổng quát hóa ngoài mẫu.
 \end{enumerate}
 
 \clearpage

@@ -150,7 +150,7 @@ AND CASCADED SLM--LLM ROUTING}}\\[0.45cm]
 \textbf{Email:} & \texttt{binh25ms13259@fsb.edu.vn} \\
 \textbf{Affiliation:} & FPT School of Business and Technology,
 FPT University, Vietnam \\
-\textbf{Software Artifact:} & \texttt{pymutroute v0.1.0}
+\textbf{Software Artifact:} & \texttt{pymutroute v0.2.0}
 (CLI, GitHub Action, Dashboard) \\
 \end{tabular}
 
@@ -198,7 +198,7 @@ Automated unit test generation powered by Large Language Models (LLMs) has
 substantially improved structural code coverage, yet applying it to real-world
 multi-file Python repositories faces severe import errors, unkillable equivalent
 mutants, and prohibitive API costs. This thesis presents \textbf{PyMutRoute}
-(\texttt{v0.1.0}), an open-source framework uniting three synergistic
+(\texttt{v0.2.0}), an open-source framework uniting three synergistic
 contributions: (C1) token-budgeted cross-file AST and call-graph context
 slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports
 while scoring cross-file dependency complexity; (C2) a precision-first,
@@ -214,7 +214,20 @@ families), cuts Tier~2 API spending by \textbf{25.02\%} versus Pure-LLM
 a free local 7B SLM, detects \textbf{57.7\%} of real-world BugsInPy bugs
 ($7.5\times$ CoverUp), and validates live component ablations, a learned XGBoost
 pre-router (\textbf{-20.6\%} live wall-clock runtime), and zero-regression
-test-smell refactoring at \$0.0000 API cost.
+test-smell refactoring at \$0.0000 API cost. The upgraded \textbf{v2.0}
+engine (150 clean Colab L4 runs: 120 main-benchmark runs plus 30 Package~2
+ablation runs) combines bounded parallelism ($W=6$), batch mutant killing
+($B=3$), adaptive early stopping, and C2 v2 hardening to cut wall-clock time
+by \textbf{90.34\%} (\textbf{10.35$\times$}: $63.22 \rightarrow \mathbf{6.11}$
+min/repo, $p_{\text{adj}} = 7.64 \times 10^{-6}$), spends \textbf{24.89\%}
+less than \texttt{v2\_pure\_llm} ($p_{\text{adj}} = 9.54 \times 10^{-5}$),
+leads cost efficiency (\textbf{16.36 MS/1\textcent} at \textbf{71.60\%}
+MS\textsubscript{all}), isolates the contribution of parallelism
+($3.20\times$), batching (+30.1\% time when disabled) and early stopping
+(+26.5\%), raises counterfactual C2 precision from \textbf{33.33\%} to
+\textbf{58.33\%} (\textbf{63.64\%} with multi-line \texttt{raise} AST, zero new
+false negatives), and records \textbf{0/549} live Stage~2 false positives over
+27,546 mutants.
 
 \tableofcontents
 \begingroup\sloppy
@@ -317,7 +330,7 @@ To balance accuracy against cost, \textbf{cascaded routing} \cite{chen2023frugal
 \Needspace{5\baselineskip}
 \section{Literature Review and Positioning}
 
-A systematic survey (through November 2026) reviewed \textbf{34 representative studies} spanning four directly relevant research threads.
+A systematic survey (updated December 2026) reviewed \textbf{37 representative studies} spanning four directly relevant research threads.
 
 \Needspace{4\baselineskip}
 \subsection{Search-Based and LLM-Based Automated Unit Test Generation}
@@ -326,21 +339,21 @@ Among non-LLM Python tools, \textbf{Pynguin} \cite{lukasczyk2022pynguin} is the 
 
 Subsequent work shifted toward pure LLM-driven test generation with execution feedback. \textbf{TestPilot} \cite{schafer2024testpilot} evaluated 25 npm JavaScript packages (1,684 API functions), showing execution-error repair lifts GPT-3.5-turbo to 70.2\% median statement and 52.8\% branch coverage (outperforming Nessie at 51.3\%/25.6\%, with StarCoder at 54.0\%). On Java, \textbf{ChatUniTest} \cite{chen2024chatunitest} integrates adaptive focal context within a generate--validate--repair cycle; \textbf{HITS} \cite{wang2024hits} introduces \textit{intra-method slicing} for high-complexity Java methods; \textbf{Panta} \cite{gu2026panta} pairs static control-flow graphs with iterative coverage feedback to lift line/branch coverage by +26\%/+23\% on high-complexity classes; and \textbf{CasModaTest} \cite{ni2024casmodatest} improves Defects4J test accuracy via a task-level "cascaded" \textit{prefix $\rightarrow$ oracle} pipeline (conceptually distinct from multi-tier SLM--LLM model routing).
 
-Specifically for Python, \textbf{SymPrompt} \cite{ryan2024symprompt} uses \texttt{tree-sitter} to extract intra-function path constraints and type hints, boosting correct tests $5\times$ and relative coverage +26\% on CodeGen2 (over $2\times$ on GPT-4). \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) represents the state of the art in coverage-guided package-level Python test generation, iterating \texttt{pytest-cov} gaps with GPT-4 to achieve 80\% median line+branch coverage on CodaMosa/Pynguin benchmarks (vs. 47\% for CodaMosa) and 89\% overall coverage (vs. 77\% for MuTAP). Nevertheless, none of these coverage-oriented tools exploit mutation testing for oracle strengthening or optimize multi-tier API expenditure.
+Specifically for Python, \textbf{SymPrompt} \cite{ryan2024symprompt} uses \texttt{tree-sitter} to extract intra-function path constraints and type hints, boosting correct tests $5\times$ and relative coverage +26\% on CodeGen2 (over $2\times$ on GPT-4). \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) represents the state of the art in coverage-guided package-level Python test generation, iterating \texttt{pytest-cov} gaps with GPT-4 to achieve 80\% median line+branch coverage on CodaMosa/Pynguin benchmarks (vs. 47\% for CodaMosa) and 89\% overall coverage (vs. 77\% for MuTAP). A systematic literature review of 178 publications through July 2026 by \textbf{Chu et al.} \cite{chu2026llmutgsurvey} confirms that weak fault detection, benchmark validity, and industrial cost/reliability remain open concerns. Nevertheless, none of these coverage-oriented tools exploit mutation testing for oracle strengthening or optimize multi-tier API expenditure.
 
 \Needspace{4\baselineskip}
 \subsection{Mutation-Guided Generation and Equivalent Mutant Detection}
 
-To transcend structural coverage, recent frameworks incorporate mutation testing directly into LLM loops. On Python, \textbf{MuTAP} \cite{dakhel2024mutap} feeds surviving mutants into LLM prompts without natural-language hints, detecting up to 28\% more faulty programs (17\% missed by Pynguin and zero/few-shot prompting) and reaching 93.57\% mutation score on synthetic faults, yet targets isolated functions without cross-file slicing or equivalent filtering. \textbf{Straubinger et al.} \cite{straubinger2025mutation} formulate Python mutant killing as iterative \textit{Scientific Debugging} and evaluate LLM recognition of equivalent mutants, outperforming Pynguin while explicitly noting heavy computational and LLM API costs.
+To transcend structural coverage, recent frameworks incorporate mutation testing directly into LLM loops. On Python, \textbf{MuTAP} \cite{dakhel2024mutap} feeds surviving mutants into LLM prompts without natural-language hints, detecting up to 28\% more faulty programs (17\% missed by Pynguin and zero/few-shot prompting) and reaching 93.57\% mutation score on synthetic faults, yet targets isolated functions without cross-file slicing or equivalent filtering. \textbf{Straubinger et al.} \cite{straubinger2025mutation} formulate Python mutant killing as iterative \textit{Scientific Debugging} and evaluate LLM recognition of equivalent mutants, outperforming Pynguin while explicitly noting heavy computational and LLM API costs. Complementarily, \textbf{RM-RF} \cite{bruches2026rmrf} (2026) trains a run-free reward model across Python, Java, and Go to predict compilation, coverage delta, and mutation kill rate (\texttt{0.\penalty200\relax 69} mean F1), offering fast surrogate scoring rather than deterministic sandbox verification or equivalent-mutant filtering.
 
-On Java and Kotlin, \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) iterates PITest feedback over 204 HumanEval-Java and LeetCode-Java methods (reaching 89.5\% and 89.1\% MS) and highlights that 100\%-coverage suites can yield just 4\% MS, though without automated filtering; \textbf{AdverTest} \cite{chang2026advertest} co-evolves dual adversarial Test and Mutant LLM agents on Defects4J (+8.56\% fault detection over frontier LLMs, +63.30\% over EvoSuite) at substantial dual-LLM cost. At industrial scale, \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Industry Track) applies targeted LLM mutation and equivalent-mutant detection across 10,795 Android Kotlin classes (9,095 mutants, 571 privacy tests, 73\% engineer acceptance), demonstrating that preprocessing lifts equivalent-detector precision/recall from 0.79/0.47 to 0.95/0.96---yet ACH remains a proprietary Android Kotlin system without Python multi-file slicing or SLM--LLM cost routing.
+On Java, Kotlin, and Python, \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) iterates PITest feedback over 204 HumanEval-Java and LeetCode-Java methods (reaching 89.5\% and 89.1\% MS) and highlights that 100\%-coverage suites can yield just 4\% MS, though without automated filtering; \textbf{AdverTest} \cite{chang2026advertest} (v3, Aug. 2026) co-evolves dual adversarial Test and Mutant LLM agents on Java (\texttt{Defects4J}, \texttt{GrowingBugs}) and Python (\texttt{SWE-Rebench}), reaching +8.56\% fault detection over frontier LLMs and +50.20\% over EvoSuite while explicitly citing up to $7.29\times$ higher token cost for immediate mutation feedback \cite{straubinger2025mutation}. At industrial scale, \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Companion, pp. 180--191, DOI \texttt{10.\penalty200\relax 1145/\penalty200\relax 3696630.\penalty200\relax 3728544}) applies targeted LLM mutation and equivalent-mutant detection across 10,795 Android Kotlin classes (9,095 mutants, 571 privacy tests, 73\% engineer acceptance), demonstrating that preprocessing lifts equivalent-detector precision/recall from 0.79/0.47 to 0.95/0.96---yet ACH remains a proprietary Android Kotlin system without Python multi-file slicing or SLM--LLM cost routing.
 
 Parallel research in \textbf{Equivalent Mutant Detection (EMD)} builds on \textbf{TCE} \cite{papadakis2015tce} for C/C++. \textbf{Tian et al.} \cite{tian2024emd} (ISSTA 2024) conducted the first systematic LLM evaluation across 3,302 Java mutant pairs (+35.69\% average F1 gain over traditional EMD baselines); \textbf{Shu et al.} \cite{shu2026multilingualemd} generalized LLM EMD across 3,302 Java and 1,088 C pairs at ML-comparable latency; and \textbf{Wang et al.} \cite{wang2024llmmutationstudy} audited 851 real Java bugs across 7 open/closed LLMs, quantifying equivalent mutant prevalence in LLM-assisted mutation workflows. Yet no prior open-source system unites a lightweight, Python-tailored two-stage equivalent mutant filter with multi-file slicing and cost-aware routing.
 
 \Needspace{4\baselineskip}
 \subsection{Cost-Aware Model Routing and Code SLMs for Software Engineering}
 
-In general LLM serving, \textbf{FrugalGPT} \cite{chen2023frugalgpt} pioneered \textbf{LLM cascades} matching GPT-4 quality at up to 98\% lower cost (or +4\% accuracy at equal spend). \textbf{AutoMix} \cite{aggarwal2024automix} (NeurIPS 2024) pairs few-shot SLM self-verification with a POMDP router to cut cost by over 50\% across five reasoning benchmarks, while \textbf{RouteLLM} \cite{ong2024routellm} trains preference-based binary routers achieving over $2\times$ cost reduction.
+In general LLM serving, \textbf{FrugalGPT} \cite{chen2023frugalgpt} pioneered \textbf{LLM cascades} matching GPT-4 quality at up to 98\% lower cost (or +4\% accuracy at equal spend). \textbf{AutoMix} \cite{aggarwal2024automix} (NeurIPS 2024) pairs few-shot SLM self-verification with a POMDP router to cut cost by over 50\% across five reasoning benchmarks, \textbf{RouteLLM} \cite{ong2024routellm} trains preference-based binary routers achieving over $2\times$ cost reduction, and \textbf{RADA} \cite{yang2026rada} (Dec. 2026) coordinates step-level \textit{Accept, Repair, or Restart} SLM--LLM collaboration via a learned risk estimator on reasoning tasks---contrasting with PyMutRoute's deterministic \texttt{pytest}/\texttt{mutmut} execution signals.
 
 In Software Engineering, model routing has primarily targeted repository-level \textit{issue repair}. \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026 DL4C Workshop) establishes Bayes-optimality for temporal trajectory routing on SWE-bench by probing with a cheap model before deciding escalation via a learned trajectory value model. \textbf{Triage} \cite{madeyski2026triage} statically dispatches 300 SWE-bench Lite tasks into three LLM tiers using pre-execution code-health signals, lacking dynamic loop feedback.
 
@@ -368,7 +381,7 @@ Table 1.1 contrasts representative 2023--2026 systems across five essential dime
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
-  \caption{Qualitative comparison of PyMutRoute against closest related systems (2023--2026).}
+  \caption{Qualitative comparison of PyMutRoute against closest related systems (2023--2026, updated Dec. 2026).}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{llcccc}
     \toprule
@@ -379,13 +392,13 @@ Table 1.1 contrasts representative 2023--2026 systems across five essential dime
     \textbf{MuTAP} \cite{dakhel2024mutap} (IST 2024) & Python · Single Function & Indirect & \checkmark (Surviving mutants) & --- & --- \\
     \textbf{HITS} \cite{wang2024hits} (ASE 2024) & Java · Complex Method (intra-slice) & \checkmark & --- & --- & --- \\
     \textbf{CoverUp} \cite{pizzorno2025coverup} (FSE 2025) & Python · Package / Multi-File & \checkmark (\texttt{pytest-cov}) & --- & --- & --- (Frontier LLM API) \\
-    \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Ind.) & Android Kotlin · Class (internal) & --- & \checkmark (Targeted LLM) & \checkmark (LLM agent) & --- (Proprietary) \\
-    \textbf{Straubinger et al.} \cite{straubinger2025mutation} (2025) & Python · Function / Module & \checkmark & \checkmark (Sci. Debugging) & Partial (audited) & --- (High API cost) \\
+    \textbf{Meta ACH} \cite{foster2025ach} (FSE 2025 Comp.) & Android Kotlin · Class (internal) & --- & \checkmark (Targeted LLM) & \checkmark (LLM agent) & --- (Proprietary) \\
+    \textbf{Straubinger et al.} \cite{straubinger2025mutation} (2025) & Python · Function / Module & \checkmark & \checkmark (Sci. Debugging) & Partial (audited) & --- (Up to 7.29$\times$ tokens) \\
     \textbf{MutGen} \cite{wang2026mutgen} (IEEE TSE 2026) & Java · Single-Class Method & \checkmark & \checkmark (Iterative PITest) & --- & --- \\
-    \textbf{AdverTest} \cite{chang2026advertest} (2026) & Java · Class / Method (Defects4J) & \checkmark & \checkmark (Adversarial T--M) & --- & --- (Dual LLM agents) \\
+    \textbf{AdverTest} \cite{chang2026advertest} (2026 v3) & Java (\texttt{Defects4J}) \& Python (\texttt{SWE-Rebench}) & \checkmark & \checkmark (Adversarial T--M) & --- & --- (Dual LLM agents) \\
     \textbf{SWE-Router} \cite{son2026swerouter} (ICML 2026) & Python · Repo (\textit{Issue repair}) & --- & --- & --- & \checkmark (Trajectory model) \\
     \textbf{Triage} \cite{madeyski2026triage} (2026) & Python · Repo (\textit{Issue repair}) & --- & --- & --- & \checkmark (Static 3-tier) \\
-    \textbf{PyMutRoute (Ours)} & \textbf{Python · Multi-File (AST + CG)} & \textbf{\checkmark} & \textbf{\checkmark (\texttt{mutmut})} & \textbf{\checkmark (AST + SLM)} & \textbf{\checkmark (Cascaded SLM$\rightarrow$LLM)} \\
+    \textbf{PyMutRoute (v2.0)} & \textbf{Python · Multi-File (AST + CG)} & \textbf{\checkmark} & \textbf{\checkmark (\texttt{mutmut} + Batch)} & \textbf{\checkmark (AST + Veto + SLM)} & \textbf{\checkmark (C3 + Tri-Zone)} \\
     \bottomrule
   \end{tabular}%
   }
@@ -590,7 +603,7 @@ Figure 2.1 presents the system-level Use Case diagram outlining PyMutRoute's sys
   % System boundary
   \draw[dashed, thick, draw=navyaccent!50, fill=white, rounded corners=6pt]
     (3.7,-2.45) rectangle (14.1, 4.15);
-  \node[font=\sffamily\small\bfseries, text=navyaccent] at (8.9, 3.82) {PyMutRoute v0.1.0 System};
+  \node[font=\sffamily\small\bfseries, text=navyaccent] at (8.9, 3.82) {PyMutRoute v0.2.0 System};
 
   % Actors cleanly aligned on left (zero crossing edges)
   \node[actor] (dev) at (0.6, 2.2) {Python Developer};
@@ -1174,6 +1187,21 @@ Alongside the core C1--C2--C3 loop, PyMutRoute includes two modular extensions p
 
 Ultimately, \textbf{C1, C2, and C3 form an indivisible synergistic loop}: (1) \textbf{C1 enables C3 and C2}, providing the compact cross-file context a 7B SLM requires to resolve Tier~1 symbols and classify mutants cleanly alongside structural complexity $\sigma$; (2) \textbf{C2 protects C3}, stopping equivalent mutants from triggering false $m$-round escalations to frontier LLMs; and (3) \textbf{C3 optimizes global API economics}, directing frontier tokens strictly toward hard failures, stubborn actionable mutants, and deeply coupled multi-file symbols.
 
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{PyMutRoute v2.0 Architecture Upgrades (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0})}
+
+To eliminate the wall-clock latency bottleneck (\texttt{63.\penalty200\relax 22} min/repo) and Stage-2 exception-message false positives observed in v1.0 while preserving full C1--C2--C3 synergy, \textbf{PyMutRoute v2.0} introduces four modular upgrades:
+
+\begin{enumerate}
+  \item \textbf{Bounded Symbol-Level Parallelism and Shared Caching (\texttt{V2.\penalty200\relax 3.\penalty200\relax 3/\penalty200\relax V2.\penalty200\relax 3.\penalty200\relax 5}):} \texttt{pipeline.\penalty200\relax py} schedules independent target symbols across a bounded \texttt{Thread\penalty200\relax Pool\penalty200\relax Executor} (\texttt{W=\penalty200\relax 6}) guarded by per-tier semaphores matching \texttt{OLLAMA\_\penalty200\relax NUM\_\penalty200\relax PARALLEL=\penalty200\relax 6}, HTTP keep-alive connection pooling, symbol-local Phase~A coverage scoping, deduplicated test targets, and thread-safe memoization of file SHA-256 digests and C2 verdicts (\texttt{Cached\penalty200\relax Equivalence\penalty200\relax Filter}).
+  \item \textbf{Persistent/Incremental Mutation, Batch Killing, and Adaptive Early Stopping (\texttt{V2.\penalty200\relax 1/\penalty200\relax V2.\penalty200\relax 3.\penalty200\relax 2}):} \texttt{Mutation\penalty200\relax Session} isolates \texttt{mutmut} inside a temp workspace copy (\texttt{PYTHONHASHSEED=\penalty200\relax 0}, process-group \texttt{SIGKILL}), caches mutant diffs, and verifies kills directly via \texttt{MUTANT\_\penalty200\relax UNDER\_\penalty200\relax TEST} to bypass stale \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} caches. \texttt{group\_\penalty200\relax mutants\_\penalty200\relax for\_\penalty200\relax batch()} batches related surviving mutants (\textbf{\texttt{B=\penalty200\relax 3}}) to amortize LLM calls and \texttt{pytest} reruns, while Phase~A/B early stopping halts stagnant loops and filters duplicate/coverage-regressing candidates \textit{before} invoking \texttt{mutmut}.
+  \item \textbf{C2 v2 Hardening (\texttt{V2.\penalty200\relax 2}):} Stage~1 tightens AST purity checks, adds lightweight bytecode TCE (Rule~6), and enforces four deterministic \textbf{Hard Non-Equivalent Veto Guards} (\texttt{check\_\penalty200\relax non\_\penalty200\relax equivalent\_\penalty200\relax veto}: \texttt{raise} messages, default parameter literals, dict/key string literals, and \texttt{None}-constant swaps) marked immediately \textit{killable} before Stage~2. Stage~2 adopts a \textit{counterexample-first} JSON prompt, raises \texttt{confidence\_\penalty200\relax threshold} from \texttt{0.\penalty200\relax 70} to \textbf{\texttt{0.\penalty200\relax 85}}, rejects non-finite scores (\texttt{NaN}/\texttt{Infinity}), and supports multi-pass self-consistency.
+  \item \textbf{Leak-Free Nested-LOFO Tri-Zone Predictive Router (\texttt{V2.\penalty200\relax 3.\penalty200\relax 1}):} \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} loads strictly nested inner-LOFO Platt-calibrated XGBoost models (\texttt{results/\penalty200\relax models/\penalty200\relax predictive\_\penalty200\relax router\_\penalty200\relax lofo\_\penalty200\relax *.\penalty200\relax json}) trained on 14 dedented static C1 AST features (zero disk I/O inside \texttt{decide()}). Calibrated thresholds $(\tau_{\text{low}}, \tau_{\text{high}}) = (0.85, 0.92)$ partition symbols into \textit{Zone~1} (fast SLM draft), \textit{Zone~2} (conservative cascade), and \textit{Zone~3} (direct Tier~2 bypass).
+\end{enumerate}
+
 % === en/ch4_implementation.md ===
 
 \chapter{Implementation, Productization, and Verification}
@@ -1377,7 +1405,7 @@ Table 4.2 breaks down statement coverage across every source module group of \te
 \Needspace{5\baselineskip}
 \section{Summary}
 
-Chapter 4 documented the complete engineering implementation, clean wheel packaging, three operational SE interfaces, and rigorous offline verification of \textbf{PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}} (subsequently expanded cleanly to \textbf{38 modules} integrating \texttt{P4.\penalty200\relax 8} and \texttt{P4.\penalty200\relax 9}). This verified engineering artifact anchors the 300-run multi-seed and live empirical evaluation presented in Chapter 5.
+Chapter 4 documented the engineering implementation, clean wheel packaging, three operational SE interfaces, and offline QA baseline of \textbf{PyMutRoute \texttt{v0.\penalty200\relax 1.\penalty200\relax 0}} (\texttt{162} passing core tests, \texttt{90.\penalty200\relax 6\%} core coverage). Building cleanly on that foundation, \textbf{PyMutRoute \texttt{v0.\penalty200\relax 2.\penalty200\relax 0}} spans \textbf{38 strictly typed modules} under \texttt{src/\penalty200\relax pymutroute/\penalty200\relax } (\texttt{mypy --strict} clean, \texttt{ruff} clean), adds per-phase \texttt{Timing\penalty200\relax Breakdown} telemetry (\texttt{cpu\_\penalty200\relax sum\_\penalty200\relax elapsed\_\penalty200\relax s}, \texttt{network\_\penalty200\relax retries}, \texttt{timing\_\penalty200\relax contaminated}), \texttt{PMR\_\penalty200\relax PREDICTIVE\_\penalty200\relax MODEL\_\penalty200\relax PATH} override, C2 v2 counterfactual/live auditing (\texttt{audit\_\penalty200\relax c2\_\penalty200\relax v2.\penalty200\relax py}, \texttt{label\_\penalty200\relax mutants.\penalty200\relax py --include-\penalty200\relax context}), reproducible Colab L4 notebooks (\texttt{colab\_\penalty200\relax v2\_\penalty200\relax runner.\penalty200\relax ipynb}, \texttt{colab\_\penalty200\relax v2\_\penalty200\relax ablation\_\penalty200\relax runner.\penalty200\relax ipynb}), and \textbf{273 passing offline \texttt{pytest} tests} (\texttt{1} deselected live test) alongside \texttt{58/\penalty200\relax 58} verified v1.0 SHA-256 artifacts in \texttt{results/\penalty200\relax MANIFEST.\penalty200\relax sha256}. This verified engineering artifact anchors both the v1.0 and v2.0 empirical evaluations in Chapter 5.
 
 % === en/ch5_evaluation.md ===
 
@@ -1858,6 +1886,232 @@ Auditing all \texttt{300} P4.1 suites across seven AST test smells (\texttt{src/
 \end{table}
 
 
+\medskip
+
+\FloatBarrier
+\Needspace{5\baselineskip}
+\section{PyMutRoute v2.0 Evaluation (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0}, 150/150 Clean Colab L4 Runs)}
+
+Directly addressing v1.0 latency (\texttt{63.\penalty200\relax 22} min/repo) and Stage-2 false positives, the v2.0 campaign executes \textbf{120 clean main runs} (\texttt{v2\_full} and clean \texttt{v2\_pure\_llm}, 20 MultiFileTest repositories $\times$ 3 seeds \texttt{\{42, 1337, 2026\}}) plus \textbf{30 controlled Package~2 ablation runs} (6 core repos, \texttt{seed=\penalty200\relax 42}) on identical \textbf{Google Colab L4} instances (\texttt{12 vCPU}, \texttt{24 GB VRAM}, \texttt{OLLAMA\_\penalty200\relax NUM\_\penalty200\relax PARALLEL=\penalty200\relax 6}, \texttt{W=\penalty200\relax 6}, \texttt{B=\penalty200\relax 3}) with \texttt{0} network retries and \texttt{0} \texttt{not\_checked} mutants during \texttt{--network=\penalty200\relax none} Docker evaluation. USD figures use the uniform internal \texttt{deepseek-\penalty200\relax v4-\penalty200\relax pro} rate (\texttt{\$0.\penalty200\relax 27/\penalty200\relax \$1.\penalty200\relax 10} per 1M tokens; external gateway \texttt{1gw.\penalty200\relax gwai.\penalty200\relax cloud} scales $\approx 2.97\times$).
+
+\Needspace{4\baselineskip}
+\subsection{Main v2.0 Benchmark (120/120 Clean Runs) and Holm--Bonferroni Tests}
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{PyMutRoute v2.0 main benchmark (\texttt{120} clean Colab L4 runs) vs. v1.0 baselines (\texttt{60} runs/method; \texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax rq1\_\penalty200\relax summary.\penalty200\relax csv}, \texttt{v2\_\penalty200\relax rq1\_\penalty200\relax stats.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Method ($n=60$)} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\_all (\%)} & \textbf{MS\_cov (\%)} & \textbf{Cost (USD)} & \textbf{MS/1¢} & \textbf{Mean Time (min)} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 96.40 & 87.10 & 80.29 & 71.60 & 83.63 & \textbf{\$2.6260} & \textbf{16.36} & \textbf{6.11} \\
+    \texttt{v2\_full} (excl. \texttt{doudizhu 0\%}, $n=58$) & 99.73 & 90.10 & 83.06 & 74.07 & 86.51 & \$2.5343 & 16.95 & 6.16 \\
+    \texttt{v2\_pure\_llm} & 94.82 & 90.64 & 85.75 & \textbf{79.85} & \textbf{86.70} & \$3.4963 & 13.70 & \textbf{5.24} \\
+    \texttt{v1\_full} & 96.57 & 89.04 & 82.27 & 71.06 & 79.80 & \$3.9335 & 10.84 & 63.22 \\
+    \texttt{v1\_llm\_only} & 94.92 & \textbf{91.27} & \textbf{86.89} & 68.82 & 73.81 & \$5.2463 & 7.87 & 35.86 \\
+    \texttt{v1\_coverup} & \textbf{98.02} & 86.11 & 78.94 & 57.61 & 69.27 & \$2.9273 & 11.81 & 8.70 \\
+    \texttt{v1\_slm\_only} & 73.33 & 21.76 & 9.16 & 4.59 & 45.71 & \$0.0000 & --- & 36.94 \\
+    \texttt{v1\_pynguin} & 46.11 & 56.34 & 41.82 & 8.77 & 18.70 & \$0.0000 & --- & 4.81 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\textwidth,
+  height=6.5cm,
+  xlabel={Mean Runtime per Repo (min)},
+  ylabel={Mean MS\textsubscript{all} (\%)},
+  xmin=0, xmax=72,
+  ymin=0, ymax=92,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[only marks, mark=*, mark size=3.3pt, color=navyaccent]
+    coordinates {(6.11,71.60) (5.24,79.85)};
+  \addplot[only marks, mark=square*, mark size=2.8pt, color=gray!80!black]
+    coordinates {(63.22,71.06) (35.86,68.82) (8.70,57.61) (36.94,4.59) (4.81,8.77)};
+  \draw[->, thick, teal!75!black, dashed] (axis cs:63.22,71.06)
+    -- node[above, font=\footnotesize\bfseries]{$10.35\times$ faster} (axis cs:7.6,71.60);
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:7.5,66.5) {v2\_full (\$2.63)};
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:6.8,82.0) {v2\_pure\_llm (\$3.50)};
+  \node[anchor=north, font=\footnotesize] at (axis cs:63.22,68.0) {v1\_full};
+  \node[anchor=north, font=\footnotesize] at (axis cs:35.86,65.5) {v1\_llm\_only};
+  \node[anchor=west, font=\footnotesize] at (axis cs:10.0,56.5) {CoverUp};
+  \node[anchor=south, font=\footnotesize] at (axis cs:36.94,7.0) {v1\_slm};
+  \node[anchor=west, font=\footnotesize] at (axis cs:6.2,10.5) {Pynguin};
+\end{axis}
+\end{tikzpicture}
+\caption{v2.0 speed--mutation frontier across 20 repositories (60 runs/method): latency drops from 63.22 to 6.11 min/repo at a 60-run API spend of \$2.6260.}
+\end{figure}
+
+
+\begin{itemize}
+  \item \textbf{10.35$\times$ Speedup and \#1 Cost Efficiency:} \texttt{v2\_full} slashes runtime by \textbf{-90.34\%} vs. \texttt{v1\_full} (\texttt{63.\penalty200\relax 22 $\rightarrow$ 6.\penalty200\relax 11} min/repo, median \texttt{5.\penalty200\relax 33} min; $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12} = 0.000$ \textit{large}), runs \textbf{82.97\% faster} and \textbf{49.95\% cheaper} than \texttt{v1\_llm\_only} (both $p_{\text{adj}} = 7.64 \times 10^{-6}$), and runs \textbf{29.79\% faster} than \texttt{v1\_coverup} ($p_{\text{adj}} = 0.0215$) with \textbf{+13.99 pp} higher MS\_all ($p_{\text{adj}} = 0.3162$).
+  \item \textbf{\texttt{v2\_full} vs. \texttt{v2\_pure\_llm}:} \texttt{v2\_full} cuts total 60-run API spend by \textbf{-24.89\%} (\texttt{\$2.\penalty200\relax 6260} vs. \texttt{\$3.\penalty200\relax 4963}; $n=20$: $p_{\text{adj}} = 9.54 \times 10^{-5}$, $\hat{A}_{12} = 0.333$ \textit{medium}; $n=60$: $p_{\text{adj}} = 2.0 \times 10^{-8}$) and leads \texttt{MS/\penalty200\relax 1¢} (\textbf{16.36}), trading \texttt{+52.\penalty200\relax 0s} (\texttt{+16.\penalty200\relax 54\%}, $p_{\text{adj}} = 0.0214$) and \texttt{-\penalty200\relax 8.\penalty200\relax 25 pp} MS\_all ($p_{\text{adj}} = 0.0769$ \textit{ns} at $n=20$; $p_{\text{adj}} = 2.66 \times 10^{-5}$ at $n=60$; MS\_cov \texttt{-\penalty200\relax 3.\penalty200\relax 07 pp}, $p_{\text{adj}} = 0.0126$).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{Per-Phase Additive CPU Time Breakdown (\texttt{n=\penalty200\relax 60} Runs/Method)}
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Mean additive per-phase CPU time and effective parallel speedup (\texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax timing\_\penalty200\relax breakdown.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Method} & \textbf{\texttt{phase\_a\_slm}} & \textbf{\texttt{phase\_a\_llm}} & \textbf{\texttt{phase\_b\_llm}} & \textbf{\texttt{mutmut\_init}} & \textbf{\texttt{phase\_\penalty200\relax a\_\penalty200\relax pytest}} & \textbf{\texttt{mutmut\_exec}} & \textbf{\texttt{c2\_filter}} & \textbf{\texttt{CPU sum} (s)} & \textbf{\texttt{Wall} (s)} & \textbf{Speedup} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 576.8 s (36.73\%) & 423.9 s (26.99\%) & 156.8 s (9.99\%) & 139.6 s (8.89\%) & 130.5 s (8.31\%) & 78.7 s (5.01\%) & 32.6 s (2.08\%) & 1,570.5 & 366.4 & \textbf{4.29$\times$} \\
+    \texttt{pure\_llm} & 0.0 s (0.00\%) & 706.0 s (63.91\%) & 130.0 s (11.77\%) & 142.4 s (12.89\%) & 69.5 s (6.29\%) & 43.2 s (3.91\%) & 0.0 s (0.00\%) & 1,104.7 & 314.4 & 3.51$\times$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked,
+  bar width=16pt,
+  width=0.88\textwidth,
+  height=4.6cm,
+  xmin=0, xmax=100,
+  xlabel={Share of Mean Additive CPU Time (\%)},
+  symbolic y coords={purellm,vfull},
+  ytick=data,
+  yticklabels={\texttt{pure\_llm},\texttt{v2\_full}},
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=4, font=\footnotesize, draw=none},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=teal!75] coordinates {(36.73,vfull) (0.0,purellm)};
+  \addplot[fill=navyaccent!80] coordinates {(26.99,vfull) (63.91,purellm)};
+  \addplot[fill=orange!80] coordinates {(9.99,vfull) (11.77,purellm)};
+  \addplot[fill=purple!60] coordinates {(8.89,vfull) (12.89,purellm)};
+  \addplot[fill=cyan!60!black] coordinates {(8.31,vfull) (6.29,purellm)};
+  \addplot[fill=red!65] coordinates {(5.01,vfull) (3.91,purellm)};
+  \addplot[fill=gray!60] coordinates {(4.08,vfull) (1.22,purellm)};
+  \legend{PA-SLM,PA-LLM,PB-LLM,MM-Init,PA-pytest,MM-Exec,C2+Other}
+\end{axis}
+\end{tikzpicture}
+\caption{Per-phase additive CPU time composition (60 runs/method; \texttt{v2\_full}: 1,570.5\,s CPU $\rightarrow$ 366.4\,s wall, $4.29\times$; \texttt{pure\_llm}: 1,104.7\,s $\rightarrow$ 314.4\,s).}
+\end{figure}
+
+
+\textit{(Remaining \texttt{v2\_full} phases: \texttt{phase\_\penalty200\relax b\_\penalty200\relax pytest\_\penalty200\relax s =\penalty200\relax  17.\penalty200\relax 6s [1.\penalty200\relax 12\%]}, \texttt{mutmut\_\penalty200\relax show\_\penalty200\relax s =\penalty200\relax  10.\penalty200\relax 3s [0.\penalty200\relax 65\%]}, \texttt{phase\_\penalty200\relax b\_\penalty200\relax slm\_\penalty200\relax s =\penalty200\relax  3.\penalty200\relax 5s [0.\penalty200\relax 22\%]}, \texttt{slice\_\penalty200\relax s =\penalty200\relax  0.\penalty200\relax 02s [0.\penalty200\relax 00\%]}.)}
+
+\Needspace{4\baselineskip}
+\subsection{Package 2 Controlled Same-Hardware Speed Ablation and Nested-LOFO Tri-Zone}
+
+To isolate algorithmic optimizations independent of T4 $\rightarrow$ L4 hardware differences, \textbf{Table 5.14} summarizes 30 clean runs across the 6 core repositories (\texttt{seed=\penalty200\relax 42}) on the exact same Colab L4 host. The leak-free nested-LOFO Platt-calibrated XGBoost router (\texttt{1,056} v2 symbols) achieves \textbf{ROC-AUC = 0.7103}, \textbf{PR-AUC = 0.9620} (per-family AUCs \texttt{0.\penalty200\relax 7407--0.\penalty200\relax 7618}), configured at Tri-Zone thresholds \texttt{(0.\penalty200\relax 85, 0.\penalty200\relax 92)}.
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Package 2 same-hardware speed ablation and nested-LOFO Tri-Zone summary (6 core repos, \texttt{seed=\penalty200\relax 42}; \texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax ablation\_\penalty200\relax summary.\penalty200\relax csv}).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrr}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{Variant} & \textbf{Total Time (min)} & \textbf{$\Delta$ Time} & \textbf{MS\_all (\%)} & \textbf{MS\_cov (\%)} & \textbf{Line (\%)} & \textbf{SLM / LLM} & \textbf{Cost (USD)} & \textbf{$\Delta$ vs. \texttt{pure\_llm}} \\
+    \midrule
+    \textbf{\texttt{v2\_full}} & 31.31 & 0.0\% & 76.43 & 85.05 & 93.06 & 235 / 158 & \textbf{\$0.1780} & \textbf{-33.7\%} \\
+    \texttt{pure\_llm} & 29.04 & -7.2\% & \textbf{84.52} & \textbf{90.14} & 95.23 & 0 / 159 & \$0.2685 & 0.0\% \\
+    \texttt{v2\_\penalty200\relax predictive\_\penalty200\relax trizone} (all 6) & 30.77 & -1.7\% & 72.34 & 85.73 & 88.10 & \textbf{99} / 153 & \$0.2413 & -10.1\% \\
+    \textit{excl. \texttt{slugify} outlier (5/6)} & 28.81 & +4.3\% & \textbf{83.48} & 89.81 & 94.89 & 96 / 146 & \$0.2307 & -8.5\% \\
+    \texttt{no\_\penalty200\relax persistent} & \textbf{29.23} & -6.7\% & 77.97 & 83.03 & \textbf{95.57} & 239 / 160 & \$0.1899 & -29.3\% \\
+    \texttt{no\_batch} (\texttt{B=\penalty200\relax 1}) & 40.74 & \textbf{+30.1\%} & 77.25 & 83.12 & 95.14 & 235 / 185 & \$0.2066 & -23.0\% \\
+    \texttt{no\_\penalty200\relax early\_\penalty200\relax stop} & 39.60 & \textbf{+26.5\%} & 79.79 & 87.38 & 93.78 & 214 / 196 & \$0.2432 & -9.4\% \\
+    \texttt{no\_parallel} (\texttt{W=\penalty200\relax 1}, no cache) & \textbf{100.06} & \textbf{+219.6\%} & 75.39 & 85.06 & 92.83 & 220 / 168 & \$0.1899 & -29.3\% \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar,
+  bar width=10pt,
+  width=0.88\textwidth,
+  height=6.0cm,
+  xmin=0, xmax=118,
+  xlabel={Total 6-Project Wall-Clock Time (min)},
+  symbolic y coords={noparallel,nobatch,noearlystop,vfull,trizone,nopersistent,purellm},
+  ytick=data,
+  yticklabels={\texttt{no\_parallel},\texttt{no\_batch},\texttt{no\_early\_stop},\texttt{v2\_full},\texttt{trizone},\texttt{no\_persistent},\texttt{pure\_llm}},
+  nodes near coords,
+  nodes near coords style={font=\footnotesize},
+  grid=major,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    (29.04,purellm) (29.23,nopersistent) (30.77,trizone) (31.31,vfull)
+    (39.60,noearlystop) (40.74,nobatch) (100.06,noparallel)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{Same-hardware speed ablation on 6 core repositories (\texttt{seed=42}, Colab L4): removing parallelism/caching costs $3.20\times$ latency ($+219.6\%$).}
+\end{figure}
+
+
+\begin{itemize}
+  \item \textbf{Speed Levers:} Bounded parallelism \& caching (\textbf{3.20$\times$} slower if disabled), batch mutant killing \texttt{B=\penalty200\relax 3} (\textbf{+30.1\%} wall time, \texttt{mutmut\_\penalty200\relax exec\_\penalty200\relax s} \texttt{3.\penalty200\relax 24$\times$} from \texttt{56.\penalty200\relax 9 $\rightarrow$ 184.\penalty200\relax 1s}, \textbf{+16.1\%} cost), and adaptive early stopping (\textbf{+26.5\%} time, \texttt{phase\_\penalty200\relax b\_\penalty200\relax llm\_\penalty200\relax s} \texttt{+75.\penalty200\relax 0\%}, \textbf{+36.6\%} cost for \texttt{+3.\penalty200\relax 36 pp} MS\_all). Persistent sessions are \textbf{neutral} on \texttt{mutmut 3.\penalty200\relax 8} (\texttt{CPU sum =\penalty200\relax  1,264.\penalty200\relax 9s} vs \texttt{1,260.\penalty200\relax 2s}).
+  \item \textbf{Tri-Zone LOFO:} Cuts SLM calls \textbf{-57.9\%} (\texttt{235 $\rightarrow$ 99}) and \texttt{phase\_\penalty200\relax a\_\penalty200\relax slm\_\penalty200\relax s} \textbf{-78.8\%} (\texttt{571.\penalty200\relax 9 $\rightarrow$ 121.\penalty200\relax 3s}), stays \textbf{-10.1\%} cheaper than \texttt{pure\_llm}, and achieves \textbf{83.48\% MS\_all} on 5/6 repos excluding the \texttt{slugify} Phase-A outlier (\texttt{16.\penalty200\relax 67\%}; \texttt{+8.\penalty200\relax 06 pp} vs \texttt{v2\_full}'s \texttt{75.\penalty200\relax 42\%}, outperforming \texttt{pure\_llm} on \texttt{keras\_\penalty200\relax preprocessing} \texttt{75.\penalty200\relax 27\%} and \texttt{stock2} \texttt{87.\penalty200\relax 54\%}).
+\end{itemize}
+
+\Needspace{4\baselineskip}
+\subsection{C2 v2 Counterfactual and Live Audit (\texttt{V2.\penalty200\relax 2.\penalty200\relax 3})}
+
+To remain strictly honest without fabricating human labels, \textbf{Table 5.15} reports counterfactual evaluation on the locked 180-mutant gold dataset (Rater-1 full context) alongside live audit metrics across all 60 \texttt{v2\_full} runs (\texttt{results/\penalty200\relax summary/\penalty200\relax v2\_\penalty200\relax c2\_\penalty200\relax filter\_\penalty200\relax audit.\penalty200\relax csv}).
+
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{C2 v2 counterfactual (180 gold mutants, Rater-1) and live audit (60 \texttt{v2\_full} runs, \texttt{27,546} mutants).}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrl}
+    \toprule
+    \rowcolor{hdrbg}
+    \textbf{C2 Mode / Config} & \textbf{TP / FP / TN / FN} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1 (\%)} & \textbf{Accuracy (\%)} & \textbf{Notes} \\
+    \midrule
+    v1.0 baseline (\texttt{conf $\ge$ 0.\penalty200\relax 70}, no veto) & 7 / 14 / 157 / 2 & 33.33 & 77.78 & 46.67 & 91.11 & Original v1.0 \\
+    v2.0 Hard Veto (line-level, \texttt{conf $\ge$ 0.\penalty200\relax 85}) & 7 / 5 / 166 / 2 & \textbf{58.33} & 77.78 & 66.67 & 96.11 & Cuts \textbf{9/14 (64.3\%)} FPs, \texttt{0} new FN \\
+    v2.0 Hard Veto (full-AST \texttt{raise}) & 7 / 4 / 167 / 2 & \textbf{63.64} & 77.78 & \textbf{70.00} & \textbf{96.67} & Cuts \textbf{10/14 (71.4\%)} FPs \\
+    v2.0 Live (\texttt{v2\_\penalty200\relax main/\penalty200\relax v2\_\penalty200\relax full}, 60 runs) & --- / \textbf{0} / --- / --- & --- & --- & --- & --- & 7 S1 filters; 549 S2 (419 CE-rej, 3 parse err, \textbf{0} S2 pos) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+
+Hard Non-Equivalent Veto Guards fire on \texttt{86/\penalty200\relax 180} (\texttt{47.\penalty200\relax 8\%}) gold mutants (\texttt{none\_\penalty200\relax swap=\penalty200\relax 41}, \texttt{raise=\penalty200\relax 28}, \texttt{key\_\penalty200\relax str=\penalty200\relax 9}, \texttt{default\_\penalty200\relax param=\penalty200\relax 8}) with \texttt{0/\penalty200\relax 9} true equivalents vetoed. Across live \texttt{v2\_full} runs (\texttt{27,546} mutants, \texttt{24,618} killed), unique Stage-2 queries drop \textbf{-79.4\%} in \texttt{seed\_42} (\texttt{798 $\rightarrow$ 164}), \textbf{419/549 (76.3\%)} are rejected via an explicit counterexample, and \texttt{0/\penalty200\relax 549} emit Stage-2 positives. An unlabeled context-rich sheet (\texttt{experiments/\penalty200\relax labels/\penalty200\relax v2\_\penalty200\relax mutants\_\penalty200\relax sample\_\penalty200\relax 164\_\penalty200\relax context.\penalty200\relax csv}, \texttt{164/\penalty200\relax 164} rows with full \texttt{Diff}/\texttt{Context}) is released for optional fresh human dual-rater review.
+
 % === en/ch6_conclusion.md ===
 
 \chapter{Conclusion and Future Work}
@@ -1883,7 +2137,8 @@ Across the entire empirical campaign (\textbf{300 MultiFileTest runs}, \textbf{2
 \begin{itemize}
   \item \textbf{Superior Fault-Detection Adequacy:} \texttt{Py\penalty200\relax Mut\penalty200\relax Route (full)} achieves \textbf{96.57\% pass rate}, \textbf{89.04\% line coverage}, and the highest \textbf{Mutation Score (71.06\% MS\_all / 79.80\% MS\_cov)}---outperforming CoverUp by \textbf{+13.45 pp} (\texttt{57.\penalty200\relax 61\%}) and Pure-LLM by \textbf{+2.24 pp} (\texttt{68.\penalty200\relax 82\%}). Under 7-family deduplication, \texttt{full} leads both pass rate (\textbf{98.88\%}) and MS\_all (\textbf{73.68\%}, +20.98 pp vs. CoverUp with $\hat{A}_{12}=0.755$ \textit{large}). On 26 real BugsInPy faults, PyMutRoute detects \textbf{15/26 (57.7\%)}---$7.5\times$ CoverUp's \textbf{2/26 (7.7\%)}.
   \item \textbf{Statistically Significant Cost Efficiency \& Pareto Optimality:} C3 offloads \textbf{66.12\% of calls} to the \$0 local 7B SLM, cutting Tier~2 expenditure by \textbf{25.02\%} across 20 projects (\$1.3112 vs. \$1.7488; Wilcoxon $p_{\text{adj}} < 0.001$; \textbf{33.2\%} across independent families) and strictly Pareto-dominating \texttt{Pure-LLM}.
-  \item \textbf{Verified Filter Quality, Live Ablations, and Extensions:} C2 achieves \textbf{91.11\% accuracy} and \textbf{77.78\% recall} ($\kappa = 0.4773$ definitive) while bounding filtered mutants to \texttt{0.\penalty200\relax 73\%} (\texttt{188 /\penalty200\relax  25,604}). Live P4.4 ablations prove disabling C1 raises spend \textbf{+24.6\%} and latency \textbf{+83.1\%}, disabling C2 Stage~1 slows runs \textbf{+68.6\%}, disabling C2 Stage~2 cuts filtered equivalents \textbf{-86.4\%}, and $(2, 1, 5)$ minimizes runtime (\texttt{3,090.\penalty200\relax 7s}). Learned Round-0 pre-routing (\texttt{P4.\penalty200\relax 8}) attains \textbf{95.36\% LOFO-CV accuracy} and cuts live runtime \textbf{20.6\%} (\texttt{76.\penalty200\relax 2\%} fewer SLM calls), while \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} (\texttt{P4.\penalty200\relax 9}) removes \textbf{-7.89\%} test smells (\texttt{621 -> 572}) at \textbf{\$0.0000 API spend} with zero quality regressions.
+  \item \textbf{Verified Filter Quality, Live Ablations, and Extensions:} C2 v1.0 achieves \textbf{91.11\% accuracy} and \textbf{77.78\% recall} ($\kappa = 0.4773$ definitive) while bounding filtered mutants to \texttt{0.\penalty200\relax 73\%} (\texttt{188 /\penalty200\relax  25,604}). Live P4.4 ablations prove disabling C1 raises spend \textbf{+24.6\%} and latency \textbf{+83.1\%}, disabling C2 Stage~1 slows runs \textbf{+68.6\%}, disabling C2 Stage~2 cuts filtered equivalents \textbf{-86.4\%}, and $(2, 1, 5)$ minimizes runtime (\texttt{3,090.\penalty200\relax 7s}). Learned Round-0 pre-routing (\texttt{P4.\penalty200\relax 8}) attains \textbf{95.36\% LOFO-CV accuracy} and cuts live runtime \textbf{20.6\%} (\texttt{76.\penalty200\relax 2\%} fewer SLM calls), while \texttt{Test\penalty200\relax Smell\penalty200\relax Refactorer} (\texttt{P4.\penalty200\relax 9}) removes \textbf{-7.89\%} test smells (\texttt{621 -> 572}) at \textbf{\$0.0000 API spend} with zero quality regressions.
+  \item \textbf{PyMutRoute v2.0 Breakthrough (\texttt{v0.\penalty200\relax 2.\penalty200\relax 0}, 150/150 Clean Colab L4 Runs):} Across \textbf{120 clean main runs} (\texttt{0} retries, \texttt{0} \texttt{not\_checked}), \texttt{v2\_full} cuts mean latency by \textbf{-90.34\% (10.35$\times$}: \texttt{63.\penalty200\relax 22 $\rightarrow$ 6.\penalty200\relax 11} min/repo, $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12}=0.000$), saves \textbf{-24.89\%} total API spend vs. \texttt{v2\_pure\_llm} (\texttt{\$2.\penalty200\relax 6260} vs. \texttt{\$3.\penalty200\relax 4963}, $p_{\text{adj}} = 9.54 \times 10^{-5}$) and \textbf{-33.24\%} vs. \texttt{v1\_full}, and achieves the highest cost efficiency (\textbf{16.36 MS/1¢} at \texttt{71.\penalty200\relax 60\%} MS\_all, \texttt{83.\penalty200\relax 63\%} MS\_cov). Same-hardware Package~2 ablations (\textbf{30 clean runs}, 6 core repos) isolate bounded parallelism + caching (\textbf{3.20$\times$}), batch killing \texttt{B=\penalty200\relax 3} (\textbf{+30.1\%} latency if disabled), and adaptive early stopping (\textbf{+26.5\%} latency, \textbf{+36.6\%} cost if disabled), while persistent sessions remain neutral on \texttt{mutmut 3.\penalty200\relax 8}; nested-LOFO \textbf{Tri-Zone \texttt{(0.\penalty200\relax 85, 0.\penalty200\relax 92)}} cuts SLM calls \textbf{-57.9\%}, slashes \texttt{phase\_\penalty200\relax a\_\penalty200\relax slm\_\penalty200\relax s} \textbf{-78.8\%}, and reaches \texttt{83.\penalty200\relax 48\%} MS\_all across 5/6 non-outlier repos. C2 v2 Hard Non-Equivalent Veto Guards raise counterfactual precision on the 180 gold mutants from \textbf{33.33\% $\rightarrow$ 58.33\%} (\textbf{63.64\%} with multi-line \texttt{raise} context, \texttt{0} added FN) and emit \textbf{0/549} live Stage-2 FPs across \texttt{27,546} mutants.
 \end{itemize}
 
 \medskip
@@ -1893,9 +2148,9 @@ Across the entire empirical campaign (\textbf{300 MultiFileTest runs}, \textbf{2
 \section{Remaining Limitations}
 
 \begin{enumerate}
-  \item \textbf{Sequential SLM Tier-1 Latency:} Default \textit{SLM-first} cascaded routing incurs longer wall-clock execution (\texttt{3,793.\penalty200\relax 4s} vs. \texttt{2,151.\penalty200\relax 6s} for \texttt{Pure-LLM}) because Tier~1 alone solves \texttt{11.\penalty200\relax 65\%} of MultiFileTest symbols end-to-end before triggering escalation.
-  \item \textbf{Exception-Message False Positives in C2 Stage~2:} Half (\texttt{7/\penalty200\relax 14}) of Stage-2 false positives stem from \texttt{raise} exception string mutations tested by \texttt{pytest.\penalty200\relax raises(.\penalty200\relax .\penalty200\relax .\penalty200\relax , match=\penalty200\relax .\penalty200\relax .\penalty200\relax .\penalty200\relax )}, contributing to \texttt{33.\penalty200\relax 33\%} precision despite the \texttt{0.\penalty200\relax 73\%} global volume cap.
-  \item \textbf{Infrastructure Bounds of \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1}:} Legacy Python~3.8 virtualenvs cannot execute Phase~B \texttt{mutmut}, multi-thousand-line monoliths (\texttt{youtube-dl}) exceed file-level mutation budgets, and merged suites exhibit occasional trampoline clean-run stalls (\texttt{4/\penalty200\relax 60} \texttt{full}, fewer than \texttt{9/\penalty200\relax 60} \texttt{Pure-LLM}).
+  \item \textbf{Cost--Quality Trade-off and Outlier Sensitivity:} Although \texttt{v2\_full} saves \texttt{24.\penalty200\relax 89\%} API cost and leads \texttt{MS/\penalty200\relax 1¢}, \texttt{v2\_pure\_llm} finishes \texttt{52.\penalty200\relax 0s} faster (\texttt{+16.\penalty200\relax 54\%}) and attains \texttt{+8.\penalty200\relax 25 pp} higher MS\_all ($p_{\text{adj}} = 0.0769$ \textit{ns} at \texttt{n=\penalty200\relax 20}; significant at \texttt{n=\penalty200\relax 60}), while \texttt{v2\_\penalty200\relax predictive\_\penalty200\relax trizone} experienced a single Phase-A miss on \texttt{slugify} (\texttt{16.\penalty200\relax 67\%}).
+  \item \textbf{Stage-2 Conservatism in C2 v2:} Counterexample-first prompting eliminated live Stage-2 FPs (\texttt{0/\penalty200\relax 549}) while sharply reducing Stage-2 semantic recall, and counterfactual auditing on v1.0's 180 gold mutants does not replace fresh human dual-rater annotation.
+  \item \textbf{Infrastructure Bounds of \texttt{mutmut 3.\penalty200\relax 8.\penalty200\relax 1} and Relative Paths:} Legacy Python~3.8 virtualenvs cannot run Phase~B \texttt{mutmut}, monolith files (\texttt{youtube-dl}) exceed file-level mutation budgets, and \texttt{doudizhu}'s relative JSON path triggers \texttt{File\penalty200\relax Not\penalty200\relax Found\penalty200\relax Error} on \texttt{2/\penalty200\relax 3} seeds.
 \end{enumerate}
 
 \medskip
@@ -1905,9 +2160,9 @@ Across the entire empirical campaign (\textbf{300 MultiFileTest runs}, \textbf{2
 \section{Directions for Future Research}
 
 \begin{enumerate}
-  \item \textbf{Conservative \texttt{raise}-Literal Guard in C2 Stage~1:} Flagging string literal perturbations inside \texttt{raise}, \texttt{warnings.\penalty200\relax warn}, and default parameter literals as immediately \textit{killable} before Stage~2 eliminates 50\% of observed false positives at zero cost.
-  \item \textbf{Function-Scoped Mutation Slicing:} Restricting \texttt{mutmut} instrumentation strictly to target function AST spans will scale Phase~B cleanly onto large monolithic files such as \texttt{youtube-dl}.
-  \item \textbf{Budget-Adaptive Hybrid Routing (C3 + P4.8):} Training a joint cost-and-latency controller blending cascaded C3 (\textbf{\$1.3112} minimum API spend) with \texttt{Predictive\penalty200\relax Router\penalty200\relax Policy} (\texttt{-20.\penalty200\relax 6\%} live runtime) under per-pipeline SLA targets.
+  \item \textbf{Human Dual-Rater Re-Annotation \& Precision--Recall Calibration:} Annotate the released context-rich sheet (\texttt{experiments/\penalty200\relax labels/\penalty200\relax v2\_\penalty200\relax mutants\_\penalty200\relax sample\_\penalty200\relax 164\_\penalty200\relax context.\penalty200\relax csv}) with two independent raters and relax Stage-2 prompting carefully to recover true semantic equivalents without reintroducing FPs.
+  \item \textbf{Function-Scoped Mutation Slicing:} Restrict \texttt{mutmut} instrumentation strictly to target function AST spans to scale Phase~B onto large monoliths such as \texttt{youtube-dl}.
+  \item \textbf{Benchmark Expansion (\texttt{n $\ge$ 12} Independent Families) \& Cross-Model Validation:} Onboard the candidate repositories listed in \texttt{experiments/\penalty200\relax v2\_\penalty200\relax benchmark\_\penalty200\relax candidates.\penalty200\relax md}, re-run \texttt{CoverUp}/\texttt{BugsInPy} on \texttt{v0.\penalty200\relax 2.\penalty200\relax 0}, and validate across additional LLM/SLM model families.
 \end{enumerate}
 
 \clearpage

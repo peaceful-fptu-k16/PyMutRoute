@@ -12,9 +12,9 @@
 | Mutation Score (All) | `71,06%` (`all_20`) / `73,68%` (`family_7`) | `≥ 71%` | **`71,60%`** (`74,07%` excl. `doudizhu 0%`; `MS_cov = 83,63%`) |
 | Line / Branch Coverage | `89,04%` / `82,27%` | `≥ 89%` / `≥ 82%` | `87,10%` / `80,29%` (`90,10%` / `83,06%` excl. `doudizhu 0%`) |
 | Tiết kiệm chi phí API | `-25,02%` vs `llm_only` (`$1,31` vs `$1,75`/seed) | `≥ 25%` vs `Pure-LLM` sạch | **`-24,89%`** vs `v2_pure_llm` (`$2,626` vs `$3,496`/60 runs); **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` |
-| C2 Filter Precision / `κ` | `33,33%` (`14/21` FP), `κ = 0,2462` | `Precision ≥ 70%`, `κ ≥ 0,60` | *(chưa gán nhãn lại — chờ `V2.2.3`)* |
+| C2 Filter Precision / `κ` | `33,33%` (`14/21` FP), `κ = 0,2462` | `Precision ≥ 70%`, `κ ≥ 0,60` | Phản chứng trên 180 mutant vàng (Rater-1): **`58,33%`** (Hard Veto theo dòng) / **`63,64%`** (`raise` nhiều dòng AST), `0` FN mới; thực tế `0/549` kết luận tương đương ở Tầng 2. *Chưa đạt `70%`; `κ` chưa đo lại do chưa có nhãn kép mới (`V2.2.3`).* |
 | Ý nghĩa thống kê | `MS_all` vs CoverUp `p = 0,1536` (NS); `n = 7` | Holm–Bonferroni `p_adj < 0,05` từ code | **Đạt:** `v2_full` vs `v1_full` thời gian & chi phí `p_adj = 7,64e-6`; vs `v2_pure_llm` chi phí `p_adj = 9,54e-5` (`n = 20`) |
-| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | `make verify` & `make reproduce` xanh `100%` | **Đạt:** `make verify` xanh (`271` tests), `MANIFEST.sha256` `58/58` verified |
+| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | `make verify` & `make reproduce` xanh `100%` | **Đạt:** `make verify` xanh (`273` tests), `MANIFEST.sha256` `58/58` verified |
 
 ## 2. Phân rã Thực đo Đóng góp Từng Tối ưu (`seed=42`, 6 dự án lõi, `30/30` tổ hợp sạch)
 
@@ -42,7 +42,7 @@ Số liệu thực đo từ `results/summary/v2_ablation_summary.csv` (so với 
 ### V2.2 — Nâng cấp Độ chính xác Bộ lọc C2
 - [x] V2.2.1 Stage 1 purity fix + Rule 6 Bytecode TCE + Hard Non-Equivalent Veto Guards (`raise`, default param, key/str literal, `None` swap) (2026-12-22)
 - [x] V2.2.2 Stage 2 Counterexample-first prompt + đồng nhất `confidence_threshold=0.85` + self-consistency + `CachedEquivalenceFilter` (2026-12-22)
-- [ ] V2.2.3 *(Cần nhãn thực nghiệm mới)* Chấm lại 180–200 mẫu có đủ ngữ cảnh cho cả 2 rater (`κ ≥ 0,60`)
+- [~] V2.2.3 *(Cần nhãn thực nghiệm mới)* Chấm lại 180–200 mẫu có đủ ngữ cảnh cho cả 2 rater (`κ ≥ 0,60`) *(đã xong kiểm toán phản chứng 180 mutant vàng + kiểm toán thực tế 60 lượt `v2_full` → `results/summary/v2_c2_filter_audit.csv`, bảng `v2_c2_filter_audit`; đã xuất `experiments/labels/v2_mutants_sample_164_context.csv` (`164` mẫu đủ ngữ cảnh, **chưa gán nhãn**) chờ 2 người chấm độc lập — không tạo nhãn giả — 2026-12-23)*
 
 ### V2.3 — Cost-Aware Predictive Router v2, Early Stopping, Song song hóa & Feature Parity
 - [x] V2.3.1 Vá `dedent`/disk I/O trong `predictive.py` + Platt calibration + Tri-Zone Cost-Aware Policy + nâng cấp `train_predictive_router.py` (2026-12-22)
@@ -62,8 +62,8 @@ Số liệu thực đo từ `results/summary/v2_ablation_summary.csv` (so với 
 - [x] V2.5.3 Đồng bộ `README.md`, `REPRODUCE.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/ROADMAP.md`, `docs/risks.md`, `docs/reports/`, `defense_slides.md`, `paper/submissions/README.md` (2026-12-22)
 
 ### V2.6 — Đồng bộ Paper, Đề án & Gói Nộp (Sau V2.4.2–V2.4.3)
-- [ ] V2.6.1 Rà soát SOTA định kỳ, bổ sung `Straubinger et al.` & `AdverTest` vào `tab:sota`, chốt DOI Meta ACH & BibTeX
-- [~] V2.6.2 Cập nhật số liệu v2 vào paper/đề án/slide, tạo Anonymous GitHub/Zenodo, biên dịch TeX Live 2024+ & kiểm tra `pdftotext` ẩn danh *(đã xong toàn bộ 8 bảng LaTeX/MD `v2_*`, 3 biểu đồ SVG `v2_*`, script `run_v2_analysis.py`, và báo cáo GVHD `0004-v2-benchmark-ablation-report.md` — 2026-12-23)*
+- [x] V2.6.1 Rà soát SOTA định kỳ, bổ sung `Straubinger et al.` & `AdverTest` vào `tab:sota`, chốt DOI Meta ACH & BibTeX *(DOI `10.1145/3696630.3728544`; `AdverTest` v3 có Python/SWE-Rebench; thêm `chu2026llmutgsurvey`, `bruches2026rmrf`, `yang2026rada`; `refs.bib` `37` mục, `0` khóa thiếu — 2026-12-23)*
+- [~] V2.6.2 Cập nhật số liệu v2 vào paper/đề án/slide, tạo Anonymous GitHub/Zenodo, biên dịch TeX Live 2024+ & kiểm tra `pdftotext` ẩn danh *(đã xong toàn bộ 8 bảng LaTeX/MD `v2_*`, 3 biểu đồ SVG `v2_*`, script `run_v2_analysis.py`, và báo cáo GVHD `0004-v2-benchmark-ablation-report.md` — 2026-12-23; đã chèn kiến trúc, số liệu, 3 bảng và 3 hình pgfplots v2.0 vào `paper/main.tex` + `paper/sections/*`, `paper/main_vi.tex`, đề án VI/EN (Chương 3–6, bìa/tóm tắt, `de_an_thac_si.tex`, `masters_thesis_en.tex`) và `defense_slides.md` (18 slide chính + 4 dự phòng); đã biên dịch thử bằng TeX Live 2023 (`pdflatex`/`xelatex`, 0 lỗi, 0 trích dẫn/tham chiếu thiếu): paper EN 18 trang, paper VI 8 trang, đề án VI 74 trang, đề án EN 67 trang — 2026-12-23. Còn lại: Anonymous GitHub/Zenodo và đồng bộ `paper/submissions/*` khi chốt hội nghị)*
 
 ## 4. Nhật ký v2.0
 - 2026-12-22 · Khởi tạo nhánh `feat/roadmap-v2` từ `main` (`eab34f6`) theo Lộ trình A (Mốc 1–6 ngoại tuyến `$0`, dừng chờ xác nhận trước Mốc 7 live API).
@@ -72,3 +72,4 @@ Số liệu thực đo từ `results/summary/v2_ablation_summary.csv` (so với 
 - 2026-12-23 · Hoàn tất **`V2.4.2` (`120/120` tổ hợp sạch)** trên Colab L4 (`12 vCPU`) và Docker eval `--network=none` (`0` retry, `0` `not_checked`): `v2_full` đạt **`6,11 phút/repo` (`-90,34%` vs `v1_full`, `p_adj = 7,64e-6`)**, chi phí **`$2,6260` (`-24,89%` vs `v2_pure_llm`, `p_adj = 9,54e-5`)**, `MS_all = 71,60%` (`74,07%` excl. `doudizhu 0%`), `MS_cov = 83,63%`.
 - 2026-12-23 · Hoàn tất huấn luyện lại XGBoost nested-LOFO Platt calibration trên `1,056` symbol v2 (`ROC-AUC = 0,7103`, `PR-AUC = 0,9620`, ngưỡng Tri-Zone `(0,85, 0,92)`) và hoàn tất **`V2.4.3` Gói 2 (`30/30` tổ hợp sạch, `seed=42`, 6 dự án lõi)**: Parallelism (`3,20×`), Batch Killing (`+30,1%` thời gian / `+16,1%` chi phí), Early Stopping (`+26,5%` thời gian / `+36,6%` chi phí), Persistent (`-6,7%` trung tính trên `mutmut 3.8`), Predictive Tri-Zone LOFO (`-57,9%` SLM calls, `-78,8%` `phase_a_slm_s`, `83,48%` `MS_all` trên `5/6` dự án ngoài outlier `slugify`).
 - 2026-12-23 · Xuất đủ bộ bảng/biểu đồ tái lập v2.0 (`experiments/analysis/run_v2_analysis.py`, `8` bảng `paper/tables/v2_*.tex`, `8` bảng `thesis/tables/v2_*.md`, `3` biểu đồ `paper/figures/v2_*.svg`) và báo cáo gửi GVHD (`docs/reports/0004-v2-benchmark-ablation-report.md`). `MANIFEST.sha256` giữ nguyên `58/58` verified.
+- 2026-12-23 · Hoàn tất **`V2.2.3` (phần không cần nhãn người)**: C2 v2 nâng Precision phản chứng `33,33% → 58,33%` (`63,64%` với `raise` nhiều dòng), `0/9` mutant tương đương thật bị Veto chặn nhầm; thực tế `v2_full` `549` lượt Tầng 2 (`-79,4%` vs `798`), `0` dương tính. Hoàn tất **`V2.6.1`** (SOTA cuối kỳ) và **`V2.6.2`** (chèn v2.0 vào paper EN/VI, đề án VI/EN, slide bảo vệ).

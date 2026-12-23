@@ -58,6 +58,8 @@ We present \tool{}, an open-source, cost-aware unit test generation system for m
 
 Crucially, C1, C2, and C3 form a \emph{tightly synergistic architecture} rather than a loose combination of heuristics: (i)~\textbf{C1 enables C3 and C2}, because compact, import-resolved context is essential for a 7B SLM to self-resolve Tier~1 tasks and classify mutants accurately without context dilution; and (ii)~\textbf{C2 protects C3}, because unfiltered equivalent mutants would inevitably survive $m$ rounds and trigger false escalations to the frontier LLM, collapsing the cost savings of cascaded routing.
 
+Beyond the core v1.0 pipeline, our \textbf{\tool{} v2.0} upgrade directly resolves the two principal bottlenecks revealed by our 300-run v1.0 campaign---wall-clock execution latency ($63.22$\,min/repo vs.\ $35.86$\,min/repo for Pure-LLM) and Stage-2 exception-message false positives ($33.33\%$ precision)---through symbol-level bounded parallelism with AST/equivalence caching, batch mutant killing, adaptive early stopping, C2 v2 Hard Non-Equivalent Veto Guards with counterexample-first prompting, and a leak-free nested-LOFO Platt-calibrated Tri-Zone XGBoost router.
+
 \subsection{Research Questions}
 \label{sec:rqs}
 
@@ -68,3 +70,4 @@ We structure our empirical evaluation around four research questions:
     \item \textbf{RQ3 (Ablation \& Sensitivity):} What is the individual contribution of C1, C2 (Stage~1 and Stage~2, including precision/recall on manually labeled mutants), and C3, and how sensitive is \tool{} to the escalation thresholds $(k, m, T)$?
     \item \textbf{RQ4 (Failure Analysis):} Which categories of Python code constructs and mutants remain unsolved even after escalation to a frontier LLM?
 \end{itemize}
+We additionally quantify the end-to-end speedup, cost-efficiency frontier, controlled same-hardware speed ablations, Tri-Zone predictive routing, and C2 v2 hardening in \textbf{\tool{} v2.0} (Section~\ref{sec:v2_results}).

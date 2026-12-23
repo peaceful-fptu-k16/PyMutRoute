@@ -9,22 +9,23 @@ footer: "PyMutRoute · Đề án Thạc sĩ Kỹ thuật Phần mềm (Thời l�
 ## Sinh ca kiểm thử đơn vị Python đa tệp tối ưu chi phí bằng cắt lát đồ thị lời gọi, lọc đột biến tương đương và định tuyến phân tầng SLM–LLM
 
 - **Tác giả:** Nguyễn Thanh Bình (`binh25ms13259@fsb.edu.vn`) · FPT School of Business and Technology, FPT University, Vietnam
-- **Sản phẩm:** `pymutroute v0.1.0` (CLI · GitHub Action · Streamlit Dashboard)
-- **Thời lượng trình bày:** 15–18 phút (14 slide chính + 3 slide dự phòng Q&A)
+- **Sản phẩm:** `pymutroute v0.2.0` (CLI · GitHub Action · Streamlit Dashboard · Động cơ thực thi v2.0)
+- **Thời lượng trình bày:** 17–20 phút (18 slide chính + 4 slide dự phòng Q&A)
 
 <!-- Speaker notes (~30s): Kính thưa Hội đồng, hôm nay tôi xin trình bày đề án Thạc sĩ Kỹ thuật Phần mềm về PyMutRoute — hệ thống sinh unit test Python đa tệp tối ưu chi phí API bằng kết hợp SLM 7B cục bộ miễn phí và LLM frontier theo tín hiệu kiểm thử & đột biến. -->
 
 ---
 
-## Nội dung trình bày (~16 phút)
+## Nội dung trình bày (~19 phút)
 
 | Phần | Nội dung | Thời lượng |
 |---|---|---:|
 | 1 | Bài toán & động lực (3 rào cản thực tế) | 2,0 phút |
 | 2 | Kiến trúc hệ thống & 3 đóng góp kỹ thuật (C1–C3) | 4,0 phút |
-| 3 | Thiết kế KTPM & sản phẩm phần mềm (`v0.1.0`) | 2,0 phút |
+| 3 | Thiết kế KTPM & sản phẩm phần mềm (`v0.2.0`) | 2,0 phút |
 | 4 | Thực nghiệm 300 lượt + 26 bug thật + C2 (RQ1–RQ4) | 5,5 phút |
-| 5 | Mở rộng P4.8 (XGBoost), P4.9 (Test Smells) & Kết luận | 2,5 phút |
+| 5 | Mở rộng P4.8 (XGBoost), P4.9 (Test Smells) | 2,0 phút |
+| 6 | PyMutRoute v2.0: tối ưu tốc độ, ablation Gói 2, kiểm toán C2 v2 & Kết luận | 3,5 phút |
 
 <!-- Speaker notes (~20s): Bài trình bày gồm 5 phần: đặt vấn đề đa tệp và chi phí, kiến trúc C1–C3, sản phẩm KTPM, kết quả thực nghiệm trọn bộ 300 lượt chạy và các mở rộng. -->
 
@@ -76,14 +77,14 @@ flowchart LR
 
 ---
 
-## 4. Góc độ Kỹ thuật Phần mềm: Sản phẩm `PyMutRoute v0.1.0`
+## 4. Góc độ Kỹ thuật Phần mềm: Sản phẩm `PyMutRoute v0.2.0`
 
 - **Kiến trúc 4 tầng mô-đun (`38` tệp nguồn `src/pymutroute/`):** Presentation (`cli/`, `dashboard/`, GitHub Action) · Orchestration (`pipeline.py`, `agent/`) · Domain (`slicer/`, `mutation/`, `router/`, `smells/`) · Infrastructure (`models/`, `runner/`, `config.py`).
 - **3 giao diện hoàn chỉnh:**
   1. CLI `pymutroute` (`init`, `run`, `report` HTML/JSON/MD, `estimate-cost`)
   2. Composite GitHub Action (tự chạy trên Pull Request có chốt Budget Guard)
   3. Web Dashboard Streamlit 4 tab (`app.py` + `data.py`)
-- **Kiểm chứng chất lượng phần mềm:** Đóng gói wheel sạch `.whl`, 100% sạch `ruff`, `mypy --strict`, kiểm chứng repo (`scripts/verify_repo.py`), bộ kiểm thử tự động `pytest` xanh và gói tái lập có mã băm `results/MANIFEST.sha256` (`58` tạo tác).
+- **Kiểm chứng chất lượng phần mềm:** Đóng gói wheel sạch `.whl`, 100% sạch `ruff`, `mypy --strict`, kiểm chứng repo (`scripts/verify_repo.py`), bộ kiểm thử tự động `pytest` xanh (`273` test) và gói tái lập có mã băm `results/MANIFEST.sha256` (`58` tạo tác).
 
 <!-- Speaker notes (~1.5m): Về phần mềm KTPM (Chương 2 & 4), hệ thống có tài liệu SRS, UML đầy đủ, tách lớp rõ ràng, đạt độ phủ lõi >90% và đóng gói cài đặt thực tế, không chỉ là script thực nghiệm rời rạc. -->
 
@@ -208,14 +209,82 @@ Giải quyết nút thắt **47,72%** leo thang từ thất bại sớm và th�
 
 ---
 
-## 12. Kết luận, Hạn chế & Hướng phát triển
+## 12. PyMutRoute v2.0 — Kiến trúc tối ưu thời gian thực thi
+
+Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian thực thi (`63,22` phút/repo)** mà không hy sinh chi phí hay chất lượng.
+
+- **Song song hóa có giới hạn:** xử lý đồng thời `W = 6` symbol (khớp `OLLAMA_NUM_PARALLEL = 6` trên Colab L4) + bộ nhớ đệm kết quả.
+- **Batch mutant killing:** gom `B = 3` mutant sống sót vào một lượt sửa test, giảm số lần khởi động `mutmut`.
+- **Dừng sớm thích ứng (early stop):** dừng Phase B khi MS không còn cải thiện, cắt lượt LLM trung gian vô ích.
+- **C2 v2 — Hard Non-Equivalent Veto Guards:** chặn cứng 4 mẫu không bao giờ tương đương (`None`/hằng số, `raise` quan sát được, khóa/chuỗi literal, tham số mặc định) trước khi gọi SLM.
+- **Tri-Zone tùy chọn:** XGBoost hiệu chỉnh Platt, huấn luyện LOFO lồng nhau không rò rỉ, ngưỡng `(τ_low, τ_high) = (0,85; 0,92)`.
+
+<!-- Speaker notes (~45s): Bản v2.0 không thay đổi ba đóng góp C1–C3 mà tối ưu động cơ thực thi; mọi tham số được ghi vào cấu hình v2_full.yaml và chạy lại trên cùng một phiên bản framework. -->
+
+---
+
+## 13. Kết quả v2.0 — Benchmark chính (`120/120` lượt sạch, Colab L4)
+
+| Phương pháp | MS_all (%) | MS_cov (%) | Chi phí 60 lượt | MS/1¢ | Thời gian (phút/repo) |
+|---|---:|---:|---:|---:|---:|
+| `v1_full` (v1.0) | 71,06 | 79,80 | — | — | 63,22 |
+| `v1_llm_only` (v1.0) | 68,82 | 73,81 | — | — | 35,86 |
+| `v2_pure_llm` | **79,85** | **86,70** | \$3,4963 | 13,70 | **5,24** |
+| **`v2_full`** | 71,60 | 83,63 | **\$2,6260** | **16,36** | 6,11 |
+
+- **Nhanh hơn `10,35×`** so với v1.0 (`63,22 → 6,11` phút/repo, **−90,34%**, $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12} = 0,000$ *large*), chi phí **−33,24%**, MS_all giữ nguyên (`+0,55 đpt`, không ý nghĩa).
+- **Rẻ hơn `v2_pure_llm` 24,89%** ($p_{\text{adj}} = 9,54 \times 10^{-5}$) và **dẫn đầu hiệu suất chi phí `16,36 MS/1¢`**; đánh đổi: chậm hơn `52 s`/repo và MS_all thấp hơn `8,25 đpt` (không ý nghĩa ở `n=20`, có ý nghĩa ở `n=60`).
+- Phân rã CPU: `1.570,5 s` CPU → `366,4 s` thực (**`4,29×`** song song hiệu dụng); `phase_a_slm` chiếm `36,73%`.
+
+<!-- Speaker notes (~1m): Trình bày trung thực: v2_full không thắng pure_llm về MS, nhưng là điểm cân bằng chi phí–chất lượng tốt nhất và đã xóa bỏ hoàn toàn hạn chế thời gian của v1.0. -->
+
+---
+
+## 14. Ablation Gói 2 cùng phần cứng L4 & Tri-Zone LOFO (`30/30` lượt sạch)
+
+| Biến thể (6 dự án lõi, `seed=42`) | Thời gian (phút) | Δ thời gian | MS_all (%) | Chi phí |
+|---|---:|---:|---:|---:|
+| **`v2_full`** | 31,31 | 0,0% | 76,43 | **\$0,1780** |
+| `no_parallel` (`W=1`, không cache) | 100,06 | **+219,6%** | 75,39 | \$0,1899 |
+| `no_batch` (`B=1`) | 40,74 | **+30,1%** | 77,25 | \$0,2066 |
+| `no_early_stop` | 39,60 | **+26,5%** | 79,79 | \$0,2432 |
+| `no_persistent` | 29,23 | −6,7% (trung tính) | 77,97 | \$0,1899 |
+| `v2_predictive_trizone` | 30,77 | −1,7% | 72,34 (83,48 trên 5/6) | \$0,2413 |
+| `pure_llm` | 29,04 | −7,2% | 84,52 | \$0,2685 |
+
+- **Song song hóa là đòn bẩy chính (`3,20×`)**; batch killing và early stop đều giảm cả thời gian lẫn chi phí.
+- Tri-Zone (ROC-AUC `0,7103`, PR-AUC `0,9620`) cắt **−57,9%** lượt SLM (`235 → 99`) và **−78,8%** thời gian `phase_a_slm`, vẫn rẻ hơn `pure_llm` `10,1%`.
+
+<!-- Speaker notes (~1m): Gói 2 chạy cùng một máy L4 nên loại bỏ được nhiễu phần cứng T4→L4; đây là bằng chứng nhân quả cho từng tối ưu. -->
+
+---
+
+## 15. Kiểm toán C2 v2 — Phản chứng (180 mutant vàng) & Thực tế (60 lượt)
+
+| Cấu hình C2 (Rater-1, 180 mutant) | TP / FP / TN / FN | Precision | F1 | Accuracy |
+|---|---:|---:|---:|---:|
+| C2 v1 | 7 / 14 / 157 / 2 | 33,33% | 46,67% | 91,11% |
+| C2 v2 Hard Veto (theo dòng) | 7 / 5 / 166 / 2 | **58,33%** | 66,67% | 96,11% |
+| C2 v2 + `raise` nhiều dòng (AST) | 7 / 4 / 167 / 2 | **63,64%** | **70,00%** | **96,67%** |
+
+- Hard Veto kích hoạt `86/180` mutant, **không chặn nhầm `0/9` mutant tương đương thật** → không phát sinh FN mới, cắt `9–10/14` FP.
+- **Thực tế `v2_full` (`27.546` mutant):** Tầng 1 lọc `7`; Tầng 2 gọi `549` lần (−79,4% so với `798` ở v1) và **`0/549` kết luận tương đương** → không có FP Tầng 2.
+- Minh bạch: đây là đánh giá phản chứng trên nhãn v1.0 sẵn có; tệp `v2_mutants_sample_164_context.csv` **chưa gán nhãn**, sẵn sàng cho 2 người chấm độc lập nếu Hội đồng yêu cầu.
+
+<!-- Speaker notes (~45s): Không có nhãn người chấm nào được tạo mới; con số Precision v2 là phản chứng trên đúng 180 mutant đã gán nhãn của v1.0. -->
+
+---
+
+## 16. Kết luận, Hạn chế & Hướng phát triển
 
 - **Đóng góp đã hoàn thiện & kiểm chứng:**
-  - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.1.0** (`38` tệp nguồn, CLI/Action/Dashboard, gói tái lập SHA-256).
+  - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.2.0** (`38` tệp nguồn, `273` test, CLI/Action/Dashboard, gói tái lập SHA-256 `58/58`).
   - Toàn bộ **300 lượt MultiFileTest**: **#1 về Mutation Score (71,06% / 73,68% 7 họ)**, **giảm 25,02% chi phí** vs. Pure-LLM ($p_{\text{adj}}<0,001$), **gấp 7,5 lần CoverUp trên BugsInPy (57,7% vs. 7,7%)**.
   - Hoàn tất chạy *live* **P4.4** (ablation + 6 điểm axial), **P4.8** (`-20,6%` wall-clock, `95,36%` LOFO-CV), và **P4.9** (`1,0252` smell/test; giảm thêm `-7,89%` live ở `$0` API với `0` hồi quy); tổng kinh phí **\$14,9636 / \$50,00**.
+  - **v2.0 (150 lượt sạch):** nhanh hơn **`10,35×`** (`63,22 → 6,11` phút/repo), rẻ hơn `v2_pure_llm` **24,89%**, dẫn đầu **`16,36 MS/1¢`**; Precision C2 phản chứng **`33,33% → 58,33%/63,64%`**, `0/549` FP Tầng 2 thực tế.
+- **Hạn chế còn lại:** MS_all của `v2_full` thấp hơn `v2_pure_llm` `8,25 đpt`; Tri-Zone còn dao động theo dự án (`slugify`); Precision C2 v2 chưa được 2 người chấm mới xác nhận.
 - **Hướng phát triển tiếp theo:**
-  - Bổ sung luật AST chặn `raise` string literals vào C2 Stage 1 và khoanh vùng `mutmut` theo hàm mục tiêu cho tệp monolith.
+  - Gán nhãn kép mới cho `164` mutant v2, khoanh vùng `mutmut` theo hàm mục tiêu cho tệp monolith, hiệu chỉnh ngưỡng Tri-Zone theo từng họ dự án.
 
 <!-- Speaker notes (~1m): Trân trọng cảm ơn quý Thầy/Cô trong Hội đồng đã lắng nghe. Tôi xin phép tiếp nhận các câu hỏi và góp ý của Hội đồng. -->
 
@@ -232,18 +301,31 @@ Giải quyết nút thắt **47,72%** leo thang từ thất bại sớm và th�
 
 ---
 
-## [Dự phòng Q&A 2] Precision của C2 là 33,33% — có làm giảm Mutation Score?
+## [Dự phòng Q&A 2] Precision của C2 v1 là 33,33% — có làm giảm Mutation Score?
 
 - **Không đáng kể về mặt định lượng:** Trong trọn bộ `300` lượt chạy, C2 trên `full` chỉ lọc tổng cộng **`188` mutant trên `25.604` mutant đã đánh giá = `0,73%` (<0,8%)**.
 - Ngay cả khi toàn bộ `2/3` trong số `188` mẫu lọc là FP, biên tác động tối đa lên `MS_all` cũng dưới `~0,5–0,7 đpt`, trong khi Recall **`77,78%`** chặn kịp thời các đột biến tương đương lặp vô hạn ở C3.
 - Đồng thời, phân tích lỗi đã định vị ngay **50% FP (`7/14`)** nằm ở chuỗi ngoại lệ `raise`, khắc phục được bằng một luật AST bảo thủ \$0 chi phí.
+- **Đã khắc phục ở v2.0:** Hard Non-Equivalent Veto Guards nâng Precision phản chứng lên **58,33%** (**63,64%** với `raise` nhiều dòng), `0` FN mới; chạy thực tế `0/549` FP Tầng 2.
 
 <!-- Speaker notes: Đây là câu trả lời trực diện cho câu hỏi về Precision 33.33% của C2. -->
 
 ---
 
-## [Dự phòng Q&A 3] Vì sao `Full` chạy lâu hơn `Pure-LLM` (`3.793s` vs `2.152s`)?
+## [Dự phòng Q&A 3] Vì sao `Full` (v1.0) chạy lâu hơn `Pure-LLM` (`3.793s` vs `2.152s`)?
 
 - Do chính sách *SLM-first*: mỗi symbol đều chạy thử qua **SLM 7B trên GPU T4 từ xa** và vòng kiểm định `mutmut` trước khi leo thang sang API thương mại tốc độ cao.
 - Đây là đánh đổi chủ động giữa **chi phí tiền API (-25,02% trên 20 dự án, -33,2% theo 7 họ)** và **thời gian chạy máy cục bộ**.
 - Mô-đun **P4.8 (`PredictiveRouterPolicy`, Accuracy 95,36%)** đã được xây dựng sẵn để bỏ qua **1.975 lượt gọi SLM thừa** ngay từ Vòng 0 trong các triển khai ưu tiên tốc độ.
+- **Đã khắc phục ở v2.0:** song song `W=6` + batch `B=3` + early stop đưa `v2_full` xuống **`6,11` phút/repo (`10,35×`)**; khoảng cách còn lại so với `v2_pure_llm` chỉ **`52 s`/repo (+16,54%)**, đổi lấy **−24,89% chi phí**.
+
+<!-- Speaker notes: Phần chênh 52s chủ yếu đến từ phase_a_slm (36,73% CPU); Tri-Zone LOFO đã chứng minh cắt được 78,8% thời gian này. -->
+
+---
+
+## [Dự phòng Q&A 4] Vì sao `no_persistent` trung tính, và tốc độ có phải chỉ nhờ GPU L4?
+
+- **`no_persistent` (`29,23` vs `31,31` phút, CPU-sum `1.264,9 s` vs `1.260,2 s`):** `mutmut 3.8` đã tự tái sử dụng môi trường giữa các lượt, nên phiên đột biến bền vững không tạo thêm lợi ích đo được — báo cáo trung thực là trung tính.
+- **Kiểm soát phần cứng:** v1.0 chạy trên T4, v2.0 trên L4; vì vậy **Gói 2 chạy toàn bộ 5 biến thể trên cùng một máy L4** — chỉ riêng việc tắt song song hóa đã chậm `3,20×` (`31,31 → 100,06` phút), chứng minh phần lớn mức tăng tốc đến từ phần mềm chứ không chỉ từ GPU.
+
+<!-- Speaker notes: Nếu Hội đồng nghi ngờ yếu tố phần cứng, dẫn ngay bằng chứng Gói 2 cùng phần cứng. -->

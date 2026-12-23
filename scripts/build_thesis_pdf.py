@@ -62,7 +62,7 @@ and Cascaded SLM--LLM Routing}}\\[0.35cm]
 \textbf{Email:} & \texttt{binh25ms13259@fsb.edu.vn} \\
 \textbf{Đơn vị đào tạo:} & FPT School of Business and Technology,
 FPT University, Vietnam \\
-\textbf{Sản phẩm phần mềm:} & \texttt{pymutroute v0.1.0}
+\textbf{Sản phẩm phần mềm:} & \texttt{pymutroute v0.2.0}
 (CLI, GitHub Action, Dashboard) \\
 \end{tabular}
 
@@ -100,8 +100,8 @@ Vietnam} đã tận tình hướng dẫn, đóng góp nhiều ý kiến chuyên 
 Tác giả cũng xin cảm ơn cộng đồng mã nguồn mở đứng sau các bộ chuẩn đánh giá và
 công cụ nền tảng như MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}
 và họ mô hình \texttt{Qwen2.5-Coder}, những đóng góp này đã giúp toàn bộ chuỗi
-thực nghiệm đối chứng quy mô 300 lượt chạy đa seed và gói tái lập mở của đề án
-được kiểm chứng minh bạch và tái lập hoàn chỉnh.
+thực nghiệm đối chứng đa seed và gói tái lập mở của đề án được kiểm chứng minh
+bạch và tái lập hoàn chỉnh.
 
 \begin{flushright}
 \textit{Học viên thực hiện}\\
@@ -111,21 +111,27 @@ thực nghiệm đối chứng quy mô 300 lượt chạy đa seed và gói tái
 \chapter*{Tóm tắt đề án}
 \addcontentsline{toc}{chapter}{Tóm tắt đề án}
 Đề án thiết kế, hiện thực hóa và đánh giá thực nghiệm hệ thống
-\textbf{PyMutRoute} (\texttt{v0.1.0}), một khung sinh ca kiểm thử đơn vị tự động
+\textbf{PyMutRoute} (\texttt{v0.2.0}), một khung sinh ca kiểm thử đơn vị tự động
 tối ưu chi phí API cho các dự án Python đa tệp thông qua ba đóng góp kỹ thuật
 hiệp đồng: (C1) cắt lát ngữ cảnh liên tệp theo đồ thị lời gọi có ngân sách
-token; (C2) bộ lọc đột biến tương đương hai tầng (5 luật AST tĩnh + bộ phân
-loại SLM bảo thủ) tách biệt với cơ chế chỉ đột biến dòng đã phủ ở hạ tầng; và
+token; (C2) bộ lọc đột biến tương đương hai tầng (luật AST tĩnh, TCE, Hard
+Non-Equivalent Veto Guards + bộ phân loại SLM \emph{counterexample-first}); và
 (C3) bộ định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng thực thi kèm bộ
-bảo vệ ngân sách USD. Thực nghiệm trên 20 dự án MultiFileTest (300 lượt chạy
-đa seed kiểm soát theo 7 họ độc lập) và 26 lỗi BugsInPy chứng minh PyMutRoute đạt
-điểm đột biến cao nhất (\textbf{71,06\%} MS\textsubscript{all}; \textbf{73,68\%}
-trên 7 họ), giảm \textbf{25,02\%} chi phí API so với Pure-LLM ($p < 0,001$,
-thống trị Pareto) nhờ chuyển \textbf{66,12\%} lượt gọi sang SLM 7B miễn phí,
-phát hiện \textbf{57,7\%} lỗi thực tế gấp 7,5 lần CoverUp, và được kiểm chứng
-mở rộng qua ablation \emph{live}, bộ định tuyến dự đoán XGBoost
-(\textbf{-20,6\%} thời gian thực thi \emph{live}) cùng tái cấu trúc
-\emph{test smell} an toàn ở chi phí \$0.
+bảo vệ ngân sách USD và tùy chọn Tri-Zone XGBoost. Ở bản v1.0 (300 lượt
+MultiFileTest + 26 lỗi BugsInPy), PyMutRoute đạt \textbf{71,06\%}
+MS\textsubscript{all} (\textbf{73,68\%} trên 7 họ), giảm \textbf{25,02\%} chi
+phí API so với Pure-LLM ($p < 0,001$) và phát hiện \textbf{57,7\%} lỗi thực tế
+(gấp 7,5 lần CoverUp). Ở bản nâng cấp \textbf{v2.0} (150 lượt sạch trên Colab
+L4: 120 lượt chính + 30 lượt ablation Gói~2), song song hóa có giới hạn
+($W=6$), batch killing ($B=3$), dừng sớm thích ứng và gia cố C2 v2 giúp rút
+ngắn \textbf{90,34\%} thời gian thực thi (\textbf{10,35$\times$}: $63,22
+\rightarrow \mathbf{6,11}$ phút/repo, $p_{\text{adj}} = 7,64 \times 10^{-6}$),
+tiết kiệm \textbf{24,89\%} chi phí so với \texttt{v2\_pure\_llm}
+($p_{\text{adj}} = 9,54 \times 10^{-5}$), dẫn đầu hiệu suất chi phí
+(\textbf{16,36 MS/1\textcent} tại \textbf{71,60\%} MS\textsubscript{all},
+\textbf{83,63\%} MS\textsubscript{cov}), nâng Precision phản chứng C2 từ
+\textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} đủ AST \texttt{raise},
+0 FN mới) và đạt \textbf{0/549} FP Tầng~2 thực tế trên 27.546 đột biến.
 
 \tableofcontents
 \begingroup\sloppy
@@ -166,7 +172,7 @@ AND CASCADED SLM--LLM ROUTING}}\\[0.45cm]
 \textbf{Email:} & \texttt{binh25ms13259@fsb.edu.vn} \\
 \textbf{Affiliation:} & FPT School of Business and Technology,
 FPT University, Vietnam \\
-\textbf{Software Artifact:} & \texttt{pymutroute v0.1.0}
+\textbf{Software Artifact:} & \texttt{pymutroute v0.2.0}
 (CLI, GitHub Action, Dashboard) \\
 \end{tabular}
 
@@ -214,7 +220,7 @@ Automated unit test generation powered by Large Language Models (LLMs) has
 substantially improved structural code coverage, yet applying it to real-world
 multi-file Python repositories faces severe import errors, unkillable equivalent
 mutants, and prohibitive API costs. This thesis presents \textbf{PyMutRoute}
-(\texttt{v0.1.0}), an open-source framework uniting three synergistic
+(\texttt{v0.2.0}), an open-source framework uniting three synergistic
 contributions: (C1) token-budgeted cross-file AST and call-graph context
 slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports
 while scoring cross-file dependency complexity; (C2) a precision-first,
@@ -230,7 +236,20 @@ families), cuts Tier~2 API spending by \textbf{25.02\%} versus Pure-LLM
 a free local 7B SLM, detects \textbf{57.7\%} of real-world BugsInPy bugs
 ($7.5\times$ CoverUp), and validates live component ablations, a learned XGBoost
 pre-router (\textbf{-20.6\%} live wall-clock runtime), and zero-regression
-test-smell refactoring at \$0.0000 API cost.
+test-smell refactoring at \$0.0000 API cost. The upgraded \textbf{v2.0}
+engine (150 clean Colab L4 runs: 120 main-benchmark runs plus 30 Package~2
+ablation runs) combines bounded parallelism ($W=6$), batch mutant killing
+($B=3$), adaptive early stopping, and C2 v2 hardening to cut wall-clock time
+by \textbf{90.34\%} (\textbf{10.35$\times$}: $63.22 \rightarrow \mathbf{6.11}$
+min/repo, $p_{\text{adj}} = 7.64 \times 10^{-6}$), spends \textbf{24.89\%}
+less than \texttt{v2\_pure\_llm} ($p_{\text{adj}} = 9.54 \times 10^{-5}$),
+leads cost efficiency (\textbf{16.36 MS/1\textcent} at \textbf{71.60\%}
+MS\textsubscript{all}), isolates the contribution of parallelism
+($3.20\times$), batching (+30.1\% time when disabled) and early stopping
+(+26.5\%), raises counterfactual C2 precision from \textbf{33.33\%} to
+\textbf{58.33\%} (\textbf{63.64\%} with multi-line \texttt{raise} AST, zero new
+false negatives), and records \textbf{0/549} live Stage~2 false positives over
+27,546 mutants.
 
 \tableofcontents
 \begingroup\sloppy
@@ -477,7 +496,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                     if vi
                     else "System-level Use Case diagram for PyMutRoute."
                 ),
-                "__SYS__": ("Hệ thống PyMutRoute v0.1.0" if vi else "PyMutRoute v0.1.0 System"),
+                "__SYS__": ("Hệ thống PyMutRoute v0.2.0" if vi else "PyMutRoute v0.2.0 System"),
                 "__DEV__": "Lập trình viên Python" if vi else "Python Developer",
                 "__CI__": "Kỹ sư CI/CD" if vi else "CI/CD Engineer",
                 "__RES__": "Nhà nghiên cứu" if vi else "Researcher",
@@ -973,10 +992,10 @@ def _pgfplots_pareto(lang: str) -> str:
                 if vi
                 else r"Mean Mutation Score MS\textsubscript{all} (\%)"
             ),
-            "__PYN__": "Pynguin (\$0,00; 8,8\%)" if vi else "Pynguin (\$0.00; 8.8\%)",
-            "__COV__": "CoverUp (\$0,98; 57,6\%)" if vi else "CoverUp (\$0.98; 57.6\%)",
+            "__PYN__": r"Pynguin (\$0,00; 8,8\%)" if vi else r"Pynguin (\$0.00; 8.8\%)",
+            "__COV__": r"CoverUp (\$0,98; 57,6\%)" if vi else r"CoverUp (\$0.98; 57.6\%)",
             "__FULL__": (
-                "PyMutRoute Full (\$1,31; 71,1\%)" if vi else "PyMutRoute Full (\$1.31; 71.1\%)"
+                r"PyMutRoute Full (\$1,31; 71,1\%)" if vi else r"PyMutRoute Full (\$1.31; 71.1\%)"
             ),
             "__DSLM__": "Pure-SLM (Bị trị)" if vi else "Pure-SLM (Dominated)",
             "__DLLM__": (
@@ -1043,6 +1062,173 @@ def _pgfplots_sensitivity(lang: str) -> str:
                 "Quét độ nhạy 6 điểm theo trục quanh cấu hình mặc định $(k=2, m=1, T=5)$."
                 if vi
                 else "Six-point axial sensitivity sweep around default $(k=2, m=1, T=5)$."
+            ),
+        },
+    )
+
+
+def _pgfplots_v2_speed_cost_pareto(lang: str) -> str:
+    vi = lang == "vi"
+    tpl = r"""\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\textwidth,
+  height=6.5cm,
+  xlabel={__XLAB__},
+  ylabel={__YLAB__},
+  xmin=0, xmax=72,
+  ymin=0, ymax=92,
+  grid=both,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[only marks, mark=*, mark size=3.3pt, color=navyaccent]
+    coordinates {(6.11,71.60) (5.24,79.85)};
+  \addplot[only marks, mark=square*, mark size=2.8pt, color=gray!80!black]
+    coordinates {(63.22,71.06) (35.86,68.82) (8.70,57.61) (36.94,4.59) (4.81,8.77)};
+  \draw[->, thick, teal!75!black, dashed] (axis cs:63.22,71.06)
+    -- node[above, font=\footnotesize\bfseries]{__FASTER__} (axis cs:7.6,71.60);
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:7.5,66.5) {v2\_full (\$__C1__)};
+  \node[anchor=west, font=\footnotesize\bfseries, text=navyaccent]
+    at (axis cs:6.8,82.0) {v2\_pure\_llm (\$__C2__)};
+  \node[anchor=north, font=\footnotesize] at (axis cs:63.22,68.0) {v1\_full};
+  \node[anchor=north, font=\footnotesize] at (axis cs:35.86,65.5) {v1\_llm\_only};
+  \node[anchor=west, font=\footnotesize] at (axis cs:10.0,56.5) {CoverUp};
+  \node[anchor=south, font=\footnotesize] at (axis cs:36.94,7.0) {v1\_slm};
+  \node[anchor=west, font=\footnotesize] at (axis cs:6.2,10.5) {Pynguin};
+\end{axis}
+\end{tikzpicture}
+\caption{__CAP__}
+\end{figure}
+"""
+    return _apply_replacements(
+        tpl,
+        {
+            "__XLAB__": (
+                "Thời gian trung bình mỗi dự án (phút)" if vi else "Mean Runtime per Repo (min)"
+            ),
+            "__YLAB__": (
+                r"MS\textsubscript{all} trung bình (\%)"
+                if vi
+                else r"Mean MS\textsubscript{all} (\%)"
+            ),
+            "__FASTER__": (r"nhanh hơn $10{,}35\times$" if vi else r"$10.35\times$ faster"),
+            "__C1__": "2,63" if vi else "2.63",
+            "__C2__": "3,50" if vi else "3.50",
+            "__CAP__": (
+                r"Biên tốc độ--điểm đột biến v2.0 trên 20 dự án (60 lượt/phương pháp): thời gian"
+                r" giảm từ 63,22 xuống 6,11 phút/dự án, chi phí 60 lượt chỉ \$2,6260."
+                if vi
+                else r"v2.0 speed--mutation frontier across 20 repositories (60 runs/method):"
+                r" latency drops from 63.22 to 6.11 min/repo at a 60-run API spend of \$2.6260."
+            ),
+        },
+    )
+
+
+def _pgfplots_v2_timing_breakdown(lang: str) -> str:
+    vi = lang == "vi"
+    tpl = r"""\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked,
+  bar width=16pt,
+  width=0.88\textwidth,
+  height=4.6cm,
+  xmin=0, xmax=100,
+  xlabel={__XLAB__},
+  symbolic y coords={purellm,vfull},
+  ytick=data,
+  yticklabels={\texttt{pure\_llm},\texttt{v2\_full}},
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=4, font=\footnotesize, draw=none},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=teal!75] coordinates {(36.73,vfull) (0.0,purellm)};
+  \addplot[fill=navyaccent!80] coordinates {(26.99,vfull) (63.91,purellm)};
+  \addplot[fill=orange!80] coordinates {(9.99,vfull) (11.77,purellm)};
+  \addplot[fill=purple!60] coordinates {(8.89,vfull) (12.89,purellm)};
+  \addplot[fill=cyan!60!black] coordinates {(8.31,vfull) (6.29,purellm)};
+  \addplot[fill=red!65] coordinates {(5.01,vfull) (3.91,purellm)};
+  \addplot[fill=gray!60] coordinates {(4.08,vfull) (1.22,purellm)};
+  \legend{PA-SLM,PA-LLM,PB-LLM,MM-Init,PA-pytest,MM-Exec,__OTHER__}
+\end{axis}
+\end{tikzpicture}
+\caption{__CAP__}
+\end{figure}
+"""
+    return _apply_replacements(
+        tpl,
+        {
+            "__XLAB__": (
+                r"Tỷ trọng thời gian CPU cộng dồn trung bình (\%)"
+                if vi
+                else r"Share of Mean Additive CPU Time (\%)"
+            ),
+            "__OTHER__": "C2+Khác" if vi else "C2+Other",
+            "__CAP__": (
+                r"Cơ cấu thời gian CPU cộng dồn theo pha (60 lượt/phương pháp; \texttt{v2\_full}:"
+                r" 1.570,5\,s CPU $\rightarrow$ 366,4\,s thực, $4{,}29\times$; \texttt{pure\_llm}:"
+                r" 1.104,7\,s $\rightarrow$ 314,4\,s)."
+                if vi
+                else r"Per-phase additive CPU time composition (60 runs/method; \texttt{v2\_full}:"
+                r" 1,570.5\,s CPU $\rightarrow$ 366.4\,s wall, $4.29\times$; \texttt{pure\_llm}:"
+                r" 1,104.7\,s $\rightarrow$ 314.4\,s)."
+            ),
+        },
+    )
+
+
+def _pgfplots_v2_ablation_speedup(lang: str) -> str:
+    vi = lang == "vi"
+    tpl = r"""\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar,
+  bar width=10pt,
+  width=0.88\textwidth,
+  height=6.0cm,
+  xmin=0, xmax=118,
+  xlabel={__XLAB__},
+  symbolic y coords={noparallel,nobatch,noearlystop,vfull,trizone,nopersistent,purellm},
+  ytick=data,
+  yticklabels={\texttt{no\_parallel},\texttt{no\_batch},\texttt{no\_early\_stop},\texttt{v2\_full},\texttt{trizone},\texttt{no\_persistent},\texttt{pure\_llm}},
+  nodes near coords,
+  nodes near coords style={font=\footnotesize},
+  grid=major,
+  grid style={gray!20},
+  tick label style={font=\small},
+  label style={font=\small},
+]
+  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
+    (29.04,purellm) (29.23,nopersistent) (30.77,trizone) (31.31,vfull)
+    (39.60,noearlystop) (40.74,nobatch) (100.06,noparallel)
+  };
+\end{axis}
+\end{tikzpicture}
+\caption{__CAP__}
+\end{figure}
+"""
+    return _apply_replacements(
+        tpl,
+        {
+            "__XLAB__": (
+                "Tổng thời gian thực 6 dự án (phút)"
+                if vi
+                else "Total 6-Project Wall-Clock Time (min)"
+            ),
+            "__CAP__": (
+                r"Ablation tốc độ cùng phần cứng trên 6 dự án lõi (\texttt{seed=42}, Colab L4):"
+                r" bỏ song song hóa/bộ nhớ đệm làm chậm $3{,}20\times$ ($+219{,}6\%$)."
+                if vi
+                else r"Same-hardware speed ablation on 6 core repositories (\texttt{seed=42},"
+                r" Colab L4): removing parallelism/caching costs $3.20\times$ latency"
+                r" ($+219.6\%$)."
             ),
         },
     )
@@ -1560,10 +1746,16 @@ def convert_markdown_chapter(md_text: str, *, lang: str, chapter_num: int) -> st
                 i += 1
             out.append(_render_table(t_rows, align_line, cap, lang=lang))
             if chapter_num == 5 and cap:
-                if "5.4:" in cap:
-                    out.append(_pgfplots_pareto(lang))
-                elif "5.7:" in cap:
-                    out.append(_pgfplots_sensitivity(lang))
+                cap_num = re.search(r"(?:Bảng|Table)\s+(5\.\d+):", cap)
+                fig_by_table = {
+                    "5.4": _pgfplots_pareto,
+                    "5.7": _pgfplots_sensitivity,
+                    "5.12": _pgfplots_v2_speed_cost_pareto,
+                    "5.13": _pgfplots_v2_timing_breakdown,
+                    "5.14": _pgfplots_v2_ablation_speedup,
+                }
+                if cap_num and cap_num.group(1) in fig_by_table:
+                    out.append(fig_by_table[cap_num.group(1)](lang))
             continue
 
         flush_pending_caption()
