@@ -392,7 +392,11 @@ def test_run_mutmut_deselects_trampoline_incompatible_tests_and_retries(
                 stdout="foo.m1: killed\nfoo.m2: killed\n",
                 stderr="",
             )
-        assert env is not None and env.get("MUTANT_UNDER_TEST") == "stats"
+        assert env is not None
+        if "stats" in failure_marker:
+            assert env.get("MUTANT_UNDER_TEST") == "stats"
+        else:
+            assert "MUTANT_UNDER_TEST" not in env
         return CompletedProcess(
             cmd,
             1,
@@ -420,3 +424,19 @@ def test_run_mutmut_deselects_trampoline_incompatible_tests_and_retries(
     assert res["trampoline_deselected_tests"] == ["tests/test_foo.py::test_code_obj"]
     assert res["mutation_score_pct"] == 100.0
     assert res["not_checked"] == 0
+
+
+def test_collect_passing_nodeids_skips_empty_param_brackets(tmp_path: Path) -> None:
+    fake_out = "\n".join(
+        [
+            "tests/test_a.py::test_ok PASSED [ 33%]",
+            "tests/test_a.py::test_empty_param[] PASSED [ 66%]",
+            "tests/test_a.py::test_param[abc] PASSED [100%]",
+            "tests/test_a.py::test_bad FAILED [100%]",
+        ]
+    )
+    with patch.object(
+        mbq.subprocess, "run", return_value=CompletedProcess([], 0, stdout=fake_out, stderr="")
+    ):
+        passing = mbq._collect_passing_nodeids(tmp_path, "proj", {}, 30)
+    assert passing == ["tests/test_a.py::test_ok", "tests/test_a.py::test_param[abc]"]

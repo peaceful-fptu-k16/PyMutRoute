@@ -160,8 +160,34 @@ def _collect_passing_nodeids(
     for line in proc.stdout.splitlines():
         m = re.match(r"^(tests/\S+)\s+PASSED\b", line.strip())
         if m:
-            passing.append(m.group(1))
+            nodeid = m.group(1)
+            # Pytest 8 rejects explicit CLI nodeids with empty parametrize IDs ("[]")
+            # with usage exit code 4, causing mutmut BadTestExecutionCommandsException.
+            if nodeid.endswith("[]"):
+                continue
+            passing.append(nodeid)
     return passing
+
+
+def _collect_failing_nodeids(
+    workdir: Path, project: str, env: dict[str, str], timeout_s: int
+) -> list[str]:
+    """Run pytest and extract failing/errored test nodeids to deselect under mutmut."""
+    _ = project
+    cmd = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "--no-header",
+        "-r",
+        "fE",
+        f"--timeout={timeout_s}",
+        "tests",
+    ]
+    proc = subprocess.run(cmd, cwd=workdir, env=env, capture_output=True, text=True)
+    return _extract_failed_nodeids(proc.stdout + "\n" + proc.stderr)
 
 
 def _run_pytest_cov(
@@ -257,12 +283,24 @@ def _probe_trampoline_incompatible_tests(
     test_selection: list[str],
     deselected: list[str],
     timeout_s: int = 60,
+    mutant_under_test: str | None = "stats",
 ) -> list[str]:
-    """Probe ``workdir/mutants`` with ``MUTANT_UNDER_TEST=stats`` to find failing tests."""
+    """Probe ``workdir/mutants`` in stats or clean mode to find all failing tests in one pass."""
     mutants_dir = workdir / "mutants"
     if not mutants_dir.is_dir():
         return []
-    probe_env = {**env, "MUTANT_UNDER_TEST": "stats"}
+    probe_env = dict(env)
+    workdir_str = str(workdir.resolve())
+    existing_pp = [
+        p
+        for p in probe_env.get("PYTHONPATH", "").split(os.pathsep)
+        if p and str(Path(p).resolve()) != workdir_str
+    ]
+    probe_env["PYTHONPATH"] = os.pathsep.join([str(mutants_dir.resolve()), *existing_pp])
+    if mutant_under_test:
+        probe_env["MUTANT_UNDER_TEST"] = mutant_under_test
+    else:
+        probe_env.pop("MUTANT_UNDER_TEST", None)
     cmd = [
         sys.executable,
         "-m",
@@ -297,6 +335,7 @@ def _run_mutmut(
     test_selection: list[str],
     max_children: int,
     mutmut_timeout_s: int,
+    initial_deselected: list[str] | None = None,
 ) -> dict[str, Any]:
     mutants_dir = workdir / "mutants"
     if mutants_dir.exists():
@@ -323,8 +362,9 @@ def _run_mutmut(
         }
 
     sel_toml = ", ".join(json.dumps(s) for s in test_selection)
-    deselected: list[str] = []
-    max_attempts = 4
+    base_deselected = list(initial_deselected or [])
+    trampoline_deselected: list[str] = []
+    max_attempts = 8
     total_elapsed = 0.0
 
     rc = -1
@@ -341,9 +381,12 @@ def _run_mutmut(
     other: dict[str, int] = {}
 
     for attempt in range(1, max_attempts + 1):
+        all_deselected = [*base_deselected, *trampoline_deselected]
         extra_args_line = ""
-        if deselected:
-            deselect_toml = ", ".join(json.dumps(f"--deselect={nodeid}") for nodeid in deselected)
+        if all_deselected:
+            deselect_toml = ", ".join(
+                json.dumps(f"--deselect={nodeid}") for nodeid in all_deselected
+            )
             extra_args_line = f"pytest_add_cli_args = [{deselect_toml}]\n"
         pyproject = (
             "[tool.mutmut]\n"
@@ -409,27 +452,33 @@ def _run_mutmut(
         checked = total - not_checked
 
         combined_output = f"{full_stdout}\n{full_stderr}"
+        low_output = combined_output.lower()
         if (
             not timed_out
             and rc != 0
             and total > 0
             and checked == 0
             and any(
-                marker in combined_output.lower()
+                marker in low_output
                 for marker in ("failed to collect stats", "failed to run clean test")
             )
             and attempt < max_attempts
         ):
+            probe_mode = "stats" if "failed to collect stats" in low_output else None
             candidates = _extract_failed_nodeids(combined_output)
             for nodeid in _probe_trampoline_incompatible_tests(
-                workdir, env, test_selection, deselected
+                workdir,
+                env,
+                test_selection,
+                all_deselected,
+                mutant_under_test=probe_mode,
             ):
                 if nodeid not in candidates:
                     candidates.append(nodeid)
-            new_bad = [n for n in candidates if n not in deselected]
-            if not new_bad or len(deselected) + len(new_bad) > 10:
+            new_bad = [n for n in candidates if n not in all_deselected]
+            if not new_bad or len(trampoline_deselected) + len(new_bad) > 10:
                 break
-            deselected.extend(new_bad)
+            trampoline_deselected.extend(new_bad)
             print(
                 "[measure][mutmut] Deselecting trampoline-incompatible test(s): "
                 + ", ".join(new_bad),
@@ -460,7 +509,7 @@ def _run_mutmut(
         "other_statuses": other,
         "mutation_score_pct": round(mut_score, 2),
         "mutation_score_checked_pct": round(checked_score, 2),
-        "trampoline_deselected_tests": list(deselected),
+        "trampoline_deselected_tests": list(trampoline_deselected),
         "stdout_tail": stdout_tail,
         "stderr_tail": stderr_tail,
     }
@@ -540,10 +589,18 @@ def evaluate_project(
         cov_res = _run_pytest_cov(workdir, project, env, pytest_timeout_s)
 
         # Determine clean passing test selection for mutmut
+        initial_deselected: list[str] = []
         if cov_res["tests_passed"] == 0:
             test_selection: list[str] = []
         elif cov_res["tests_failed"] == 0 and cov_res["tests_errors"] == 0:
             test_selection = ["tests"]
+        elif cov_res["tests_errors"] == 0:
+            failing_nodeids = _collect_failing_nodeids(workdir, project, env, pytest_timeout_s)
+            if failing_nodeids:
+                test_selection = ["tests"]
+                initial_deselected = failing_nodeids
+            else:
+                test_selection = _collect_passing_nodeids(workdir, project, env, pytest_timeout_s)
         else:
             test_selection = _collect_passing_nodeids(workdir, project, env, pytest_timeout_s)
 
@@ -558,10 +615,24 @@ def evaluate_project(
         mutmut_env = _build_env(workdir, project, for_mutmut=True)
         if compare_covered_only:
             result["mutmut_all_lines"] = _run_mutmut(
-                workdir, project, mutmut_env, False, test_selection, max_children, mutmut_timeout_s
+                workdir,
+                project,
+                mutmut_env,
+                False,
+                test_selection,
+                max_children,
+                mutmut_timeout_s,
+                initial_deselected=initial_deselected,
             )
             result["mutmut_covered_only"] = _run_mutmut(
-                workdir, project, mutmut_env, True, test_selection, max_children, mutmut_timeout_s
+                workdir,
+                project,
+                mutmut_env,
+                True,
+                test_selection,
+                max_children,
+                mutmut_timeout_s,
+                initial_deselected=initial_deselected,
             )
         else:
             result["mutmut"] = _run_mutmut(
@@ -572,6 +643,7 @@ def evaluate_project(
                 test_selection,
                 max_children,
                 mutmut_timeout_s,
+                initial_deselected=initial_deselected,
             )
 
         return result
