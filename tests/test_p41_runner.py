@@ -6,8 +6,11 @@ import csv
 import json
 import time
 from pathlib import Path
+from subprocess import CompletedProcess
 from unittest.mock import patch
 
+import pytest
+from experiments.scripts import measure_baseline_quality as mbq
 from experiments.scripts import run_p4_1 as p41
 
 from pymutroute.agent.loop import AgentResult
@@ -321,3 +324,99 @@ def test_p41_flags_timing_contaminated_on_transient_retries(tmp_path: Path) -> N
     notes_md = (retry_root / "retry_notes.md").read_text(encoding="utf-8")
     assert "timing_retry_affected" in notes_md
     assert "llm_retries=1" in notes_md
+
+
+def test_extract_failed_nodeids_parses_failed_and_error_lines() -> None:
+    output = "\n".join(
+        [
+            "short test summary info",
+            "FAILED tests/a.py::test_x - KeyError: 'Card'",
+            "FAILED tests/b.py::TestCls::test_y",
+            "ERROR tests/c.py",
+            "FAILED tests/a.py::test_x - duplicate",
+            "FAILED summary_without_py_or_colons - ignore me",
+            "1 failed, 10 passed in 0.2s",
+        ]
+    )
+    assert mbq._extract_failed_nodeids(output) == [
+        "tests/a.py::test_x",
+        "tests/b.py::TestCls::test_y",
+        "tests/c.py",
+    ]
+
+
+@pytest.mark.parametrize(
+    "failure_marker",
+    ["failed to collect stats. runner returned 1", "Failed to run clean test"],
+)
+def test_run_mutmut_deselects_trampoline_incompatible_tests_and_retries(
+    tmp_path: Path, failure_marker: str
+) -> None:
+    seen_pyprojects: list[str] = []
+    run_calls = 0
+
+    def _fake_subprocess_run(
+        cmd: list[str],
+        cwd: Path | None = None,
+        env: dict[str, str] | None = None,
+        capture_output: bool = False,
+        text: bool = False,
+        timeout: int | None = None,
+    ) -> CompletedProcess[str]:
+        nonlocal run_calls
+        _ = (capture_output, text, timeout)
+        if cmd[:2] == ["mutmut", "run"]:
+            run_calls += 1
+            assert cwd is not None
+            seen_pyprojects.append((cwd / "pyproject.toml").read_text(encoding="utf-8"))
+            (cwd / "mutants").mkdir(exist_ok=True)
+            if run_calls == 1:
+                return CompletedProcess(
+                    cmd,
+                    1,
+                    stdout=f"FAILED tests/test_foo.py::test_code_obj\n{failure_marker}\n",
+                    stderr="",
+                )
+            return CompletedProcess(cmd, 0, stdout="done\n", stderr="")
+        if cmd[:2] == ["mutmut", "results"]:
+            if run_calls == 1:
+                return CompletedProcess(
+                    cmd,
+                    0,
+                    stdout="foo.m1: not checked\nfoo.m2: not checked\n",
+                    stderr="",
+                )
+            return CompletedProcess(
+                cmd,
+                0,
+                stdout="foo.m1: killed\nfoo.m2: killed\n",
+                stderr="",
+            )
+        assert env is not None and env.get("MUTANT_UNDER_TEST") == "stats"
+        return CompletedProcess(
+            cmd,
+            1,
+            stdout="FAILED tests/test_foo.py::test_code_obj\n",
+            stderr="",
+        )
+
+    with patch.object(mbq.subprocess, "run", side_effect=_fake_subprocess_run):
+        res = mbq._run_mutmut(
+            workdir=tmp_path,
+            project="foo",
+            env={},
+            mutate_only_covered=False,
+            test_selection=["tests"],
+            max_children=2,
+            mutmut_timeout_s=60,
+        )
+
+    assert run_calls == 2
+    assert "pytest_add_cli_args =" not in seen_pyprojects[0]
+    assert (
+        'pytest_add_cli_args = ["--deselect=tests/test_foo.py::test_code_obj"]'
+        in seen_pyprojects[1]
+    )
+    assert res["trampoline_deselected_tests"] == ["tests/test_foo.py::test_code_obj"]
+    assert res["mutation_score_pct"] == 100.0
+    assert res["not_checked"] == 0

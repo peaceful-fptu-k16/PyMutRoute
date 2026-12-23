@@ -235,6 +235,60 @@ def _run_pytest_cov(
     }
 
 
+def _extract_failed_nodeids(output: str) -> list[str]:
+    """Extract deduplicated pytest nodeids from ``FAILED``/``ERROR`` summary lines."""
+    nodeids: list[str] = []
+    seen: set[str] = set()
+    for line in output.splitlines():
+        m = re.match(r"^\s*(?:FAILED|ERROR)\s+(\S+?)(?:\s+-\s+.*|\s*)$", line)
+        if not m:
+            continue
+        nodeid = m.group(1).strip()
+        if ("::" not in nodeid and ".py" not in nodeid) or nodeid in seen:
+            continue
+        seen.add(nodeid)
+        nodeids.append(nodeid)
+    return nodeids
+
+
+def _probe_trampoline_incompatible_tests(
+    workdir: Path,
+    env: dict[str, str],
+    test_selection: list[str],
+    deselected: list[str],
+    timeout_s: int = 60,
+) -> list[str]:
+    """Probe ``workdir/mutants`` with ``MUTANT_UNDER_TEST=stats`` to find failing tests."""
+    mutants_dir = workdir / "mutants"
+    if not mutants_dir.is_dir():
+        return []
+    probe_env = {**env, "MUTANT_UNDER_TEST": "stats"}
+    cmd = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "--no-header",
+        "-r",
+        "fE",
+        *[f"--deselect={n}" for n in deselected],
+        *test_selection,
+    ]
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=mutants_dir,
+            env=probe_env,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+        )
+    except subprocess.TimeoutExpired:
+        return []
+    return _extract_failed_nodeids(proc.stdout + "\n" + proc.stderr)
+
+
 def _run_mutmut(
     workdir: Path,
     project: str,
@@ -264,74 +318,136 @@ def _run_mutmut(
             "other_statuses": {},
             "mutation_score_pct": 0.0,
             "mutation_score_checked_pct": 0.0,
+            "trampoline_deselected_tests": [],
             "note": "No passing tests available for mutation testing",
         }
 
     sel_toml = ", ".join(json.dumps(s) for s in test_selection)
-    pyproject = (
-        "[tool.mutmut]\n"
-        f'source_paths = ["{project}"]\n'
-        f"mutate_only_covered_lines = {'true' if mutate_only_covered else 'false'}\n"
-        f"pytest_add_cli_args_test_selection = [{sel_toml}]\n"
-    )
-    (workdir / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+    deselected: list[str] = []
+    max_attempts = 4
+    total_elapsed = 0.0
 
-    t0 = time.perf_counter()
+    rc = -1
     timed_out = False
-    try:
-        proc = subprocess.run(
-            ["mutmut", "run", "--max-children", str(max_children)],
+    stdout_tail = ""
+    stderr_tail = ""
+    total = 0
+    checked = 0
+    killed = 0
+    survived = 0
+    timeout_cnt = 0
+    suspicious = 0
+    not_checked = 0
+    other: dict[str, int] = {}
+
+    for attempt in range(1, max_attempts + 1):
+        extra_args_line = ""
+        if deselected:
+            deselect_toml = ", ".join(json.dumps(f"--deselect={nodeid}") for nodeid in deselected)
+            extra_args_line = f"pytest_add_cli_args = [{deselect_toml}]\n"
+        pyproject = (
+            "[tool.mutmut]\n"
+            f'source_paths = ["{project}"]\n'
+            f"mutate_only_covered_lines = {'true' if mutate_only_covered else 'false'}\n"
+            f"pytest_add_cli_args_test_selection = [{sel_toml}]\n"
+            f"{extra_args_line}"
+        )
+        (workdir / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+
+        t0 = time.perf_counter()
+        timed_out = False
+        full_stdout = ""
+        full_stderr = ""
+        try:
+            proc = subprocess.run(
+                ["mutmut", "run", "--max-children", str(max_children)],
+                cwd=workdir,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=mutmut_timeout_s,
+            )
+            rc = proc.returncode
+            full_stdout = proc.stdout or ""
+            full_stderr = proc.stderr or ""
+            stdout_tail = "\n".join(full_stdout.splitlines()[-10:])
+            stderr_tail = "\n".join(full_stderr.splitlines()[-10:])
+        except subprocess.TimeoutExpired as exc:
+            timed_out = True
+            rc = 124
+            full_stdout = (
+                exc.stdout.decode(errors="ignore")
+                if isinstance(exc.stdout, bytes)
+                else (exc.stdout or "")
+            )
+            full_stderr = f"mutmut run timed out after {mutmut_timeout_s}s"
+            stdout_tail = full_stdout[-500:]
+            stderr_tail = full_stderr
+        total_elapsed += time.perf_counter() - t0
+
+        res_proc = subprocess.run(
+            ["mutmut", "results", "--all", "true"],
             cwd=workdir,
             env=env,
             capture_output=True,
             text=True,
-            timeout=mutmut_timeout_s,
         )
-        rc = proc.returncode
-        stdout_tail = "\n".join(proc.stdout.splitlines()[-10:])
-        stderr_tail = "\n".join(proc.stderr.splitlines()[-10:])
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        rc = 124
-        stdout_tail = (
-            exc.stdout.decode(errors="ignore")
-            if isinstance(exc.stdout, bytes)
-            else (exc.stdout or "")
-        )[-500:]
-        stderr_tail = f"mutmut run timed out after {mutmut_timeout_s}s"
-    elapsed = time.perf_counter() - t0
+        status_counts: Counter[str] = Counter()
+        for line in res_proc.stdout.splitlines():
+            m = re.match(r"^\s*\S+:\s+([a-zA-Z0-9_ -]+?)\s*$", line)
+            if m:
+                status_counts[m.group(1).strip().lower()] += 1
 
-    res_proc = subprocess.run(
-        ["mutmut", "results", "--all", "true"],
-        cwd=workdir,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    status_counts: Counter[str] = Counter()
-    for line in res_proc.stdout.splitlines():
-        m = re.match(r"^\s*\S+:\s+([a-zA-Z0-9_ -]+?)\s*$", line)
-        if m:
-            status_counts[m.group(1).strip().lower()] += 1
+        total = sum(status_counts.values())
+        killed = status_counts.get("killed", 0)
+        survived = status_counts.get("survived", 0)
+        timeout_cnt = status_counts.get("timeout", 0)
+        suspicious = status_counts.get("suspicious", 0)
+        not_checked = status_counts.get("not checked", 0) + status_counts.get("not_checked", 0)
+        known = {"killed", "survived", "timeout", "suspicious", "not checked", "not_checked"}
+        other = {k: v for k, v in status_counts.items() if k not in known}
+        checked = total - not_checked
 
-    total = sum(status_counts.values())
-    killed = status_counts.get("killed", 0)
-    survived = status_counts.get("survived", 0)
-    timeout_cnt = status_counts.get("timeout", 0)
-    suspicious = status_counts.get("suspicious", 0)
-    not_checked = status_counts.get("not checked", 0) + status_counts.get("not_checked", 0)
-    known = {"killed", "survived", "timeout", "suspicious", "not checked", "not_checked"}
-    other = {k: v for k, v in status_counts.items() if k not in known}
+        combined_output = f"{full_stdout}\n{full_stderr}"
+        if (
+            not timed_out
+            and rc != 0
+            and total > 0
+            and checked == 0
+            and any(
+                marker in combined_output.lower()
+                for marker in ("failed to collect stats", "failed to run clean test")
+            )
+            and attempt < max_attempts
+        ):
+            candidates = _extract_failed_nodeids(combined_output)
+            for nodeid in _probe_trampoline_incompatible_tests(
+                workdir, env, test_selection, deselected
+            ):
+                if nodeid not in candidates:
+                    candidates.append(nodeid)
+            new_bad = [n for n in candidates if n not in deselected]
+            if not new_bad or len(deselected) + len(new_bad) > 10:
+                break
+            deselected.extend(new_bad)
+            print(
+                "[measure][mutmut] Deselecting trampoline-incompatible test(s): "
+                + ", ".join(new_bad),
+                flush=True,
+            )
+            if mutants_dir.exists():
+                shutil.rmtree(mutants_dir)
+            continue
+        break
 
     # Standard mutation score over all generated mutants (killed / total)
     # Also compute checked-only mutation score (killed / (killed + survived + timeout + suspicious))
-    checked = total - not_checked
     mut_score = (100.0 * killed / total) if total > 0 else 0.0
     checked_score = (100.0 * killed / checked) if checked > 0 else 0.0
 
     return {
         "mutate_only_covered_lines": mutate_only_covered,
-        "elapsed_s": round(elapsed, 3),
+        "elapsed_s": round(total_elapsed, 3),
         "returncode": rc,
         "timed_out": timed_out,
         "total_mutants": total,
@@ -344,6 +460,7 @@ def _run_mutmut(
         "other_statuses": other,
         "mutation_score_pct": round(mut_score, 2),
         "mutation_score_checked_pct": round(checked_score, 2),
+        "trampoline_deselected_tests": list(deselected),
         "stdout_tail": stdout_tail,
         "stderr_tail": stderr_tail,
     }
