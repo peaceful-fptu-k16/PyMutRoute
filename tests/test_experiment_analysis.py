@@ -670,3 +670,71 @@ def test_v2_ablation_configs_load_valid(
         assert cfg.routing.predictive_low_threshold == pytest.approx(0.85)
         assert cfg.routing.predictive_threshold == pytest.approx(0.92)
         assert cfg.routing.predictive_cost_weight == pytest.approx(5000.0)
+
+
+def test_run_v2_analysis_generates_csvs_and_valid_svgs(tmp_path: Path) -> None:
+    import xml.etree.ElementTree as ET
+
+    from experiments.analysis.run_v2_analysis import run_all
+
+    header = (
+        "project,method,seed,symbols_total,symbols_passed,pass_rate_pct,"
+        "line_cov_pct,branch_cov_pct,mut_score_all_pct,mut_score_cov_pct,"
+        "eq_filtered,slm_calls,llm_calls,escalations,cost_usd,elapsed_s\n"
+    )
+    v2_main = tmp_path / "v2_main.csv"
+    v2_main.write_text(
+        header
+        + "slugify,v2_full,42,3,3,100.0,93.0,87.0,81.0,88.0,0,10,11,4,0.015,200.0\n"
+        + "blackjack,v2_full,42,6,6,100.0,98.0,95.0,89.0,90.0,0,21,10,6,0.012,180.0\n"
+        + "slugify,pure_llm,42,3,3,100.0,94.0,88.0,86.0,91.0,0,0,12,0,0.016,170.0\n"
+        + "blackjack,pure_llm,42,6,6,100.0,99.0,96.0,94.0,95.0,0,0,14,0,0.020,180.0\n",
+        encoding="utf-8",
+    )
+    v1_rq1 = tmp_path / "rq1.csv"
+    v1_rq1.write_text(
+        header
+        + "slugify,full,42,3,3,100.0,91.0,85.0,77.0,83.0,0,30,14,8,0.020,840.0\n"
+        + "blackjack,full,42,6,6,100.0,99.0,96.0,91.0,92.0,0,50,19,12,0.038,1300.0\n"
+        + "slugify,coverup,42,0,0,100.0,100.0,100.0,87.0,91.0,0,0,30,0,0.018,220.0\n"
+        + "blackjack,coverup,42,0,0,100.0,81.0,64.0,73.0,96.0,0,0,47,0,0.023,214.0\n",
+        encoding="utf-8",
+    )
+    ab_csv = tmp_path / "ablation.csv"
+    ab_csv.write_text(
+        header
+        + "slugify,v2_full,42,3,3,100.0,93.0,87.0,81.0,88.0,0,10,11,4,0.015,200.0\n"
+        + "blackjack,v2_full,42,6,6,100.0,98.0,95.0,89.0,90.0,0,21,10,6,0.012,180.0\n"
+        + "slugify,pure_llm,42,3,3,100.0,94.0,88.0,86.0,91.0,0,0,12,0,0.016,170.0\n"
+        + "blackjack,pure_llm,42,6,6,100.0,99.0,96.0,94.0,95.0,0,0,14,0,0.020,180.0\n"
+        + "slugify,v2_predictive_trizone,42,3,2,100.0,54.0,37.0,16.7,78.0,0,3,7,3,0.011,117.0\n"
+        + "blackjack,v2_predictive_trizone,42,6,6,100.0,99.0,96.0,92.7,93.0,0,10,12,6,0.024,324.0\n"
+        + "blackjack,v2_ablation_no_parallel,42,6,6,100.0,96.0,88.0,85.3,88.7,"
+        "0,20,11,6,0.010,600.0\n",
+        encoding="utf-8",
+    )
+    timing_csv = tmp_path / "timing.csv"
+    timing_csv.write_text(
+        "scope,method,project,n_runs,slice_s,phase_a_slm_s,phase_a_llm_s,phase_a_pytest_s,"
+        "mutmut_init_s,mutmut_exec_s,mutmut_show_s,c2_filter_s,phase_b_slm_s,phase_b_llm_s,"
+        "phase_b_pytest_s,wall_total_s,cpu_sum_elapsed_s,parallel_speedup\n"
+        "overall_mean,v2_full,ALL,2,0.02,500.0,400.0,120.0,140.0,70.0,10.0,30.0,3.0,150.0,15.0,"
+        "350.0,1438.0,4.11\n"
+        "overall_mean,pure_llm,ALL,2,0.02,0.0,680.0,65.0,140.0,40.0,5.0,0.0,0.0,125.0,8.0,"
+        "300.0,1063.0,3.54\n",
+        encoding="utf-8",
+    )
+
+    out = run_all(
+        v2_main_csv=v2_main,
+        v1_rq1_csv=v1_rq1,
+        ablation_csv=ab_csv,
+        timing_csv=timing_csv,
+        summary_dir=tmp_path / "summary",
+        figures_dir=tmp_path / "figures",
+    )
+    assert out["v2_rq1_summary"].is_file()
+    assert out["v2_rq1_stats"].is_file()
+    assert out["v2_ablation_summary"].is_file()
+    for fig_key in ("fig_pareto", "fig_ablation", "fig_timing"):
+        ET.parse(out[fig_key])

@@ -82,6 +82,38 @@ _TABLE_METADATA: dict[str, tuple[str, str]] = {
         "P4.9 Live Local-SLM Test-Smell Refactoring Under RegressionGate",
         "tab:test-smells-before-after",
     ),
+    "v2_rq1": (
+        "PyMutRoute v2.0 vs. Pure-LLM v2.0 Full Per-Run Results (120 Runs)",
+        "tab:v2-rq1",
+    ),
+    "v2_rq1_summary": (
+        "PyMutRoute v2.0 Effectiveness, Cost, and Execution Time Summary (60 Runs per Method)",
+        "tab:v2-rq1-summary",
+    ),
+    "v2_rq1_stats": (
+        "PyMutRoute v2.0 Wilcoxon Signed-Rank Tests (Holm-Bonferroni) and Vargha-Delaney A12",
+        "tab:v2-rq1-stats",
+    ),
+    "v2_ablation_seed42": (
+        "PyMutRoute v2.0 Package 2 Per-Project Results on Six Core Repositories (Seed 42)",
+        "tab:v2-ablation-seed42",
+    ),
+    "v2_ablation_summary": (
+        "PyMutRoute v2.0 Speed Ablation and Predictive Tri-Zone Summary (6 Core Projects, Seed 42)",
+        "tab:v2-ablation-summary",
+    ),
+    "v2_timing_breakdown": (
+        "PyMutRoute v2.0 Per-Phase CPU and Wall-Clock Timing Breakdown (120 Runs)",
+        "tab:v2-timing-breakdown",
+    ),
+    "v2_predictive_router_lofo": (
+        "PyMutRoute v2.0 Nested LOFO-CV of Platt-Calibrated XGBoost Router (1,056 Symbols)",
+        "tab:v2-predictive-router-lofo",
+    ),
+    "v2_predictive_router_pareto": (
+        "PyMutRoute v2.0 Tri-Zone Routing Pareto Sweep Over Calibrated Probability Thresholds",
+        "tab:v2-predictive-router-pareto",
+    ),
 }
 
 

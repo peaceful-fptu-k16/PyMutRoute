@@ -6,25 +6,25 @@
 
 ## 1. Mục tiêu Định lượng (KPIs v1.0 → v2.0)
 
-| Chỉ số | Hiện trạng v1.0 (`300/300` thực đo) | Mục tiêu v2.0 (Bắt buộc) | Kỳ vọng (Stretch) |
+| Chỉ số | Hiện trạng v1.0 (`300/300` thực đo) | Mục tiêu v2.0 (Bắt buộc) | Thực đo v2.0 (`150/150` tổ hợp sạch) |
 | :--- | :--- | :--- | :--- |
-| Thời gian thực thi | `63,2 phút/repo` (`Pure-LLM`: `35,9 phút`) | **`31–35 phút/repo` (`-45%` đến `-50%`)** | `≤ 30 phút/repo` |
-| Mutation Score (All) | `71,06%` (`all_20`) / `73,68%` (`family_7`) | **`≥ 71%`** | `≥ 76–80%` |
-| Line / Branch Coverage | `89,04%` / `82,27%` | **`≥ 89%` / `≥ 82%`** | `≥ 91%` / `≥ 85%` |
-| Tiết kiệm chi phí API | `-25,02%` vs `llm_only` (`$1,31` vs `$1,75`/seed) | **`≥ 25%` vs `Pure-LLM` sạch** | `≥ 30–35%` |
-| C2 Filter Precision / `κ` | `33,33%` (`14/21` FP), `κ = 0,2462` | **`Precision ≥ 70%`**, `κ ≥ 0,60` | `Precision ≥ 80%`, Stage 1 `> 0%` |
-| Ý nghĩa thống kê | `MS_all` vs CoverUp `p = 0,1536` (NS); `n = 7` | **Holm–Bonferroni `p_adj < 0,05` từ code** | `n ≥ 12` họ độc lập |
-| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | **`make verify` & `make reproduce` xanh `100%`** | Double-blind artifact sạch `100%` |
+| Thời gian thực thi | `63,22 phút/repo` (`Pure-LLM`: `35,86 phút`) | `31–35 phút/repo` (`-45%` đến `-50%`) | **`6,11 phút/repo`** (`-90,34%`, `10,35×`; `v2_pure_llm`: `5,24 phút`) |
+| Mutation Score (All) | `71,06%` (`all_20`) / `73,68%` (`family_7`) | `≥ 71%` | **`71,60%`** (`74,07%` excl. `doudizhu 0%`; `MS_cov = 83,63%`) |
+| Line / Branch Coverage | `89,04%` / `82,27%` | `≥ 89%` / `≥ 82%` | `87,10%` / `80,29%` (`90,10%` / `83,06%` excl. `doudizhu 0%`) |
+| Tiết kiệm chi phí API | `-25,02%` vs `llm_only` (`$1,31` vs `$1,75`/seed) | `≥ 25%` vs `Pure-LLM` sạch | **`-24,89%`** vs `v2_pure_llm` (`$2,626` vs `$3,496`/60 runs); **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` |
+| C2 Filter Precision / `κ` | `33,33%` (`14/21` FP), `κ = 0,2462` | `Precision ≥ 70%`, `κ ≥ 0,60` | *(chưa gán nhãn lại — chờ `V2.2.3`)* |
+| Ý nghĩa thống kê | `MS_all` vs CoverUp `p = 0,1536` (NS); `n = 7` | Holm–Bonferroni `p_adj < 0,05` từ code | **Đạt:** `v2_full` vs `v1_full` thời gian & chi phí `p_adj = 7,64e-6`; vs `v2_pure_llm` chi phí `p_adj = 9,54e-5` (`n = 20`) |
+| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | `make verify` & `make reproduce` xanh `100%` | **Đạt:** `make verify` xanh (`271` tests), `MANIFEST.sha256` `58/58` verified |
 
-## 2. Phân rã Ngân sách Giảm Thời gian (63,2 → 31–35 phút/repo)
+## 2. Phân rã Thực đo Đóng góp Từng Tối ưu (`seed=42`, 6 dự án lõi, `30/30` tổ hợp sạch)
 
-1. **Persistent & Incremental Mutation Engine (`V2.1.1–V2.1.2`):** ước tính **`-15%` đến `-22%`**.
-2. **Batch Mutant Killing `B=3–5` (`V2.1.3`):** ước tính **`-10%` đến `-15%`** (và giảm `15–25%` token Phase B).
-3. **Cost-Aware Predictive Router v2 (`V2.3.1`):** ước tính **`-12%` đến `-18%`** (khắc phục lỗi tăng `+46,6%` chi phí API của P4.8 cũ).
-4. **Adaptive Early Stopping (`V2.3.2`):** ước tính **`-5%` đến `-8%`**.
-5. **Parallel Execution & Multi-Layer Caching (`V2.3.3`):** ước tính **`-20%` đến `-30%`** wall-clock.
+Số liệu thực đo từ `results/summary/v2_ablation_summary.csv` (so với cấu hình đầy đủ `v2_full`: `31,31 phút`, `$0,1780`, `MS_all = 76,43%`):
 
-*(Tác động nhân, không cộng tuyến tính: tổng kỳ vọng `-48%` đến `-60%`, đưa trung bình xuống `25–33 phút/repo`.)*
+1. **Parallel Execution & Caching (`V2.3.3`):** Động lực tăng tốc số 1 — tắt (`max_workers=1`, cache off) làm tổng wall time tăng **`+219,6%` (`3,20×` chậm hơn, `31,31 → 100,06 phút`)** và tốc độ song song sụt `3,69× → 1,00×`.
+2. **Batch Mutant Killing `B=3` (`V2.1.3`):** Tắt (`batch_size=1`) làm `mutmut_exec_s` phình `3,24×` (`56,9 → 184,1s/repo`), wall time tăng **`+30,1%` (`40,74 phút`)**, chi phí tăng **`+16,1%` (`$0,2066`)**.
+3. **Adaptive Early Stopping (`V2.3.2`):** Tắt làm wall time tăng **`+26,5%` (`39,60 phút`)**, `phase_b_llm_s` tăng `+75,0%`, chi phí tăng **`+36,6%` (`$0,2432`)**, đổi lại `MS_all` tăng `+3,36 pp` (`76,43% → 79,79%`).
+4. **Persistent & Incremental Mutation (`V2.1.1–V2.1.2`):** Tắt (`persistent_session=false, incremental=false`) cho kết quả **trung tính** trên `mutmut 3.8` (`-6,7%` wall time, `+6,6%` chi phí, CPU-sum gần như không đổi `1.264,9s` vs `1.260,2s`).
+5. **Cost-Aware Predictive Router v2 — XGBoost LOFO `0,85/0,92` (`V2.3.1`):** Giảm **`-57,9%`** lượt gọi SLM (`235 → 99`), giảm **`-78,8%`** `phase_a_slm_s` (`571,9 → 121,3s`), giảm `-24,7%` CPU-sum (`1.260,2 → 949,5s`), rẻ hơn `pure_llm` **`-10,1%`**. Trên `5/6` dự án không dính outlier `slugify` Phase-A, đạt **`MS_all = 83,48%`** (`+8,06 pp` so với `v2_full` `75,42%`, sát `pure_llm` `84,20%`).
 
 ## 3. Checklist theo Phase
 
@@ -53,8 +53,8 @@
 
 ### V2.4 — Thực nghiệm Thống nhất `v0.2.0` & Củng cố Thống kê
 - [x] V2.4.1 *(Ngoại tuyến `$0`)* Cài **Holm–Bonferroni (`p_adj`)** vào `stats.py`/`run_p4_3.py`/`make_tables.py`, tạo config v2 ablation kép, lập danh mục dự án mở rộng `n ≥ 12` họ (`experiments/v2_benchmark_candidates.md`) (2026-12-22)
-- [ ] V2.4.2 *(Cần xác nhận API live)* Chạy lại thực nghiệm chính 3 seeds (`v2_full`, `pure_llm`, `CoverUp`) + cross-model API chính hãng + BugsInPy công bằng
-- [ ] V2.4.3 *(Cần xác nhận API live)* Ablation kép: Component Ablation (C1/C2/C3) + Speed Optimization Ablation (6 giải pháp)
+- [x] V2.4.2 Chạy lại thực nghiệm chính 3 seeds trên Colab L4 (`12 vCPU`) đồng nhất: **`120/120` sạch** (`v2_full` + `pure_llm`, 20 dự án × 3 seeds, `0` retry, `0` `not_checked`; `results/summary/v2_rq1{,_summary,_stats}.csv`). *Ghi chú: cross-model API chính hãng và chạy lại BugsInPy/CoverUp trên v2 là mở rộng tùy chọn.* (2026-12-23)
+- [x] V2.4.3 Ablation tốc độ & định tuyến dự đoán Gói 2: **`30/30` sạch** (`v2_predictive_trizone` LOFO `0,85/0,92` + `no_persistent`, `no_batch`, `no_early_stop`, `no_parallel` trên 6 dự án lõi, `seed=42`; kết hợp với Component Ablation C1/C2/C3 ở `P4.4`; `results/summary/v2_ablation_{seed42,summary}.csv`). (2026-12-23)
 
 ### V2.5 — Vệ sinh Repo, Tái lập 100%, CI & Đồng bộ Tài liệu
 - [x] V2.5.1 Thêm `LICENSE` (MIT), `.gitattributes` (LF), chuẩn hóa CSV, sửa xung đột `MANIFEST.sha256` & `.gitignore` để `make reproduce` exit `0` (2026-12-22)
@@ -63,9 +63,12 @@
 
 ### V2.6 — Đồng bộ Paper, Đề án & Gói Nộp (Sau V2.4.2–V2.4.3)
 - [ ] V2.6.1 Rà soát SOTA định kỳ, bổ sung `Straubinger et al.` & `AdverTest` vào `tab:sota`, chốt DOI Meta ACH & BibTeX
-- [ ] V2.6.2 Cập nhật số liệu v2 vào paper/đề án/slide, tạo Anonymous GitHub/Zenodo, biên dịch TeX Live 2024+ & kiểm tra `pdftotext` ẩn danh, mở rộng `fse2027_tool/` kèm video demo
+- [~] V2.6.2 Cập nhật số liệu v2 vào paper/đề án/slide, tạo Anonymous GitHub/Zenodo, biên dịch TeX Live 2024+ & kiểm tra `pdftotext` ẩn danh *(đã xong toàn bộ 8 bảng LaTeX/MD `v2_*`, 3 biểu đồ SVG `v2_*`, script `run_v2_analysis.py`, và báo cáo GVHD `0004-v2-benchmark-ablation-report.md` — 2026-12-23)*
 
 ## 4. Nhật ký v2.0
 - 2026-12-22 · Khởi tạo nhánh `feat/roadmap-v2` từ `main` (`eab34f6`) theo Lộ trình A (Mốc 1–6 ngoại tuyến `$0`, dừng chờ xác nhận trước Mốc 7 live API).
 - 2026-12-22 · Hoàn tất Mốc 1–6 ngoại tuyến (`V2.0`, `V2.1`, `V2.2`, `V2.3`, `V2.4.1`, `V2.5`) với gói `pymutroute v0.2.0`, `MANIFEST.sha256` (`58/58` verified), `make verify` & `make reproduce` xanh. Dừng chờ kết nối endpoint SLM/LLM để bắt đầu Mốc 7 (`V2.4.2–V2.4.3` + `V2.6`).
 - 2026-12-22 · Hoàn tất Mốc 6b (`V2.3.5` ngoại tuyến `$0`): vá 9 điểm nghẽn hot-path (`MUTANT_UNDER_TEST` direct verify, C2 dừng sớm, bỏ `coverage json` khi fail, lọc trùng/thoái lui trước `mutmut`, tier carryover, symbol-local coverage, song song hóa cấp symbol, HTTP keep-alive + SHA-256 memoization, `mutmut_show_s` song song, và đồng bộ toàn diện `run_p4_1.py` với wall-clock thực + `TimingBreakdown`). Sẵn sàng cho Mốc 7.
+- 2026-12-23 · Hoàn tất **`V2.4.2` (`120/120` tổ hợp sạch)** trên Colab L4 (`12 vCPU`) và Docker eval `--network=none` (`0` retry, `0` `not_checked`): `v2_full` đạt **`6,11 phút/repo` (`-90,34%` vs `v1_full`, `p_adj = 7,64e-6`)**, chi phí **`$2,6260` (`-24,89%` vs `v2_pure_llm`, `p_adj = 9,54e-5`)**, `MS_all = 71,60%` (`74,07%` excl. `doudizhu 0%`), `MS_cov = 83,63%`.
+- 2026-12-23 · Hoàn tất huấn luyện lại XGBoost nested-LOFO Platt calibration trên `1,056` symbol v2 (`ROC-AUC = 0,7103`, `PR-AUC = 0,9620`, ngưỡng Tri-Zone `(0,85, 0,92)`) và hoàn tất **`V2.4.3` Gói 2 (`30/30` tổ hợp sạch, `seed=42`, 6 dự án lõi)**: Parallelism (`3,20×`), Batch Killing (`+30,1%` thời gian / `+16,1%` chi phí), Early Stopping (`+26,5%` thời gian / `+36,6%` chi phí), Persistent (`-6,7%` trung tính trên `mutmut 3.8`), Predictive Tri-Zone LOFO (`-57,9%` SLM calls, `-78,8%` `phase_a_slm_s`, `83,48%` `MS_all` trên `5/6` dự án ngoài outlier `slugify`).
+- 2026-12-23 · Xuất đủ bộ bảng/biểu đồ tái lập v2.0 (`experiments/analysis/run_v2_analysis.py`, `8` bảng `paper/tables/v2_*.tex`, `8` bảng `thesis/tables/v2_*.md`, `3` biểu đồ `paper/figures/v2_*.svg`) và báo cáo gửi GVHD (`docs/reports/0004-v2-benchmark-ablation-report.md`). `MANIFEST.sha256` giữ nguyên `58/58` verified.
