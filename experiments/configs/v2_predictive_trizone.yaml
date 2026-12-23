@@ -38,8 +38,9 @@ routing:
   max_mutant_rounds: 1
   complexity_threshold: 5
   predictive_model_path: "results/models/predictive_router.json"
-  predictive_low_threshold: 0.35
-  predictive_threshold: 0.80
+  # LOFO-CV Platt-calibrated thresholds (pos_rate=91.0% -> 16.2% / 24.4% / 59.4% Tri-Zone split)
+  predictive_low_threshold: 0.85
+  predictive_threshold: 0.92
   predictive_cost_weight: 5000.0
   estimated_slm_latency_s: 25.0
   estimated_llm_cost_usd: 0.002

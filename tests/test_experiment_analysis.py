@@ -667,6 +667,6 @@ def test_v2_ablation_configs_load_valid(
         assert cfg.budget.early_stop_cov_patience == 99
         assert cfg.budget.early_stop_target_ms_pct == pytest.approx(100.0)
     if filename == "v2_predictive_trizone.yaml":
-        assert cfg.routing.predictive_low_threshold == pytest.approx(0.35)
-        assert cfg.routing.predictive_threshold == pytest.approx(0.80)
+        assert cfg.routing.predictive_low_threshold == pytest.approx(0.85)
+        assert cfg.routing.predictive_threshold == pytest.approx(0.92)
         assert cfg.routing.predictive_cost_weight == pytest.approx(5000.0)

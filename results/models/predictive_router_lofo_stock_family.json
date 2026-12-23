@@ -1,0 +1,2294 @@
+{
+  "format": "pymutroute_xgb_json_v1",
+  "feature_names": [
+    "symbol_loc",
+    "cyclomatic_complexity",
+    "num_params",
+    "has_decorators",
+    "has_exception_handlers",
+    "has_loops",
+    "is_class",
+    "is_method",
+    "cross_file_complexity"
+  ],
+  "base_margin": 0.0,
+  "trees": [
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0774792507
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0337866768
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0309007391
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.100906007
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 4,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0232561752
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0776825026
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0471639633
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.0101813041
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.104940377
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 4,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0323679
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0731330067
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0370032415
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.0103397043
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.101036631
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0213189293
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0609242246
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0332014114
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.08843375
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0236049909
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0647497624
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0361682698
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0918956175
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0124800885
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0559257269
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.038087301
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0860647634
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "cyclomatic_complexity",
+      "split_condition": 4,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0237185042
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0629967451
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0323599204
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0819391459
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_loops",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.061941199
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0282344166
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0177765004
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.00511790067
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0819321349
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_loops",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0228363741
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0589457117
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0219131317
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.00547549361
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0884991065
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0158526693
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0523555949
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0306867324
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0745430663
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.00664840639
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0468017012
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0306601468
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0793568194
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 4,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 7,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.00636582822
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0532444194
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0257703885
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.0159339774
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0710150748
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 19,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": 1.16621759e-05
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0424077511
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0186133645
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0622109734
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.0144774467
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0509472787
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 20,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 8,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0293249115
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0178211797
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.077904135
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_loops",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 7,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0112240463
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0532013625
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.024866771
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0583596081
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.00504904101
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.040767815
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0155757507
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0546702817
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "cyclomatic_complexity",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0174577963
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0589563586
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 15,
+              "yes": 9,
+              "no": 10,
+              "missing": 10,
+              "children": [
+                {
+                  "nodeid": 9,
+                  "leaf": 0.0442246273
+                },
+                {
+                  "nodeid": 10,
+                  "leaf": -0.0333761089
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 20,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": -0.00379102724
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0742622092
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "cyclomatic_complexity",
+      "split_condition": 6,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0471664555
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.00455391966
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0307513736
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.06629657
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 7,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.00399165973
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0352840871
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0251513924
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0505991206
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "has_loops",
+      "split_condition": 1,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0182176288
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0333813094
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0576658808
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 20,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.011670596
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0633387268
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.00426244689
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0392835215
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0197235085
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0556820482
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": -0.016737638
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "has_loops",
+      "split_condition": 1,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0189589672
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0271300301
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0570436455
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 20,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.0163261108
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0604556873
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.0128644835
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0451447442
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "has_loops",
+          "split_condition": 1,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0178503226
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0176670738
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0684290677
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 7,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.00552920764
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0354623869
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0222916268
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0516232699
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "cyclomatic_complexity",
+      "split_condition": 4,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0363508947
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.00919654686
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 15,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0228516236
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0130232936
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0516350493
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "has_loops",
+      "split_condition": 1,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0109460698
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0246248152
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0526213013
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.00101124274
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0654063001
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "cross_file_complexity",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 7,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": 0.000283672911
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.0319839828
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.0119438749
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0403590873
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": 0.00192362512
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0383886844
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "is_class",
+              "split_condition": 1,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0521708317
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0186311118
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": -0.00854651257
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.0097066462
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0383214355
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 20,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 15,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0154995732
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0300129391
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0591348149
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "cyclomatic_complexity",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 2,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.0323448516
+            },
+            {
+              "nodeid": 4,
+              "leaf": 0.00892846938
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0357195288
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 5,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": 0.0146295112
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 2,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0255929306
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": 0.0132502597
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0438560732
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 7,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 5,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": 0.00919985119
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": 0.0011923369
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 13,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0282240454
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.00499758404
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0353017524
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "has_loops",
+      "split_condition": 1,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 8,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.00725175953
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": 0.0182294324
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 13,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0396801233
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0142322024
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0303657949
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 9,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.00981913786
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0316032134
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 17,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "num_params",
+              "split_condition": 3,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": -0.0126433093
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0209428202
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0445193201
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": 0.00617602328
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0335729085
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "num_params",
+          "split_condition": 3,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": 0.0102463039
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0357483514
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.00472955825
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0372942537
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 9,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.00907492358
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0388674885
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": -0.0186063256
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 9,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.00770384073
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.02739501
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "cyclomatic_complexity",
+          "split_condition": 2,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "leaf": -0.000107233733
+            },
+            {
+              "nodeid": 6,
+              "leaf": 0.0276110526
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "symbol_loc",
+      "split_condition": 20,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "is_class",
+          "split_condition": 1,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "depth": 2,
+              "split": "cross_file_complexity",
+              "split_condition": 1,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0128915152
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": 0.0230757836
+                }
+              ]
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 8,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.00275911833
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": -0.0387696289
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0381577685
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 3,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 7,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": 0.0031060027
+            },
+            {
+              "nodeid": 4,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 13,
+              "yes": 5,
+              "no": 6,
+              "missing": 6,
+              "children": [
+                {
+                  "nodeid": 5,
+                  "leaf": -0.0348632038
+                },
+                {
+                  "nodeid": 6,
+                  "leaf": -0.00426685857
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "leaf": 0.0320302136
+        }
+      ]
+    },
+    {
+      "nodeid": 0,
+      "depth": 0,
+      "split": "num_params",
+      "split_condition": 2,
+      "yes": 1,
+      "no": 2,
+      "missing": 2,
+      "children": [
+        {
+          "nodeid": 1,
+          "depth": 1,
+          "split": "symbol_loc",
+          "split_condition": 9,
+          "yes": 3,
+          "no": 4,
+          "missing": 4,
+          "children": [
+            {
+              "nodeid": 3,
+              "leaf": -0.00906173047
+            },
+            {
+              "nodeid": 4,
+              "leaf": -0.0323035941
+            }
+          ]
+        },
+        {
+          "nodeid": 2,
+          "depth": 1,
+          "split": "has_decorators",
+          "split_condition": 1,
+          "yes": 5,
+          "no": 6,
+          "missing": 6,
+          "children": [
+            {
+              "nodeid": 5,
+              "depth": 2,
+              "split": "symbol_loc",
+              "split_condition": 9,
+              "yes": 7,
+              "no": 8,
+              "missing": 8,
+              "children": [
+                {
+                  "nodeid": 7,
+                  "leaf": 0.0094876131
+                },
+                {
+                  "nodeid": 8,
+                  "leaf": 0.0379088782
+                }
+              ]
+            },
+            {
+              "nodeid": 6,
+              "leaf": -0.0150964772
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "calibration_a": 0.7106143807014687,
+  "calibration_b": 2.133922661034418
+}

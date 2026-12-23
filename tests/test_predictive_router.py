@@ -474,3 +474,164 @@ def test_trizone_cost_weight_applies_in_phase_b_rounds() -> None:
     )
     assert dec_retry.tier == Tier.LLM
     assert dec_retry.escalated is True
+
+
+def test_load_config_predictive_model_path_env_override(tmp_path: Path) -> None:
+    from pymutroute.config import load_config
+
+    model_file = tmp_path / "custom_lofo.json"
+    cfg = load_config(env={"PMR_PREDICTIVE_MODEL_PATH": str(model_file)})
+    assert cfg.routing.predictive_model_path == model_file
+
+    cfg_empty = load_config(env={"PMR_PREDICTIVE_MODEL_PATH": ""})
+    assert cfg_empty.routing.predictive_model_path is None
+
+
+def test_build_symbol_dataset_single_method_v2(tmp_path: Path) -> None:
+    import json
+
+    from experiments.scripts.train_predictive_router import build_symbol_dataset
+
+    ds_root = tmp_path / "dataset"
+    pkg_dir = ds_root / "alpha"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "mod.py").write_text(
+        "def easy(x):\n    return x + 1\n\n"
+        "def hard(x):\n    if x > 0:\n        return x\n    return -x\n",
+        encoding="utf-8",
+    )
+
+    res_root = tmp_path / "results"
+    run_dir = res_root / "v2_full" / "seed_42" / "alpha"
+    run_dir.mkdir(parents=True)
+    recs = [
+        {
+            "module": "alpha.mod",
+            "symbol": "easy",
+            "passed": True,
+            "slm_calls": 1,
+            "llm_calls": 0,
+            "escalation_reasons": "",
+            "timing_phase_a_llm_s": 0.0,
+        },
+        {
+            "module": "alpha.mod",
+            "symbol": "hard",
+            "passed": True,
+            "slm_calls": 2,
+            "llm_calls": 1,
+            "escalation_reasons": "fail_rounds_exceeded: Consecutive failure rounds (2) >= 2",
+            "timing_phase_a_llm_s": 5.0,
+        },
+    ]
+    (run_dir / "checkpoint.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in recs) + "\n",
+        encoding="utf-8",
+    )
+
+    rows = build_symbol_dataset(
+        dataset_root=ds_root,
+        results_root=res_root,
+        seeds=(42,),
+        full_method="v2_full",
+        slm_method="slm_only",
+    )
+    by_sym = {row["symbol"]: row for row in rows}
+    assert set(by_sym) == {"easy", "hard"}
+    assert by_sym["easy"]["phase_a_fail"] == 0
+    assert by_sym["easy"]["slm_only_passed"] == 1
+    assert by_sym["easy"]["needs_llm"] == 0
+    assert by_sym["hard"]["phase_a_fail"] == 1
+    assert by_sym["hard"]["slm_only_passed"] == 0
+    assert by_sym["hard"]["needs_llm"] == 1
+
+
+def test_train_and_evaluate_exports_lofo_models_with_parity(tmp_path: Path) -> None:
+    import json
+
+    xgb = pytest.importorskip("xgboost")
+    from experiments.scripts.train_predictive_router import train_and_evaluate
+
+    _ = xgb
+    ds_root = tmp_path / "dataset"
+    res_root = tmp_path / "results"
+    for proj in ("slugify", "svm", "tree"):
+        pkg_dir = ds_root / proj
+        pkg_dir.mkdir(parents=True)
+        (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+        (pkg_dir / "core.py").write_text(
+            "def f1(x):\n    return x\n\n"
+            "def f2(x):\n    return x + 1\n\n"
+            "def f3(x, y):\n    if x > y:\n        return x\n    return y\n\n"
+            "def f4(x, y):\n"
+            "    for i in range(x):\n"
+            "        if i == y:\n"
+            "            return i\n"
+            "    return -1\n",
+            encoding="utf-8",
+        )
+        run_dir = res_root / "v2_full" / "seed_42" / proj
+        run_dir.mkdir(parents=True)
+        recs = [
+            {
+                "module": f"{proj}.core",
+                "symbol": "f1",
+                "passed": True,
+                "slm_calls": 1,
+                "llm_calls": 0,
+                "escalation_reasons": "",
+                "timing_phase_a_llm_s": 0.0,
+            },
+            {
+                "module": f"{proj}.core",
+                "symbol": "f2",
+                "passed": True,
+                "slm_calls": 1,
+                "llm_calls": 0,
+                "escalation_reasons": "",
+                "timing_phase_a_llm_s": 0.0,
+            },
+            {
+                "module": f"{proj}.core",
+                "symbol": "f3",
+                "passed": True,
+                "slm_calls": 2,
+                "llm_calls": 1,
+                "escalation_reasons": "fail_rounds_exceeded: k=2",
+                "timing_phase_a_llm_s": 3.0,
+            },
+            {
+                "module": f"{proj}.core",
+                "symbol": "f4",
+                "passed": True,
+                "slm_calls": 2,
+                "llm_calls": 2,
+                "escalation_reasons": "fail_rounds_exceeded: k=2",
+                "timing_phase_a_llm_s": 6.0,
+            },
+        ]
+        (run_dir / "checkpoint.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in recs) + "\n",
+            encoding="utf-8",
+        )
+
+    lofo_dir = tmp_path / "models"
+    out_model, out_csv = train_and_evaluate(
+        dataset_root=ds_root,
+        results_root=res_root,
+        seeds=(42,),
+        full_method="v2_full",
+        out_model=lofo_dir / "predictive_router.json",
+        out_lofo_dir=lofo_dir,
+        out_csv=tmp_path / "lofo.csv",
+        features_out=lofo_dir / "features.json",
+        calibrate=True,
+    )
+    assert out_model.is_file()
+    assert out_csv.is_file()
+    for fam in ("slugify", "svm", "tree"):
+        fold_path = lofo_dir / f"predictive_router_lofo_{fam}.json"
+        assert fold_path.is_file()
+        loaded = JsonTreeEnsemble.from_json_file(fold_path)
+        assert loaded.trees

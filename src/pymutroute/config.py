@@ -166,6 +166,12 @@ def _apply_env_overrides(raw: dict[str, Any], env: Mapping[str, str]) -> dict[st
         models_raw["llm"] = llm_raw
     if models_raw:
         data["models"] = models_raw
+
+    pred_path = env.get("PMR_PREDICTIVE_MODEL_PATH")
+    if pred_path is not None and pred_path != "":
+        routing_raw = dict(data.get("routing") or {})
+        routing_raw["predictive_model_path"] = pred_path
+        data["routing"] = routing_raw
     return data
 
 

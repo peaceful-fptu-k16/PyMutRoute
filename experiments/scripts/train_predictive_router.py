@@ -82,6 +82,8 @@ def build_symbol_dataset(
     dataset_root: Path = Path("third_party/ProjectTest/dataset/Python"),
     results_root: Path = Path("results/p4_1"),
     seeds: Sequence[int] = (42,),
+    full_method: str = "full",
+    slm_method: str | None = "slm_only",
 ) -> list[dict[str, Any]]:
     """Combine static AST/C1 features with ground-truth SLM/Full escalation outcomes."""
     rows: list[dict[str, Any]] = []
@@ -102,45 +104,90 @@ def build_symbol_dataset(
             static_cache.setdefault((proj, leaf_mod, sym.name), feats)
             static_cache.setdefault((proj, norm_mod, sym.qualname), feats)
 
-    for seed in seeds:
-        slm_cp = _load_checkpoint_index(results_root, "slm_only", seed)
-        full_cp = _load_checkpoint_index(results_root, "full", seed)
-        all_keys = sorted(set(slm_cp.keys()) | set(full_cp.keys()))
-        for key in all_keys:
-            proj, mod, sym_name = key
-            slm_rec = slm_cp.get(key)
-            full_rec = full_cp.get(key)
-            if slm_rec is None or full_rec is None:
-                continue
-            norm_mod = _norm_module(proj, mod)
-            cached_feats = static_cache.get((proj, norm_mod, sym_name)) or static_cache.get(
-                (proj, norm_mod.rsplit(".", 1)[-1], sym_name)
-            )
-            if cached_feats is None:
-                continue
+    use_paired_slm = slm_method is not None and (results_root / slm_method).is_dir()
 
-            slm_passed = bool(slm_rec.get("passed", False))
-            full_llm_calls = int(full_rec.get("llm_calls", 0) or 0)
-            full_slm_calls = int(full_rec.get("slm_calls", 0) or 0)
-            # y=1: SLM alone failed OR full cascaded pipeline required Tier-2 escalation
-            needs_llm = int((not slm_passed) or (full_llm_calls > 0))
-            fixed_proactive = int(float(cached_feats["cross_file_complexity"]) >= 5.0)
-            rows.append(
-                {
-                    "project": proj,
-                    "family": project_family(proj),
-                    "seed": seed,
-                    "module": mod,
-                    "symbol": sym_name,
-                    "needs_llm": needs_llm,
-                    "phase_a_fail": int(not slm_passed),
-                    "slm_only_passed": int(slm_passed),
-                    "full_slm_calls": full_slm_calls,
-                    "full_llm_calls": full_llm_calls,
-                    "fixed_t_escalate": fixed_proactive,
-                    **cached_feats,
-                }
-            )
+    for seed in seeds:
+        full_cp = _load_checkpoint_index(results_root, full_method, seed)
+        if use_paired_slm:
+            assert slm_method is not None
+            slm_cp = _load_checkpoint_index(results_root, slm_method, seed)
+            all_keys = sorted(set(slm_cp.keys()) | set(full_cp.keys()))
+            for key in all_keys:
+                proj, mod, sym_name = key
+                slm_rec = slm_cp.get(key)
+                full_rec = full_cp.get(key)
+                if slm_rec is None or full_rec is None:
+                    continue
+                norm_mod = _norm_module(proj, mod)
+                cached_feats = static_cache.get((proj, norm_mod, sym_name)) or static_cache.get(
+                    (proj, norm_mod.rsplit(".", 1)[-1], sym_name)
+                )
+                if cached_feats is None:
+                    continue
+
+                slm_passed = bool(slm_rec.get("passed", False))
+                full_llm_calls = int(full_rec.get("llm_calls", 0) or 0)
+                full_slm_calls = int(full_rec.get("slm_calls", 0) or 0)
+                # y=1: SLM alone failed OR full cascaded pipeline required Tier-2 escalation
+                needs_llm = int((not slm_passed) or (full_llm_calls > 0))
+                fixed_proactive = int(float(cached_feats["cross_file_complexity"]) >= 5.0)
+                rows.append(
+                    {
+                        "project": proj,
+                        "family": project_family(proj),
+                        "seed": seed,
+                        "module": mod,
+                        "symbol": sym_name,
+                        "needs_llm": needs_llm,
+                        "phase_a_fail": int(not slm_passed),
+                        "slm_only_passed": int(slm_passed),
+                        "full_slm_calls": full_slm_calls,
+                        "full_llm_calls": full_llm_calls,
+                        "fixed_t_escalate": fixed_proactive,
+                        **cached_feats,
+                    }
+                )
+        else:
+            for key in sorted(full_cp.keys()):
+                proj, mod, sym_name = key
+                full_rec = full_cp[key]
+                norm_mod = _norm_module(proj, mod)
+                cached_feats = static_cache.get((proj, norm_mod, sym_name)) or static_cache.get(
+                    (proj, norm_mod.rsplit(".", 1)[-1], sym_name)
+                )
+                if cached_feats is None:
+                    continue
+
+                reasons = str(full_rec.get("escalation_reasons", ""))
+                pa_llm = float(full_rec.get("timing_phase_a_llm_s", 0.0) or 0.0)
+                passed = bool(full_rec.get("passed", False))
+                full_llm_calls = int(full_rec.get("llm_calls", 0) or 0)
+                full_slm_calls = int(full_rec.get("slm_calls", 0) or 0)
+                phase_a_fail = int(
+                    ("fail_rounds_exceeded" in reasons)
+                    or ("cross_file_complexity" in reasons)
+                    or (pa_llm > 0.0)
+                    or (not passed)
+                )
+                slm_passed = not bool(phase_a_fail)
+                needs_llm = int(phase_a_fail or (full_llm_calls > 0))
+                fixed_proactive = int(float(cached_feats["cross_file_complexity"]) >= 5.0)
+                rows.append(
+                    {
+                        "project": proj,
+                        "family": project_family(proj),
+                        "seed": seed,
+                        "module": mod,
+                        "symbol": sym_name,
+                        "needs_llm": needs_llm,
+                        "phase_a_fail": phase_a_fail,
+                        "slm_only_passed": int(slm_passed),
+                        "full_slm_calls": full_slm_calls,
+                        "full_llm_calls": full_llm_calls,
+                        "fixed_t_escalate": fixed_proactive,
+                        **cached_feats,
+                    }
+                )
     return rows
 
 
@@ -305,6 +352,9 @@ def train_and_evaluate(
     scale_pos_weight: str = "auto",
     calibrate: bool = False,
     pareto_out: Path | None = None,
+    full_method: str = "full",
+    slm_method: str | None = "slm_only",
+    out_lofo_dir: Path | None = None,
 ) -> tuple[Path, Path]:
     """Run Leave-One-Project-Family-Out CV and export portable JSON XGBoost model."""
     from sklearn.metrics import (  # type: ignore[import-untyped]
@@ -321,6 +371,8 @@ def train_and_evaluate(
         dataset_root=dataset_root,
         results_root=results_root,
         seeds=seeds,
+        full_method=full_method,
+        slm_method=slm_method,
     )
     if not dataset:
         raise RuntimeError("No matched checkpoint records found to train PredictiveRouter.")
@@ -346,6 +398,7 @@ def train_and_evaluate(
         )
 
     oof_raw_probs: list[float] = [0.0] * len(dataset)
+    oof_probs: list[float] = [0.0] * len(dataset)
     fold_rows: list[dict[str, str | int | float]] = []
 
     for held_out in unique_families:
@@ -362,9 +415,54 @@ def train_and_evaluate(
         for local_i, global_i in enumerate(test_idx):
             oof_raw_probs[global_i] = float(probs[local_i])
 
-        preds_05 = [1 if p >= 0.5 else 0 for p in probs]
+        fold_a = 1.0
+        fold_b = 0.0
+        if calibrate:
+            inner_families = sorted({families[i] for i in train_idx})
+            if len(inner_families) >= 2:
+                inner_oof_margins: list[float] = [0.0] * len(train_idx)
+                for inner_held in inner_families:
+                    in_tr = [i for i in train_idx if families[i] != inner_held]
+                    in_te_local = [
+                        li for li, i in enumerate(train_idx) if families[i] == inner_held
+                    ]
+                    in_te_global = [train_idx[li] for li in in_te_local]
+                    in_clf = _make_clf([y_all[i] for i in in_tr])
+                    in_clf.fit([x_all[i] for i in in_tr], [y_all[i] for i in in_tr])
+                    in_probs = in_clf.predict_proba([x_all[i] for i in in_te_global])[:, 1]
+                    for li, p in zip(in_te_local, in_probs, strict=True):
+                        inner_oof_margins[li] = _prob_to_logit(float(p))
+                fold_a, fold_b = fit_platt_scaling(inner_oof_margins, y_tr)
+            cal_probs = [_sigmoid(fold_a * _prob_to_logit(float(p)) + fold_b) for p in probs]
+        else:
+            cal_probs = [float(p) for p in probs]
+
+        for local_i, global_i in enumerate(test_idx):
+            oof_probs[global_i] = cal_probs[local_i]
+
+        if out_lofo_dir is not None:
+            fold_ensemble = booster_to_json_ensemble(
+                clf,
+                FEATURE_COLUMNS,
+                calibration_a=fold_a,
+                calibration_b=fold_b,
+            )
+            fold_json_probs = [
+                fold_ensemble.predict_proba(dict(zip(FEATURE_COLUMNS, row, strict=True)))
+                for row in x_te
+            ]
+            fold_max_diff = max(
+                abs(ep - jp) for ep, jp in zip(cal_probs, fold_json_probs, strict=True)
+            )
+            if fold_max_diff > 1e-4:
+                raise RuntimeError(
+                    f"LOFO JSON tree inference ({held_out}) diverged by {fold_max_diff:.6f}"
+                )
+            fold_ensemble.save_json_file(out_lofo_dir / f"predictive_router_lofo_{held_out}.json")
+
+        preds_05 = [1 if p >= 0.5 else 0 for p in cal_probs]
         acc = sum(int(p == y) for p, y in zip(preds_05, y_te, strict=True)) / len(y_te)
-        auc = float(roc_auc_score(y_te, probs)) if len(set(y_te)) > 1 else float("nan")
+        auc = float(roc_auc_score(y_te, cal_probs)) if len(set(y_te)) > 1 else float("nan")
         f1 = float(f1_score(y_te, preds_05, zero_division=0))
         fixed_acc = sum(int(dataset[i]["fixed_t_escalate"] == y_all[i]) for i in test_idx) / len(
             test_idx
@@ -377,7 +475,9 @@ def train_and_evaluate(
                 "threshold": "0.50",
                 "roc_auc": f"{auc:.4f}" if not math.isnan(auc) else "nan",
                 "pr_auc": (
-                    f"{average_precision_score(y_te, probs):.4f}" if len(set(y_te)) > 1 else "nan"
+                    f"{average_precision_score(y_te, cal_probs):.4f}"
+                    if len(set(y_te)) > 1
+                    else "nan"
                 ),
                 "accuracy": f"{acc:.4f}",
                 "f1": f"{f1:.4f}",
@@ -395,9 +495,6 @@ def train_and_evaluate(
     if calibrate:
         oof_margins = [_prob_to_logit(p) for p in oof_raw_probs]
         cal_a, cal_b = fit_platt_scaling(oof_margins, y_all)
-        oof_probs = [_sigmoid(cal_a * m + cal_b) for m in oof_margins]
-    else:
-        oof_probs = oof_raw_probs
 
     # Overall LOFO-CV metrics across all symbols and threshold sweep
     overall_auc = float(roc_auc_score(y_all, oof_probs))
@@ -431,7 +528,12 @@ def train_and_evaluate(
         )
 
     if pareto_out is not None:
-        pareto_rows = sweep_trizone_pareto(oof_probs, dataset)
+        pareto_rows = sweep_trizone_pareto(
+            oof_probs,
+            dataset,
+            low_thresholds=(0.25, 0.35, 0.50, 0.65, 0.75, 0.80, 0.85),
+            high_thresholds=(0.65, 0.75, 0.80, 0.85, 0.90, 0.92, 0.95),
+        )
         pareto_out.parent.mkdir(parents=True, exist_ok=True)
         pareto_fields = [
             "tau_low",
@@ -513,6 +615,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path("third_party/ProjectTest/dataset/Python"),
     )
     parser.add_argument("--results-root", type=Path, default=Path("results/p4_1"))
+    parser.add_argument("--full-method", type=str, default="full")
+    parser.add_argument("--slm-method", type=str, default="slm_only")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42])
     parser.add_argument(
         "--target",
@@ -522,6 +626,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--scale-pos-weight", type=str, default="auto")
     parser.add_argument("--calibrate", action="store_true")
     parser.add_argument("--pareto-out", type=Path, default=None)
+    parser.add_argument("--out-lofo-dir", type=Path, default=None)
     parser.add_argument(
         "--out-model",
         type=Path,
@@ -549,6 +654,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         scale_pos_weight=args.scale_pos_weight,
         calibrate=args.calibrate,
         pareto_out=args.pareto_out,
+        full_method=args.full_method,
+        slm_method=args.slm_method,
+        out_lofo_dir=args.out_lofo_dir,
     )
     print(f"Saved model -> {out_model} and LOFO CV summary -> {out_csv}")
     return 0
