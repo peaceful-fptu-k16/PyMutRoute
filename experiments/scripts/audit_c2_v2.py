@@ -295,12 +295,82 @@ def compute_live_audit(v2_full_dir: Path) -> LiveC2Audit:
     )
 
 
+def compute_live_human_audit(
+    human_csv: Path,
+    pred_csv: Path,
+) -> dict[str, object] | None:
+    """Evaluate C2 v2 live Stage-2 predictions against blind human labels (single rater)."""
+    if not human_csv.is_file() or not pred_csv.is_file():
+        return None
+    human_rows = load_labels_csv(human_csv)
+    pred_map = {s.mutant_id: s for s in load_labels_csv(pred_csv)}
+
+    unsure_n = sum(1 for s in human_rows if s.label == "unsure")
+    definitive = [
+        s for s in human_rows if s.label in {"equivalent", "killable"} and s.mutant_id in pred_map
+    ]
+    if not definitive:
+        return None
+
+    y_true = [s.label for s in definitive]
+    y_pred = [
+        "equivalent" if pred_map[s.mutant_id].predicted_equivalent else "killable"
+        for s in definitive
+    ]
+    metrics = classification_metrics(y_true, y_pred, positive_label="equivalent")
+
+    fn_ce_hallucinated = 0
+    fn_surface_reason = 0
+    veto_on_eq = 0
+    for s in definitive:
+        pred = pred_map[s.mutant_id]
+        if s.label == "equivalent":
+            if check_non_equivalent_veto(_sample_to_mutant(s)) is not None:
+                veto_on_eq += 1
+            if not pred.predicted_equivalent:
+                if pred.slm_counterexample.strip():
+                    fn_ce_hallucinated += 1
+                else:
+                    fn_surface_reason += 1
+
+    specificity_pct = (
+        (metrics.tn / (metrics.tn + metrics.fp) * 100.0) if (metrics.tn + metrics.fp) else 0.0
+    )
+    npv_pct = (metrics.tn / (metrics.tn + metrics.fn) * 100.0) if (metrics.tn + metrics.fn) else 0.0
+    fn_share_pct = (metrics.fn / len(definitive) * 100.0) if definitive else 0.0
+    precision_str = "N/A" if (metrics.tp + metrics.fp) == 0 else f"{metrics.precision * 100:.2f}"
+
+    return {
+        "evaluation_mode": "live_v2_seed42_human_164",
+        "config": "v2_full_live_conf_0.85",
+        "reference": "rater1_blind_full_ctx_single",
+        "n_evaluated": len(definitive),
+        "tp": metrics.tp,
+        "fp": metrics.fp,
+        "tn": metrics.tn,
+        "fn": metrics.fn,
+        "precision_pct": precision_str,
+        "recall_pct": f"{metrics.recall * 100:.2f}",
+        "f1_pct": f"{metrics.f1 * 100:.2f}",
+        "accuracy_pct": f"{metrics.accuracy * 100:.2f}",
+        "notes": (
+            f"total_annotated={len(human_rows)}; killable={metrics.tn + metrics.fp}; "
+            f"equivalent={metrics.tp + metrics.fn}; unsure={unsure_n}; "
+            f"specificity_pct={specificity_pct:.2f}; npv_pct={npv_pct:.2f}; "
+            f"fn_share_pct={fn_share_pct:.2f}; "
+            f"fn_ce_hallucinated={fn_ce_hallucinated}; fn_surface_reason={fn_surface_reason}; "
+            f"veto_on_eq={veto_on_eq}; single_rater_no_kappa"
+        ),
+    }
+
+
 def write_audit_csv(
     out_csv: Path,
     counterfactual_rows: list[dict[str, object]],
     live: LiveC2Audit,
+    human_live_row: dict[str, object] | None = None,
 ) -> Path:
-    """Write combined counterfactual and live C2 v2 audit summary CSV."""
+    """Write combined counterfactual, live runtime, and optional human C2 v2 audit summary CSV."""
     live_row: dict[str, object] = {
         "evaluation_mode": "live_v2_main_60_runs",
         "config": "v2_full_live_conf_0.85",
@@ -326,11 +396,13 @@ def write_audit_csv(
     }
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_csv.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(AUDIT_FIELDNAMES))
+        writer = csv.DictWriter(handle, fieldnames=list(AUDIT_FIELDNAMES), lineterminator="\n")
         writer.writeheader()
         for row in counterfactual_rows:
             writer.writerow(row)
         writer.writerow(live_row)
+        if human_live_row is not None:
+            writer.writerow(human_live_row)
     return out_csv
 
 
@@ -352,6 +424,16 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("results/v2_main/v2_full"),
     )
     parser.add_argument(
+        "--v2-human-csv",
+        type=Path,
+        default=Path("experiments/labels/v2_blind_rater1.csv"),
+    )
+    parser.add_argument(
+        "--v2-pred-csv",
+        type=Path,
+        default=Path("experiments/labels/v2_mutants_sample_164_context.csv"),
+    )
+    parser.add_argument(
         "--out-csv",
         type=Path,
         default=Path("results/summary/v2_c2_filter_audit.csv"),
@@ -363,7 +445,8 @@ def main(argv: list[str] | None = None) -> int:
         args.rater2_csv,
     )
     live = compute_live_audit(args.v2_full_dir)
-    write_audit_csv(args.out_csv, cf_rows, live)
+    human_live_row = compute_live_human_audit(args.v2_human_csv, args.v2_pred_csv)
+    write_audit_csv(args.out_csv, cf_rows, live, human_live_row=human_live_row)
 
     print(
         f"[audit_c2_v2] Hard Veto fired on {sum(veto_counts.values())}/180 mutants "
@@ -383,6 +466,14 @@ def main(argv: list[str] | None = None) -> int:
         f"ce_rejected={live.stage2_counterexample_rejected}, "
         f"parse_err={live.stage2_parse_errors}, stage2_pos={live.stage2_positive_any_conf}"
     )
+    if human_live_row is not None:
+        print(
+            f"[audit_c2_v2] Live Human (single rater): n={human_live_row['n_evaluated']} | "
+            f"TP={human_live_row['tp']} FP={human_live_row['fp']} "
+            f"TN={human_live_row['tn']} FN={human_live_row['fn']} | "
+            f"P={human_live_row['precision_pct']} R={human_live_row['recall_pct']}% "
+            f"Acc={human_live_row['accuracy_pct']}%"
+        )
     print(f"[audit_c2_v2] Wrote {args.out_csv}")
     return 0
 

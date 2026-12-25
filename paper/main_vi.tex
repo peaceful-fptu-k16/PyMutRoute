@@ -626,24 +626,25 @@ Bảng~\ref{tab:v2_main_vi} tổng hợp \textbf{120 lượt chạy sạch v2.0}
 \label{fig:v2_ablation_vi}
 \end{figure}
 
-Bảng~\ref{tab:v2_c2_audit_vi} kiểm toán hiệu quả C2 v2 một cách trung thực (không tạo nhãn người giả): trên tập vàng 180 đột biến v1.0 (Rater-1), chốt chặn \textbf{Hard Non-Equivalent Veto Guards} kích hoạt ở \textbf{86/180 (47,8\%)} đột biến với \textbf{0/9 đột biến tương đương thật bị loại nhầm}, cắt \textbf{9/14 FP} ở mức dòng (Precision \textbf{33,33\% $\rightarrow$ 58,33\%}, F1 $46,67\% \rightarrow 66,67\%$, Acc $91,11\% \rightarrow 96,11\%$, Recall giữ nguyên $77,78\%$) và \textbf{10/14 FP} khi đủ AST cho \texttt{raise} đa dòng (\textbf{Precision 63,64\%}, F1 \textbf{70,00\%}, Acc \textbf{96,67\%}). Trên 60 lượt \texttt{v2\_full} thực tế (27.546 đột biến), Tầng~2 giảm \textbf{-79,4\%} mẫu duy nhất ở \texttt{seed\_42} ($798 \rightarrow 164$; tổng $549$ lượt gọi), bác bỏ \textbf{419/549 (76,3\%)} bằng phản ví dụ rõ ràng và đạt \textbf{0/549 FP Tầng~2} ($7$ mẫu lọc bởi Tầng~1). Tệp \texttt{v2\_mutants\_sample\_164\_context.csv} (164/164 dòng kèm đủ ngữ cảnh) được phát hành chưa gán nhãn để phục vụ thẩm định kép bởi người đánh giá thực nếu cần.
+Bảng~\ref{tab:v2_c2_audit_vi} kiểm toán hiệu quả C2 v2 theo ba lớp: (1)~trên tập vàng 180 đột biến v1.0 (Rater-1), \textbf{Hard Non-Equivalent Veto Guards} kích hoạt ở \textbf{86/180 (47,8\%)} đột biến với \textbf{0/9} tương đương thật bị loại nhầm (\textbf{0/22} ở tập live), cắt \textbf{9/14 FP} ở mức dòng (Precision \textbf{33,33\% $\rightarrow$ 58,33\%}, F1 $46,67\% \rightarrow 66,67\%$, Acc $91,11\% \rightarrow 96,11\%$) và \textbf{10/14 FP} khi đủ AST cho \texttt{raise} đa dòng (\textbf{Precision 63,64\%}, F1 \textbf{70,00\%}, Acc \textbf{96,67\%}); (2)~trên 60 lượt \texttt{v2\_full} thực tế (27.546 đột biến), Tầng~2 giảm \textbf{-79,4\%} mẫu duy nhất ở \texttt{seed\_42} ($798 \rightarrow 164$; tổng $549$ lượt), bác bỏ \textbf{419/549 (76,3\%)} bằng phản ví dụ rõ ràng và đạt \textbf{0/549 dương tính Tầng~2}; và (3)~trên \textbf{kiểm toán mù một người chấm (\texttt{rater1}, đủ ngữ cảnh)} đối với toàn bộ \textbf{164 mẫu \texttt{seed\_42} thực tế} (\texttt{113} \texttt{killable} [$68,90\%$], \textbf{22} \texttt{equivalent} [$13,41\%$], \textbf{29} \texttt{unsure} [$17,68\%$] chủ yếu do hàm bọc đa tệp), tập dứt khoát $n{=}135$ đạt \textbf{TP/FP/TN/FN = 0/0/113/22}: \textbf{Specificity 100,00\%}, \textbf{NPV/Accuracy 83,70\%}, \textbf{Recall 0,00\%} ($16,30\%$ FN), \textbf{Precision N/A} ($0/0$). Trong 22 FN, \textbf{18/22 (81,8\%)} do SLM 7B tự tạo phản ví dụ sai lệch và \textbf{4/22 (18,2\%)} do suy luận cú pháp bề mặt.
 
 \begin{table}[t]
 \centering
-\caption{Kiểm toán C2 v2 phản chứng (180 mẫu vàng, Rater-1) và thực tế (60 lượt \texttt{v2\_full}).}
+\caption{Kiểm toán C2 v2 phản chứng (180 mẫu vàng), thực tế (60 lượt) và người chấm mù (164 mẫu live, 1 người chấm).}
 \label{tab:v2_c2_audit_vi}
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \rowcolor{hdrbg}
 \textbf{Cấu hình C2} & \textbf{TP/FP/TN/FN} & \textbf{P / R (\%)} & \textbf{F1 / Acc (\%)} & \textbf{Ghi chú} \\
 \midrule
-v1.0 ($\ge 0,70$)        & 7/14/157/2 & 33,3 / 77,8 & 46,7 / 91,1 & Chưa có veto \\
+v1.0 ($\ge 0,70$)        & 7/14/157/2 & 33,3 / 77,8 & 46,7 / 91,1 & Chưa veto \\
 v2.0 Veto (dòng)         & 7/5/166/2  & \textbf{58,3} / 77,8 & 66,7 / 96,1 & Khử 9/14 FP \\
 v2.0 Veto (đủ AST)       & 7/4/167/2  & \textbf{63,6} / 77,8 & \textbf{70,0} / \textbf{96,7} & Khử 10/14 FP \\
 \midrule
 v2.0 Live ($27.546$)     & ---/0/---/--- & \multicolumn{3}{l@{}}{7 S1; 549 S2 (419 CE-rej, 0 S2 pos)} \\
+v2.0 Người (135 d.k.)    & 0/0/113/22 & N/A / 0,0 & 0,0 / 83,7 & 100\% Spec; 18/22 CE \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -653,7 +654,7 @@ v2.0 Live ($27.546$)     & ---/0/---/--- & \multicolumn{3}{l@{}}{7 S1; 549 S2 (4
 % ==============================================================================
 \section{Đe dọa tính hợp lệ và Đối sánh công trình}
 \label{sec:threats_vi}
-Tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature = 0,2} (sinh test) và $0,0$ (C2 Stage~2), lặp qua $N=3$ seed độc lập và ghi nhật ký băm SHA-256 đầy đủ trong \texttt{llm\_calls.jsonl}. Thiên lệch đồng nhất bộ chuẩn MultiFileTest (9/20 dự án cùng nguồn \texttt{rlcard}) được khử bằng báo cáo theo 7 họ độc lập và bộ 26 lỗi BugsInPy khác biệt. Với v2.0, bốn đe dọa bổ sung được ghi nhận minh bạch: (i)~v1.0 chạy T4 còn v2.0 chạy L4 (12~vCPU) nên đóng góp phần mềm được cô lập riêng qua 30 lượt ablation Gói~2 trên \emph{cùng} L4 ($3,20\times$ từ song song hóa); (ii)~lỗi đọc đường dẫn tương đối \texttt{././jsondata/card\_type.json} trong \texttt{doudizhu/utils.py} (và ghi đè \texttt{sys.modules}) gây $0\%$ ở cả \texttt{v2\_full} (2/3 seed) lẫn \texttt{v2\_pure\_llm} (3/3 seed) — chúng tôi giữ nguyên 60/60 lượt ở trung bình chính và báo cáo đối xứng trên 19 dự án còn lại ($n{=}57$: \texttt{v2\_full} $74,32\%$ MS\textsubscript{all}, $17,07$ MS/1\textcent; \texttt{v2\_pure\_llm} $84,05\%$ MS\textsubscript{all}, $14,73$ MS/1\textcent; $-23,66\%$ chi phí); (iii)~\texttt{slugify} ($16,67\%$) là outlier Pha~A của Tri-Zone; và (iv)~gợi nhắc \emph{counterexample-first} khiến C2 Tầng~2 cực kỳ bảo thủ ($0/549$ FP, đã xuất bộ phiếu mù \texttt{experiments/labels/\allowbreak v2\_blind\_\allowbreak rater\{1,2\}.csv} chờ 2 người chấm độc lập). Bảng~\ref{tab:sota_vi} đối sánh \tool{} với các công trình gần nhất (cập nhật 12/2026: gồm tổng quan 178 bài của Chu et al.~\cite{chu2026llmutgsurvey}, mô hình phần thưởng không chạy RM-RF~\cite{bruches2026rmrf}, và điều phối SLM--LLM theo rủi ro RADA~\cite{yang2026rada}; DOI Meta ACH đã xác minh chính thức qua CrossRef \texttt{10.1145/3696630.3728544}).
+Tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature = 0,2} (sinh test) và $0,0$ (C2 Stage~2), lặp qua $N=3$ seed độc lập và ghi nhật ký băm SHA-256 đầy đủ trong \texttt{llm\_calls.jsonl}. Thiên lệch đồng nhất bộ chuẩn MultiFileTest (9/20 dự án cùng nguồn \texttt{rlcard}) được khử bằng báo cáo theo 7 họ độc lập và bộ 26 lỗi BugsInPy khác biệt. Với v2.0, bốn đe dọa bổ sung được ghi nhận minh bạch: (i)~v1.0 chạy T4 còn v2.0 chạy L4 (12~vCPU) nên đóng góp phần mềm được cô lập riêng qua 30 lượt ablation Gói~2 trên \emph{cùng} L4 ($3,20\times$ từ song song hóa); (ii)~lỗi đọc đường dẫn tương đối \texttt{././jsondata/card\_type.json} trong \texttt{doudizhu/utils.py} (và ghi đè \texttt{sys.modules}) gây $0\%$ ở cả \texttt{v2\_full} (2/3 seed) lẫn \texttt{v2\_pure\_llm} (3/3 seed) — chúng tôi giữ nguyên 60/60 lượt ở trung bình chính và báo cáo đối xứng trên 19 dự án còn lại ($n{=}57$: \texttt{v2\_full} $74,32\%$ MS\textsubscript{all}, $17,07$ MS/1\textcent; \texttt{v2\_pure\_llm} $84,05\%$ MS\textsubscript{all}, $14,73$ MS/1\textcent; $-23,66\%$ chi phí); (iii)~\texttt{slugify} ($16,67\%$) là outlier Pha~A của Tri-Zone; và (iv)~kiểm toán mù một người chấm trên toàn bộ 164 mẫu Tầng~2 \texttt{seed\_42} (\texttt{experiments/labels/\allowbreak v2\_blind\_\allowbreak rater1.csv}) xác nhận \textbf{Specificity 100,00\%} ($113/113$), \textbf{NPV/Acc 83,70\%}, \textbf{22/135 (16,30\%) FN} ($18/22$ do phản ví dụ ảo giác của SLM 7B) và $29/164$ \texttt{unsure}; do chỉ có 1 người chấm và Tầng~2 không sinh dương tính nên $\kappa$ mới và Precision thực tế chưa xác định. Bảng~\ref{tab:sota_vi} đối sánh \tool{} với các công trình gần nhất (cập nhật 12/2026: gồm tổng quan 178 bài của Chu et al.~\cite{chu2026llmutgsurvey}, mô hình phần thưởng không chạy RM-RF~\cite{bruches2026rmrf}, và điều phối SLM--LLM theo rủi ro RADA~\cite{yang2026rada}; DOI Meta ACH đã xác minh chính thức qua CrossRef \texttt{10.1145/3696630.3728544}).
 
 \begin{table*}[t]
 \centering

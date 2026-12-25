@@ -106,7 +106,7 @@ def _record_to_sample(rec: dict[str, Any], default_project: str) -> MutantSample
         mutant_id=str(rec.get("mutant_id", rec.get("id", ""))).strip(),
         project=str(rec.get("project", default_project)).strip(),
         module=str(rec.get("module", rec.get("file", ""))).strip(),
-        line=int(rec.get("line", 0) or 0),
+        line=int(float(str(rec.get("line", 0) or 0).strip() or 0)),
         original=str(rec.get("original", "")),
         mutated=str(rec.get("mutated", "")),
         stage1_filtered=stage1,

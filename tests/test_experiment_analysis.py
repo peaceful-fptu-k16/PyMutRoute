@@ -1246,3 +1246,95 @@ def test_label_mutants_load_and_evaluate_xlsx(tmp_path: Path) -> None:
     assert ev.c2_metrics.tn == 1
     assert ev.kappa is not None
     assert ev.kappa.kappa == 1.0
+
+
+def test_label_mutants_float_line_parsing(tmp_path: Path) -> None:
+    from experiments.labels.label_mutants import load_labels_csv
+
+    csv_path = tmp_path / "float_line.csv"
+    csv_path.write_text(
+        "mutant_id,project,module,line,original,mutated,context_snippet,label,reason,rater\n"
+        "m1,demo,demo/a.py,10.0,return x,return y,ctx,killable,ok,rater1\n",
+        encoding="utf-8",
+    )
+    rows = load_labels_csv(csv_path)
+    assert len(rows) == 1
+    assert rows[0].line == 10
+
+
+def test_compute_live_human_audit_all_negative_precision_na(tmp_path: Path) -> None:
+    from experiments.labels.label_mutants import MutantSample, save_labels_csv
+    from experiments.scripts.audit_c2_v2 import compute_live_human_audit
+
+    pred_csv = tmp_path / "preds.csv"
+    save_labels_csv(
+        [
+            MutantSample(
+                mutant_id="m1",
+                project="demo",
+                module="demo/a.py",
+                line=10,
+                original="if a < b:",
+                mutated="if a <= b:",
+                predicted_equivalent=False,
+                slm_counterexample="a=1, b=1",
+            ),
+            MutantSample(
+                mutant_id="m2",
+                project="demo",
+                module="demo/a.py",
+                line=12,
+                original="payoffs = [0, 0]",
+                mutated="payoffs = [1, 0]",
+                predicted_equivalent=False,
+                slm_counterexample="",
+            ),
+            MutantSample(
+                mutant_id="m3",
+                project="demo",
+                module="demo/a.py",
+                line=15,
+                original="return x + 1",
+                mutated="return x - 1",
+                predicted_equivalent=False,
+                slm_counterexample="x=0",
+            ),
+            MutantSample(
+                mutant_id="m4",
+                project="demo",
+                module="demo/a.py",
+                line=20,
+                original="return f(x)",
+                mutated="return f(x, True)",
+                predicted_equivalent=False,
+            ),
+        ],
+        pred_csv,
+        include_context=True,
+    )
+
+    human_csv = tmp_path / "human.csv"
+    human_csv.write_text(
+        "mutant_id,project,module,line,original,mutated,context_snippet,label,reason,rater\n"
+        "m1,demo,demo/a.py,10.0,if a < b:,if a <= b:,ctx,equivalent,eq,rater1\n"
+        'm2,demo,demo/a.py,12.0,"payoffs = [0, 0]","payoffs = [1, 0]",ctx,equivalent,loop,rater1\n'
+        "m3,demo,demo/a.py,15.0,return x + 1,return x - 1,ctx,killable,differs,rater1\n"
+        'm4,demo,demo/a.py,20.0,return f(x),"return f(x, True)",ctx,unsure,missing callee,rater1\n',
+        encoding="utf-8",
+    )
+
+    row = compute_live_human_audit(human_csv, pred_csv)
+    assert row is not None
+    assert row["n_evaluated"] == 3
+    assert row["tp"] == 0
+    assert row["fp"] == 0
+    assert row["tn"] == 1
+    assert row["fn"] == 2
+    assert row["precision_pct"] == "N/A"
+    assert row["accuracy_pct"] == "33.33"
+    notes = str(row["notes"])
+    assert "specificity_pct=100.00" in notes
+    assert "fn_ce_hallucinated=1" in notes
+    assert "fn_surface_reason=1" in notes
+    assert "unsure=1" in notes
+    assert "veto_on_eq=0" in notes

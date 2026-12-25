@@ -260,19 +260,20 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
 
 ---
 
-## 15. Kiểm toán C2 v2 — Phản chứng (180 mutant vàng) & Thực tế (60 lượt)
+## 15. Kiểm toán C2 v2 — Phản chứng (180 vàng), Thực tế (60 lượt) & Chấm mù (`164` mẫu)
 
-| Cấu hình C2 (Rater-1, 180 mutant) | TP / FP / TN / FN | Precision | F1 | Accuracy |
+| Cấu hình C2 | TP / FP / TN / FN | Precision | Recall / Spec | Accuracy |
 |---|---:|---:|---:|---:|
-| C2 v1 | 7 / 14 / 157 / 2 | 33,33% | 46,67% | 91,11% |
-| C2 v2 Hard Veto (theo dòng) | 7 / 5 / 166 / 2 | **58,33%** | 66,67% | 96,11% |
-| C2 v2 + `raise` nhiều dòng (AST) | 7 / 4 / 167 / 2 | **63,64%** | **70,00%** | **96,67%** |
+| C2 v1 (180 vàng, Rater-1) | 7 / 14 / 157 / 2 | 33,33% | R = 77,78% | 91,11% |
+| C2 v2 Hard Veto (theo dòng) | 7 / 5 / 166 / 2 | **58,33%** | R = 77,78% | 96,11% |
+| C2 v2 + `raise` nhiều dòng (AST) | 7 / 4 / 167 / 2 | **63,64%** | R = 77,78% | **96,67%** |
+| **C2 v2 Live Human (Rater-1 mù, `135` d.k.)** | **0 / 0 / 113 / 22** | **N/A** (0 pos) | **Spec = 100,00%** | **83,70%** |
 
-- Hard Veto kích hoạt `86/180` mutant, **không chặn nhầm `0/9` mutant tương đương thật** → không phát sinh FN mới, cắt `9–10/14` FP.
-- **Thực tế `v2_full` (`27.546` mutant):** Tầng 1 lọc `7`; Tầng 2 gọi `549` lần (−79,4% so với `798` ở v1) và **`0/549` kết luận tương đương** → không có FP Tầng 2.
-- Minh bạch: đây là đánh giá phản chứng trên nhãn v1.0 sẵn có; đã xuất bộ phiếu mù `v2_blind_rater{1,2}.csv` kèm `LABELING_GUIDE_V2.md` để 2 người chấm độc lập gán nhãn mới (`164` mẫu, chưa gán nhãn).
+- Hard Veto kích hoạt `86/180` mẫu vàng, **không chặn nhầm `0/9` (vàng) & `0/22` (live)** → không phát sinh FN mới.
+- **Thực tế `v2_full` (`27.546` mutant):** Tầng 1 lọc `7`; Tầng 2 gọi `549` lần (−79,4%), `0/549` dương tính; chấm mù `164` mẫu (`113` killable / `22` equiv / `29` unsure): **`18/22` FN do SLM 7B ảo giác phản ví dụ** (`4/22` cú pháp bề mặt).
+- Minh bạch: kiểm toán v2.0 do **1 người chấm duy nhất** hoàn tất (không tính mới $\kappa$); Precision thực tế `N/A` do 0 dương tính.
 
-<!-- Speaker notes (~45s): Không có nhãn người chấm nào được tạo mới; con số Precision v2 là phản chứng trên đúng 180 mutant đã gán nhãn của v1.0. -->
+<!-- Speaker notes (~45s): Đã chấm mù trọn bộ 164 mẫu live bằng 1 người chấm trên Excel; phát hiện cốt lõi là 18/22 FN do SLM 7B tự tạo phản ví dụ sai lệch — chỉ thẳng hướng executable counterexample verification. -->
 
 ---
 
@@ -282,10 +283,10 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
   - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.2.0** (`38` tệp nguồn, `275` test, CLI/Action/Dashboard, gói tái lập SHA-256 `58/58`).
   - Toàn bộ **300 lượt MultiFileTest**: **#1 về Mutation Score (71,06% / 73,68% 7 họ)**, **giảm 25,02% chi phí** vs. Pure-LLM ($p_{\text{adj}}<0,001$), **gấp 7,5 lần CoverUp trên BugsInPy (57,7% vs. 7,7%)**.
   - Hoàn tất chạy *live* **P4.4** (ablation + 6 điểm axial), **P4.8** (`-20,6%` wall-clock, `95,36%` LOFO-CV), và **P4.9** (`1,0252` smell/test; giảm thêm `-7,89%` live ở `$0` API với `0` hồi quy); tổng kinh phí **\$14,9636 / \$50,00**.
-  - **v2.0 (150 lượt sạch):** nhanh hơn **`10,35×`** (`63,22 → 6,11` phút/repo), rẻ hơn `v2_pure_llm` **24,89%**, dẫn đầu **`16,36 MS/1¢`**; Precision C2 phản chứng **`33,33% → 58,33%/63,64%`**, `0/549` FP Tầng 2 thực tế.
-- **Hạn chế còn lại:** MS_all của `v2_full` thấp hơn `v2_pure_llm` `8,25 đpt`; Tri-Zone còn dao động theo dự án (`slugify`); Precision C2 v2 chưa được 2 người chấm mới xác nhận.
+  - **v2.0 (150 lượt sạch):** nhanh hơn **`10,35×`** (`63,22 → 6,11` phút/repo), rẻ hơn `v2_pure_llm` **24,89%**, dẫn đầu **`16,36 MS/1¢`**; C2 v2: Precision phản chứng **`33,33% → 58,33%/63,64%`**, chấm mù live `164` mẫu **`100%` Specificity / `83,70%` Acc**.
+- **Hạn chế còn lại:** MS_all của `v2_full` thấp hơn `v2_pure_llm` `8,25 đpt`; Tri-Zone còn dao động theo dự án (`slugify`); kiểm toán C2 v2 dùng 1 người chấm (không có $\kappa$ mới) và FN `16,30%` do `18/22` phản ví dụ ảo giác.
 - **Hướng phát triển tiếp theo:**
-  - Gán nhãn kép mới cho `164` mutant v2, khoanh vùng `mutmut` theo hàm mục tiêu cho tệp monolith, hiệu chỉnh ngưỡng Tri-Zone theo từng họ dự án.
+  - *Executable counterexample verification* cho C2 Tầng 2 + chèn chữ ký hàm đích liên tệp; khoanh vùng `mutmut` theo hàm mục tiêu cho tệp monolith; hiệu chỉnh ngưỡng Tri-Zone theo từng họ dự án.
 
 <!-- Speaker notes (~1m): Trân trọng cảm ơn quý Thầy/Cô trong Hội đồng đã lắng nghe. Tôi xin phép tiếp nhận các câu hỏi và góp ý của Hội đồng. -->
 
@@ -307,7 +308,7 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
 - **Không đáng kể về mặt định lượng:** Trong trọn bộ `300` lượt chạy, C2 trên `full` chỉ lọc tổng cộng **`188` mutant trên `25.604` mutant đã đánh giá = `0,73%` (<0,8%)**.
 - Ngay cả khi toàn bộ `2/3` trong số `188` mẫu lọc là FP, biên tác động tối đa lên `MS_all` cũng dưới `~0,5–0,7 đpt`, trong khi Recall **`77,78%`** chặn kịp thời các đột biến tương đương lặp vô hạn ở C3.
 - Đồng thời, phân tích lỗi đã định vị ngay **50% FP (`7/14`)** nằm ở chuỗi ngoại lệ `raise`, khắc phục được bằng một luật AST bảo thủ \$0 chi phí.
-- **Đã khắc phục ở v2.0:** Hard Non-Equivalent Veto Guards nâng Precision phản chứng lên **58,33%** (**63,64%** với `raise` nhiều dòng), `0` FN mới; chạy thực tế `0/549` FP Tầng 2.
+- **Đã khắc phục ở v2.0:** Hard Non-Equivalent Veto Guards nâng Precision phản chứng lên **58,33%** (**63,64%** với `raise` nhiều dòng), `0` FN mới (`0/9` vàng, `0/22` live); chấm mù `164` mẫu thực tế đạt **`100,00%` Specificity** (`0` FP, `83,70%` Acc/NPV; `18/22` FN do phản ví dụ ảo giác của SLM 7B).
 
 <!-- Speaker notes: Đây là câu trả lời trực diện cho câu hỏi về Precision 33.33% của C2. -->
 

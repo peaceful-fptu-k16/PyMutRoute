@@ -3,7 +3,7 @@
   \centering
   \caption{C2 Equivalent Mutant Filter v2.0 Counterfactual (180 Gold) and Live (60 Runs) Audit}
   \label{tab:v2-c2-filter-audit}
-  \begin{tabular}{lllrrrrrrrrrl}
+  \begin{tabular}{lllrrrrrlrrrl}
     \toprule
     \textbf{evaluation\_mode} & \textbf{config} & \textbf{reference} & \textbf{n\_evaluated} & \textbf{tp} & \textbf{fp} & \textbf{tn} & \textbf{fn} & \textbf{precision\_pct} & \textbf{recall\_pct} & \textbf{f1\_pct} & \textbf{accuracy\_pct} & \textbf{notes} \\
     \midrule
@@ -17,6 +17,7 @@
     counterfactual\_gold\_180 & v2\_hard\_veto\_multiline\_raise\_conf\_0.85 & rater2\_definitive & 158 & 3 & 4 & 143 & 8 & 42.86 & 27.27 & 33.33 & 92.41 & Hard Veto incl. multi-line raise fragment in full AST context \\
     counterfactual\_gold\_180 & v2\_hard\_veto\_multiline\_raise\_conf\_0.85 & both\_agree & 150 & 3 & 3 & 143 & 1 & 50.00 & 75.00 & 60.00 & 97.33 & Hard Veto incl. multi-line raise fragment in full AST context \\
     live\_v2\_main\_60\_runs & v2\_full\_live\_conf\_0.85 & runtime\_audit\_no\_human\_labels & 549 &  & 0 &  &  &  &  &  &  & total\_mutants=27546; killed=24618; surviving=2921; stage1\_filtered=7 [gin\_rummy:GinRummyPlayer (2x), gin\_rummy:get\_meld\_clusters (3x), tree:Tree (2x)]; stage2\_calls=549 (unique\_seed42=164, unique\_all=322); ce\_rejected=419; parse\_errors=3; stage2\_pos\_any=0 \\
+    live\_v2\_seed42\_human\_164 & v2\_full\_live\_conf\_0.85 & rater1\_blind\_full\_ctx\_single & 135 & 0 & 0 & 113 & 22 & N/A & 0.00 & 0.00 & 83.70 & total\_annotated=164; killable=113; equivalent=22; unsure=29; specificity\_pct=100.00; npv\_pct=83.70; fn\_share\_pct=16.30; fn\_ce\_hallucinated=18; fn\_surface\_reason=4; veto\_on\_eq=0; single\_rater\_no\_kappa \\
     \bottomrule
   \end{tabular}
 \end{table}

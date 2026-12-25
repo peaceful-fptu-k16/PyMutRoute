@@ -24,7 +24,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,"Chất S đổi thành XXSXX, nên bộ bài trả về có chất khác.",rater1
 blackjack.dealer.x_init_standard_deck__mutmut_3,blackjack,blackjack/dealer.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['s', 'H', 'D', 'C']","Diff:
 # blackjack.dealer.x_init_standard_deck__mutmut_3: survived
 --- blackjack/dealer.py
@@ -50,7 +50,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Chất S đổi thành s nên bộ bài trả về có chất khác.,rater1
 blackjack.dealer.x_init_standard_deck__mutmut_4,blackjack,blackjack/dealer.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'XXHXX', 'D', 'C']","Diff:
 # blackjack.dealer.x_init_standard_deck__mutmut_4: survived
 --- blackjack/dealer.py
@@ -76,7 +76,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Chất H đổi thành XXHXX nên bộ bài trả về có chất khác.,rater1
 blackjack.dealer.x_init_standard_deck__mutmut_5,blackjack,blackjack/dealer.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'h', 'D', 'C']","Diff:
 # blackjack.dealer.x_init_standard_deck__mutmut_5: survived
 --- blackjack/dealer.py
@@ -102,7 +102,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Chất H đổi thành h nên bộ bài trả về có chất khác.,rater1
 blackjack.base.xǁCardǁ__hash____mutmut_7,blackjack,blackjack/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # blackjack.base.xǁCardǁ__hash____mutmut_7: survived
 --- blackjack/base.py
@@ -161,7 +161,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index khác 0, giá trị hash trả về thay đổi.",rater1
 blackjack.dealer.x_init_standard_deck__mutmut_6,blackjack,blackjack/dealer.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'H', 'XXDXX', 'C']","Diff:
 # blackjack.dealer.x_init_standard_deck__mutmut_6: survived
 --- blackjack/dealer.py
@@ -187,7 +187,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Chất D đổi thành XXDXX nên bộ bài trả về có chất khác.,rater1
 blackjack.base.xǁCardǁ__hash____mutmut_9,blackjack,blackjack/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # blackjack.base.xǁCardǁ__hash____mutmut_9: survived
 --- blackjack/base.py
@@ -246,7 +246,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index khác 0, hệ số 101 làm giá trị hash thay đổi.",rater1
 blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_12,blackjack,blackjack/judger.py,6,"self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""XX5XX"":5, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","Diff:
 # blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_12: survived
 --- blackjack/judger.py
@@ -300,7 +300,7 @@ class BlackjackJudger:
                 '''
 
         if game.players[game_pointer].st
-# ... [truncated]",,,
+# ... [truncated]",killable,Khóa 5 đổi thành XX5XX; tra điểm lá 5 có thể phát sinh KeyError.,rater1
 blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_13,blackjack,blackjack/judger.py,6,"self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":6, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","Diff:
 # blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_13: survived
 --- blackjack/judger.py
@@ -354,7 +354,7 @@ class BlackjackJudger:
                 '''
 
         if game.players[game_pointer].status
-# ... [truncated]",,,
+# ... [truncated]",killable,"Lá 5 được chấm 6 thay vì 5, đổi điểm và kết quả ván.",rater1
 blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_14,blackjack,blackjack/judger.py,6,"self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""XX6XX"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","Diff:
 # blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_14: survived
 --- blackjack/judger.py
@@ -408,7 +408,7 @@ class BlackjackJudger:
                 '''
 
         if game.players[game_pointer].st
-# ... [truncated]",,,
+# ... [truncated]",killable,Khóa 6 đổi thành XX6XX; tra điểm lá 6 có thể phát sinh KeyError.,rater1
 blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_15,blackjack,blackjack/judger.py,6,"self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""6"":6, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","self.rank2score = {""A"":11, ""2"":2, ""3"":3, ""4"":4, ""5"":5, ""6"":7, ""7"":7, ""8"":8, ""9"":9, ""T"":10, ""J"":10, ""Q"":10, ""K"":10}","Diff:
 # blackjack.judger.xǁBlackjackJudgerǁ__init____mutmut_15: survived
 --- blackjack/judger.py
@@ -462,7 +462,7 @@ class BlackjackJudger:
                 '''
 
         if game.players[game_pointer].status
-# ... [truncated]",,,
+# ... [truncated]",killable,"Lá 6 được chấm 7 thay vì 6, đổi điểm và có thể đổi kết quả ván.",rater1
 bridge.base.xǁCardǁ__hash____mutmut_7,bridge,bridge/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # bridge.base.xǁCardǁ__hash____mutmut_7: survived
 --- bridge/base.py
@@ -521,7 +521,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index khác 0, giá trị hash trả về thay đổi.",rater1
 bridge.base.xǁCardǁ__hash____mutmut_9,bridge,bridge/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # bridge.base.xǁCardǁ__hash____mutmut_9: survived
 --- bridge/base.py
@@ -580,7 +580,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index khác 0, hệ số 101 làm giá trị hash thay đổi.",rater1
 bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_4,bridge,bridge/action_event.py,36,elif ActionEvent.first_bid_action_id <= action_id <= 35:,elif ActionEvent.first_bid_action_id <= action_id <= 36:,"Diff:
 # bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_4: survived
 --- bridge/action_event.py
@@ -630,7 +630,7 @@ class ActionEvent(object):  # Interface
         elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
             card_id = action_id - ActionEvent.first_play_card_action_id
             card = BridgeCard.card(card_id=card_id)
-# ... [truncated]",,,
+# ... [truncated]",killable,"action_id 36 đi vào nhánh bid ở mutant nhưng không ở bản gốc, làm đổi hành vi.",rater1
 bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_27,bridge,bridge/action_event.py,45,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:,elif ActionEvent.first_play_card_action_id <= action_id <= ActionEvent.first_play_card_action_id + 52:,"Diff:
 # bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_27: survived
 --- bridge/action_event.py
@@ -680,7 +680,7 @@ class ActionEvent(object):  # Interface
         elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
             card_id = action_id - ActionEvent.first_play_card_action_id
             card = BridgeCard.card(c
-# ... [truncated]",,,
+# ... [truncated]",unsure,Biên first_play_card_action_id + 52 được nhận thêm; chưa rõ ID đó có hợp lệ.,rater1
 bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_29,bridge,bridge/action_event.py,45,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 53:,"Diff:
 # bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_29: survived
 --- bridge/action_event.py
@@ -730,7 +730,7 @@ class ActionEvent(object):  # Interface
         elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
             card_id = action_id - ActionEvent.first_play_card_action_id
             card = BridgeCard.card(ca
-# ... [truncated]",,,
+# ... [truncated]",unsure,Biên first_play_card_action_id + 52 được nhận thêm; chưa rõ ID đó có hợp lệ.,rater1
 bridge.game.xǁBridgeGameǁinit_game__mutmut_3,bridge,bridge/game.py,27,"board_id = self.np_random.choice([1, 2, 3, 4])","board_id = self.np_random.choice([2, 2, 3, 4])","Diff:
 # bridge.game.xǁBridgeGameǁinit_game__mutmut_3: survived
 --- bridge/game.py
@@ -780,7 +780,7 @@ class BridgeGame:
             self.round.make_call(action=action)
         elif isinstance(action, PlayCardAction):
             self.round.play_car
-# ... [truncated]",,,
+# ... [truncated]",killable,"Danh sách chọn mất board 1 và tăng xác suất board 2, đổi trạng thái ván.",rater1
 bridge.game.xǁBridgeGameǁinit_game__mutmut_4,bridge,bridge/game.py,27,"board_id = self.np_random.choice([1, 2, 3, 4])","board_id = self.np_random.choice([1, 3, 3, 4])","Diff:
 # bridge.game.xǁBridgeGameǁinit_game__mutmut_4: survived
 --- bridge/game.py
@@ -830,7 +830,7 @@ class BridgeGame:
             self.round.make_call(action=action)
         elif isinstance(action, PlayCardAction):
             self.round.play_car
-# ... [truncated]",,,
+# ... [truncated]",killable,"Danh sách chọn mất board 2 và tăng xác suất board 3, đổi trạng thái ván.",rater1
 bridge.game.xǁBridgeGameǁinit_game__mutmut_5,bridge,bridge/game.py,27,"board_id = self.np_random.choice([1, 2, 3, 4])","board_id = self.np_random.choice([1, 2, 4, 4])","Diff:
 # bridge.game.xǁBridgeGameǁinit_game__mutmut_5: survived
 --- bridge/game.py
@@ -880,7 +880,7 @@ class BridgeGame:
             self.round.make_call(action=action)
         elif isinstance(action, PlayCardAction):
             self.round.play_car
-# ... [truncated]",,,
+# ... [truncated]",killable,"Danh sách chọn mất board 3 và tăng xác suất board 4, đổi trạng thái ván.",rater1
 bridge.game.xǁBridgeGameǁinit_game__mutmut_6,bridge,bridge/game.py,27,"board_id = self.np_random.choice([1, 2, 3, 4])","board_id = self.np_random.choice([1, 2, 3, 5])","Diff:
 # bridge.game.xǁBridgeGameǁinit_game__mutmut_6: survived
 --- bridge/game.py
@@ -930,7 +930,7 @@ class BridgeGame:
             self.round.make_call(action=action)
         elif isinstance(action, PlayCardAction):
             self.round.play_car
-# ... [truncated]",,,
+# ... [truncated]",killable,"Board 4 bị thay bởi 5 trong lựa chọn ngẫu nhiên, làm đổi trạng thái ván.",rater1
 bridge.game.xǁBridgeGameǁget_state__mutmut_2,bridge,bridge/game.py,79,if not self.is_over():,if self.is_over():,"Diff:
 # bridge.game.xǁBridgeGameǁget_state__mutmut_2: survived
 --- bridge/game.py
@@ -983,7 +983,7 @@ class BridgeGame:
         else:
  
 # ... [truncated]
-```",,,
+```",killable,"Điều kiện bị đảo: khi ván chưa kết thúc, các trường state không được điền.",rater1
 bridge.judger.xǁBridgeJudgerǁget_legal_actions__mutmut_13,bridge,bridge/judger.py,41,"elif isinstance(move, MakeDblMove) and not last_rdbl_move:","elif isinstance(move, MakeDblMove) or not last_rdbl_move:","Diff:
 # bridge.judger.xǁBridgeJudgerǁget_legal_actions__mutmut_13: survived
 --- bridge/judger.py
@@ -1032,7 +1032,7 @@ class BridgeJudger:
                     elif isinstance(move, MakeDblMove) and not last_rdbl_move:
                         last_dbl_move = move
                 first_bid_action_id = ActionEvent.first_bid_action_i
-# ... [truncated]",,,
+# ... [truncated]",killable,Dùng or thay and khiến nước không phải double cũng có thể bị ghi là last_dbl_move.,rater1
 bridge.player.xǁBridgePlayerǁ__init____mutmut_4,bridge,bridge/player.py,14,if player_id < 0 or player_id > 3:,if player_id < 0 or player_id >= 3:,"Diff:
 # bridge.player.xǁBridgePlayerǁ__init____mutmut_4: survived
 --- bridge/player.py
@@ -1067,7 +1067,7 @@ class BridgePlayer:
 
     def __str__(self):
         return ['N', 'E', 'S', 'W'][self.player_id]
-```",,,
+```",killable,player_id 3 hợp lệ ở bản gốc nhưng mutant ném ngoại lệ.,rater1
 bridge.player.xǁBridgePlayerǁ__str____mutmut_1,bridge,bridge/player.py,24,"return ['N', 'E', 'S', 'W'][self.player_id]","return ['XXNXX', 'E', 'S', 'W'][self.player_id]","Diff:
 # bridge.player.xǁBridgePlayerǁ__str____mutmut_1: survived
 --- bridge/player.py
@@ -1097,7 +1097,7 @@ class BridgePlayer:
 
     def __str__(self):
         return ['N', 'E', 'S', 'W'][self.player_id]
-```",,,
+```",killable,player_id 0 hợp lệ cho chuỗi N ở bản gốc nhưng XXNXX ở mutant.,rater1
 bridge.player.xǁBridgePlayerǁ__str____mutmut_2,bridge,bridge/player.py,24,"return ['N', 'E', 'S', 'W'][self.player_id]","return ['n', 'E', 'S', 'W'][self.player_id]","Diff:
 # bridge.player.xǁBridgePlayerǁ__str____mutmut_2: survived
 --- bridge/player.py
@@ -1127,7 +1127,7 @@ class BridgePlayer:
 
     def __str__(self):
         return ['N', 'E', 'S', 'W'][self.player_id]
-```",,,
+```",killable,"player_id 0 hợp lệ trả N ở bản gốc, n ở mutant.",rater1
 bridge.player.xǁBridgePlayerǁ__str____mutmut_3,bridge,bridge/player.py,24,"return ['N', 'E', 'S', 'W'][self.player_id]","return ['N', 'XXEXX', 'S', 'W'][self.player_id]","Diff:
 # bridge.player.xǁBridgePlayerǁ__str____mutmut_3: survived
 --- bridge/player.py
@@ -1157,7 +1157,7 @@ class BridgePlayer:
 
     def __str__(self):
         return ['N', 'E', 'S', 'W'][self.player_id]
-```",,,
+```",killable,"player_id 1 hợp lệ trả E ở bản gốc, XXEXX ở mutant.",rater1
 fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_11,fuzzywuzzy,fuzzywuzzy/fuzz.py,105,"return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_sort(s1, s2, partial=False, full_process=full_process)","Diff:
 # fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_11: survived
 --- fuzzywuzzy/fuzz.py
@@ -1175,7 +1175,7 @@ def token_sort_ratio(s1, s2, force_ascii=True, full_process=True):
     but sorting the token before comparing.
     """"""
     return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định force_ascii và xử lý của _token_sort; chưa xác định tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_12,fuzzywuzzy,fuzzywuzzy/fuzz.py,105,"return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, )","Diff:
 # fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_12: survived
 --- fuzzywuzzy/fuzz.py
@@ -1193,7 +1193,7 @@ def token_sort_ratio(s1, s2, force_ascii=True, full_process=True):
     but sorting the token before comparing.
     """"""
     return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định full_process và xử lý của _token_sort; chưa xác định tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_partial_token_sort_ratio__mutmut_10,fuzzywuzzy,fuzzywuzzy/fuzz.py,112,"return _token_sort(s1, s2, partial=True, force_ascii=force_ascii, full_process=full_process)","return _token_sort(s1, s2, force_ascii=force_ascii, full_process=full_process)","Diff:
 # fuzzywuzzy.fuzz.x_partial_token_sort_ratio__mutmut_10: survived
 --- fuzzywuzzy/fuzz.py
@@ -1211,7 +1211,7 @@ def partial_token_sort_ratio(s1, s2, force_ascii=True, full_process=True):
     0 and 100 but sorting the token before comparing.
     """"""
     return _token_sort(s1, s2, partial=True, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Snippet không cho biết mặc định partial của _token_sort; chưa thể xác định bỏ đối số có đổi kết quả không.,rater1
 fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_11,fuzzywuzzy,fuzzywuzzy/fuzz.py,169,"return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_set(s1, s2, partial=False, full_process=full_process)","Diff:
 # fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_11: survived
 --- fuzzywuzzy/fuzz.py
@@ -1224,7 +1224,7 @@ Context (token_set_ratio):
 ```python
 def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
     return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định force_ascii và xử lý của _token_set; chưa xác định được tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_12,fuzzywuzzy,fuzzywuzzy/fuzz.py,169,"return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_set(s1, s2, partial=False, force_ascii=force_ascii, )","Diff:
 # fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_12: survived
 --- fuzzywuzzy/fuzz.py
@@ -1237,7 +1237,7 @@ Context (token_set_ratio):
 ```python
 def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
     return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định full_process và xử lý của _token_set; chưa xác định tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_partial_token_set_ratio__mutmut_10,fuzzywuzzy,fuzzywuzzy/fuzz.py,173,"return _token_set(s1, s2, partial=True, force_ascii=force_ascii, full_process=full_process)","return _token_set(s1, s2, force_ascii=force_ascii, full_process=full_process)","Diff:
 # fuzzywuzzy.fuzz.x_partial_token_set_ratio__mutmut_10: survived
 --- fuzzywuzzy/fuzz.py
@@ -1250,7 +1250,7 @@ Context (partial_token_set_ratio):
 ```python
 def partial_token_set_ratio(s1, s2, force_ascii=True, full_process=True):
     return _token_set(s1, s2, partial=True, force_ascii=force_ascii, full_process=full_process)
-```",,,
+```",unsure,Snippet không cho biết mặc định partial của _token_set; chưa xác định được tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_UQRatio__mutmut_8,fuzzywuzzy,fuzzywuzzy/fuzz.py,220,"return QRatio(s1, s2, force_ascii=False, full_process=full_process)","return QRatio(s1, s2, full_process=full_process)","Diff:
 # fuzzywuzzy.fuzz.x_UQRatio__mutmut_8: survived
 --- fuzzywuzzy/fuzz.py
@@ -1274,7 +1274,7 @@ def UQRatio(s1, s2, full_process=True):
     :return: similarity ratio
     """"""
     return QRatio(s1, s2, force_ascii=False, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định force_ascii và cách xử lý của QRatio; không đủ căn cứ xác định tác động khi bỏ False.,rater1
 fuzzywuzzy.fuzz.x_UQRatio__mutmut_9,fuzzywuzzy,fuzzywuzzy/fuzz.py,220,"return QRatio(s1, s2, force_ascii=False, full_process=full_process)","return QRatio(s1, s2, force_ascii=False, )","Diff:
 # fuzzywuzzy.fuzz.x_UQRatio__mutmut_9: survived
 --- fuzzywuzzy/fuzz.py
@@ -1298,7 +1298,7 @@ def UQRatio(s1, s2, full_process=True):
     :return: similarity ratio
     """"""
     return QRatio(s1, s2, force_ascii=False, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định full_process và cách xử lý của QRatio; chưa xác định được tác động khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_QRatio__mutmut_7,fuzzywuzzy,fuzzywuzzy/fuzz.py,196,"p1 = utils.full_process(s1, force_ascii=force_ascii)","p1 = utils.full_process(s1, )","Diff:
 # fuzzywuzzy.fuzz.x_QRatio__mutmut_7: survived
 --- fuzzywuzzy/fuzz.py
@@ -1341,7 +1341,7 @@ def QRatio(s1, s2, force_ascii=True, full_process=True):
         return 0
 
     return ratio(p1, p2)
-```",,,
+```",unsure,Thiếu mặc định force_ascii của utils.full_process; chưa xác định xử lý s1 có khác khi bỏ đối số.,rater1
 fuzzywuzzy.fuzz.x_UWRatio__mutmut_9,fuzzywuzzy,fuzzywuzzy/fuzz.py,306,"return WRatio(s1, s2, force_ascii=False, full_process=full_process)","return WRatio(s1, s2, force_ascii=False, )","Diff:
 # fuzzywuzzy.fuzz.x_UWRatio__mutmut_9: survived
 --- fuzzywuzzy/fuzz.py
@@ -1359,7 +1359,7 @@ def UWRatio(s1, s2, full_process=True):
     using different algorithms. Same as WRatio but preserving unicode.
     """"""
     return WRatio(s1, s2, force_ascii=False, full_process=full_process)
-```",,,
+```",unsure,Thiếu mặc định full_process và cách xử lý của WRatio; chưa xác định tác động khi bỏ đối số.,rater1
 fuzzywuzzy.process.x_extract__mutmut_12,fuzzywuzzy,fuzzywuzzy/process.py,168,"return heapq.nlargest(limit, sl, key=lambda i: i[1]) if limit is not None else \","return heapq.nlargest(limit, sl, key=lambda i: i[1]) if (limit is not None) or True else \","Diff:
 # fuzzywuzzy.process.x_extract__mutmut_12: survived
 --- fuzzywuzzy/process.py
@@ -1405,7 +1405,7 @@ def extract(query, choices, processor=default_processor, scorer=default_scorer, 
 
     Returns:
         List of tuples containing the match and its score.
-# ... [truncated]",,,
+# ... [truncated]",killable,"limit=None làm bản gốc trả danh sách đã sắp xếp; mutant gọi nlargest(None, ...) và gây lỗi.",rater1
 fuzzywuzzy.fuzz.x_WRatio__mutmut_7,fuzzywuzzy,fuzzywuzzy/fuzz.py,260,"p1 = utils.full_process(s1, force_ascii=force_ascii)","p1 = utils.full_process(s1, )","Diff:
 # fuzzywuzzy.fuzz.x_WRatio__mutmut_7: survived
 --- fuzzywuzzy/fuzz.py
@@ -1459,7 +1459,7 @@ def WRatio(s1, s2, force_ascii=True, full_process=True):
     if full_process:
         p1 = utils.full_
 # ... [truncated]
-```",,,
+```",unsure,Thiếu mặc định force_ascii của utils.full_process; chưa xác định xử lý s1 có khác khi bỏ đối số.,rater1
 fuzzywuzzy.process.x_extractBests__mutmut_15,fuzzywuzzy,fuzzywuzzy/process.py,193,"return heapq.nlargest(limit, best_list, key=lambda i: i[1]) if limit is not None else \","return heapq.nlargest(limit, best_list, key=lambda i: i[1]) if (limit is not None) or True else \","Diff:
 # fuzzywuzzy.process.x_extractBests__mutmut_15: survived
 --- fuzzywuzzy/process.py
@@ -1496,7 +1496,7 @@ def extractBests(query, choices, processor=default_processor, scorer=default_sco
     best_list = extractWithoutOrder(query, choices, processor, scorer, score_cutoff)
     return heapq.nlargest(limit, best_list, key=lambda i: i[1]) if limit is not None else \
         sorted(best_list, key=lambda i: i[1], reverse=True)
-```",,,
+```",killable,"limit=None làm bản gốc sắp xếp toàn bộ best_list; mutant gọi nlargest(None, ...) và gây lỗi.",rater1
 fuzzywuzzy.utils.x_validate_string__mutmut_2,fuzzywuzzy,fuzzywuzzy/utils.py,19,return len(s) > 0,return len(s) > 1,"Diff:
 # fuzzywuzzy.utils.x_validate_string__mutmut_2: survived
 --- fuzzywuzzy/utils.py
@@ -1522,7 +1522,7 @@ def validate_string(s):
         return len(s) > 0
     except TypeError:
         return False
-```",,,
+```",killable,Chuỗi một ký tự trả True ở bản gốc nhưng False ở mutant.,rater1
 fuzzywuzzy.process.x_extractWithoutOrder__mutmut_2,fuzzywuzzy,fuzzywuzzy/process.py,67,if choices is None or len(choices) == 0:,if choices is None and len(choices) == 0:,"Diff:
 # fuzzywuzzy.process.x_extractWithoutOrder__mutmut_2: survived
 --- fuzzywuzzy/process.py
@@ -1572,7 +1572,7 @@ def extractWithoutOrder(query, choices, processor=default_processor, scorer=defa
     Returns:
       
 # ... [truncated]
-```",,,
+```",unsure,"Với choices rỗng hoặc None, guard không còn trả sớm; snippet bị cắt trước xử lý tiếp nên chưa rõ kết quả quan sát.",rater1
 fuzzywuzzy.process.x_extractWithoutOrder__mutmut_10,fuzzywuzzy,fuzzywuzzy/process.py,80,if len(processed_query) == 0:,if len(processed_query) != 0:,"Diff:
 # fuzzywuzzy.process.x_extractWithoutOrder__mutmut_10: survived
 --- fuzzywuzzy/process.py
@@ -1618,7 +1618,7 @@ def extractWithoutOrder(query, choices, processor=default_processor, scorer=defa
             choice to be strings.
         score_cutoff: Optional argument for score threshold. No matches with
             a score less than this number will be r
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với processed_query không rỗng, mutant ghi cảnh báo còn bản gốc không; với chuỗi rỗng thì ngược lại.",rater1
 fuzzywuzzy.process.x_extractWithoutOrder__mutmut_11,fuzzywuzzy,fuzzywuzzy/process.py,80,if len(processed_query) == 0:,if len(processed_query) == 1:,"Diff:
 # fuzzywuzzy.process.x_extractWithoutOrder__mutmut_11: survived
 --- fuzzywuzzy/process.py
@@ -1664,7 +1664,7 @@ def extractWithoutOrder(query, choices, processor=default_processor, scorer=defa
             choice to be strings.
         score_cutoff: Optional argument for score threshold. No matches with
             a score less than this number will be r
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với processed_query dài 1, mutant ghi cảnh báo còn bản gốc không; với chuỗi rỗng thì ngược lại.",rater1
 fuzzywuzzy.process.x_extractWithoutOrder__mutmut_12,fuzzywuzzy,fuzzywuzzy/process.py,89,"fuzz.UWRatio, fuzz.UQRatio] \
             and processor == utils.full_process:","fuzz.UWRatio, fuzz.UQRatio] or processor == utils.full_process:","Diff:
 # fuzzywuzzy.process.x_extractWithoutOrder__mutmut_12: survived
@@ -1711,7 +1711,7 @@ def extractWithoutOrder(query, choices, processor=default_processor, scorer=defa
             By default, fuzz.WRatio() is used and expects both query and
             choice to be strings.
         score_cutoff: O
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với scorer=fuzz.ratio và processor=full_process, mutant thay processor bằng no_process dù bản gốc không; choices chữ hoa có thể cho điểm khác.",rater1
 fuzzywuzzy.process.x_dedupe__mutmut_10,fuzzywuzzy,fuzzywuzzy/process.py,259,"matches = extract(item, contains_dupes, limit=None, scorer=scorer)","matches = extract(item, contains_dupes, limit=None, )","Diff:
 # fuzzywuzzy.process.x_dedupe__mutmut_10: survived
 --- fuzzywuzzy/process.py
@@ -1752,7 +1752,7 @@ def dedupe(contains_dupes, threshold=70, scorer=fuzz.token_set_ratio):
         A deduplicated list. For example:
 
             In: contai
-# ... [truncated]",,,
+# ... [truncated]",killable,"Mutant bỏ scorer được truyền, dùng scorer mặc định của extract; khi hai scorer cho điểm khác qua ngưỡng thì tập trùng và kết quả dedupe khác.",rater1
 fuzzywuzzy.process.x_dedupe__mutmut_15,fuzzywuzzy,fuzzywuzzy/process.py,263,if len(filtered) == 1:,if len(filtered) == 2:,"Diff:
 # fuzzywuzzy.process.x_dedupe__mutmut_15: survived
 --- fuzzywuzzy/process.py
@@ -1795,7 +1795,7 @@ def dedupe(contains_dupes, threshold=70, scorer=fuzz.token_set_ratio):
             In: contains_dupes = ['Frodo Baggin', 'Frodo Baggins', 'F. Baggins', 'Samwise G.', 'Gandalf', 'Bilbo Baggins']
             In: fuzzy_dedupe
 # ... [
-# ... [truncated]",,,
+# ... [truncated]",killable,"Khi có hai match qua ngưỡng, mutant lấy match đầu thay vì xử lý nhóm trùng để chọn chuỗi dài nhất; có thể trả chuỗi khác.",rater1
 gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_16,gin_rummy,gin_rummy/action_event.py,66,"elif action_id in range(discard_action_id, discard_action_id + 52):",elif action_id in range(discard_action_id + 52):,"Diff:
 # gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_16: survived
 --- gin_rummy/action_event.py
@@ -1851,7 +1851,7 @@ class ActionEvent(object):
         elif action_id == gin_action_id:
             action_event = GinAction()
         elif action_id in range(discard_action_id
-# ... [truncated]",,,
+# ... [truncated]",unsure,"Range mở rộng xuống 0, nhưng các ID trước do nhánh khác xử lý; snippet không cho giá trị hằng số hay miền ID hợp lệ để biết có trường hợp khác biệt.",rater1
 gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_29,gin_rummy,gin_rummy/action_event.py,70,"elif action_id in range(knock_action_id, knock_action_id + 52):",elif action_id in range(knock_action_id + 52):,"Diff:
 # gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_29: survived
 --- gin_rummy/action_event.py
@@ -1907,7 +1907,7 @@ class ActionEvent(object):
         elif action_id == gin_action_id:
             action_event = GinAction()
         elif action_id in range(dis
-# ... [truncated]",,,
+# ... [truncated]",unsure,"Range knock mở rộng xuống 0, nhưng nhánh trước có thể đã xử lý các ID đó; thiếu giá trị hằng số và miền hợp lệ để xác định khác biệt.",rater1
 gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_32,gin_rummy,gin_rummy/action_event.py,70,"elif action_id in range(knock_action_id, knock_action_id + 52):","elif action_id in range(knock_action_id, knock_action_id + 53):","Diff:
 # gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_32: survived
 --- gin_rummy/action_event.py
@@ -1963,7 +1963,7 @@ class ActionEvent(object):
         elif action_id == gin_action_id:
             action_event = GinAction()
         elif actio
-# ... [truncated]",,,
+# ... [truncated]",unsure,"Chỉ thêm ID knock_action_id+52; get_num_actions gợi ý đây là biên ngoài tập hành động, nhưng snippet chưa rõ miền đầu vào hợp lệ và get_card(52).",rater1
 gin_rummy.base.xǁCardǁ__hash____mutmut_7,gin_rummy,gin_rummy/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # gin_rummy.base.xǁCardǁ__hash____mutmut_7: survived
 --- gin_rummy/base.py
@@ -2022,7 +2022,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index=1 và rank_index=0, hash gốc là 100 còn mutant là -100; giá trị hash quan sát được khác.",rater1
 gin_rummy.base.xǁCardǁ__hash____mutmut_9,gin_rummy,gin_rummy/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # gin_rummy.base.xǁCardǁ__hash____mutmut_9: survived
 --- gin_rummy/base.py
@@ -2081,7 +2081,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index=1 và rank_index=0, hash gốc là 100 còn mutant là 101; có thể quan sát trực tiếp giá trị khác.",rater1
 gin_rummy.game.xǁGinRummyGameǁinit_game__mutmut_28,gin_rummy,gin_rummy/game.py,38,player = self.round.players[(dealer_id + 1 + i) % 2],player = self.round.players[(dealer_id + 1 - i) % 2],"Diff:
 # gin_rummy.game.xǁGinRummyGameǁinit_game__mutmut_28: survived
 --- gin_rummy/game.py
@@ -2131,7 +2131,7 @@ class GinRummyGame:
         return state, current_player_id
 
     def step(self, a
-# ... [truncated]",,,
+# ... [truncated]",equivalent,"Với i nguyên, +i và -i đồng dư modulo 2; cả hai chọn cùng player ở mọi vòng và chia bài như nhau.",rater1
 gin_rummy.game.xǁGinRummyGameǁinit_game__mutmut_29,gin_rummy,gin_rummy/game.py,38,player = self.round.players[(dealer_id + 1 + i) % 2],player = self.round.players[(dealer_id - 1 + i) % 2],"Diff:
 # gin_rummy.game.xǁGinRummyGameǁinit_game__mutmut_29: survived
 --- gin_rummy/game.py
@@ -2181,7 +2181,7 @@ class GinRummyGame:
         return state, current_player_id
 
     def step(self, a
-# ... [truncated]",,,
+# ... [truncated]",equivalent,"Hai chỉ số trước modulo 2 chênh nhau 2; do đó chọn cùng player ở cả hai vòng, không đổi cách chia bài.",rater1
 gin_rummy.melding.x_get_meld_clusters__mutmut_32,gin_rummy,gin_rummy/melding.py,41,continue,break,"Diff:
 # gin_rummy.melding.x_get_meld_clusters__mutmut_32: survived
 --- gin_rummy/melding.py
@@ -2223,7 +2223,7 @@ def get_meld_clusters(hand: List[Card]) -> List[List[List[Card]]]:
                 meld_cluster_3 = [first_meld_list, second_meld_list, third_meld_list]
                 result.append(meld_cluster_3)
     return result
-```",,,
+```",killable,"Nếu meld chồng lấn xuất hiện trước một meld rời, bản gốc bỏ qua rồi xét meld sau; mutant dừng vòng và thiếu cụm hợp lệ.",rater1
 gin_rummy.melding.x_get_meld_clusters__mutmut_44,gin_rummy,gin_rummy/melding.py,40,if not third_meld.isdisjoint(first_meld) or not third_meld.isdisjoint(second_meld):,if not third_meld.isdisjoint(first_meld) and not third_meld.isdisjoint(second_meld):,"Diff:
 # gin_rummy.melding.x_get_meld_clusters__mutmut_44: survived
 --- gin_rummy/melding.py
@@ -2265,7 +2265,7 @@ def get_meld_clusters(hand: List[Card]) -> List[List[List[Card]]]:
                 meld_cluster_3 = [first_meld_list, second_meld_list, third_meld_list]
                 result.append(meld_cluster_3)
     return result
-```",,,
+```",killable,"Nếu meld thứ ba chỉ chồng lấn một trong hai meld đầu, bản gốc bỏ qua, mutant lại thêm cụm chứa lá trùng.",rater1
 gin_rummy.judge.xǁGinRummyJudgeǁget_legal_actions__mutmut_3,gin_rummy,gin_rummy/judge.py,33,"isinstance(last_action, DrawCardAction) or \
                 isinstance(last_action, PickUpDiscardAction):","isinstance(last_action, DrawCardAction) and isinstance(last_action, PickUpDiscardAction):","Diff:
 # gin_rummy.judge.xǁGinRummyJudgeǁget_legal_actions__mutmut_3: survived
@@ -2313,7 +2313,7 @@ class GinRummyJudge:
                                                           hand=hand,
                                                           going_out_deadwood_count=going_out_deadwood_count)
             if self.game.settings.is_allowed_gin and gin_cards
-# ... [truncated]",,,
+# ... [truncated]",unsure,DrawCardAction đơn lẻ vào nhánh gốc nhưng không vào mutant; snippet bị cắt trước cách tạo và trả legal_actions nên chưa xác định khác biệt cuối.,rater1
 gin_rummy.scorers.xǁGinRummyScorerǁget_payoffs__mutmut_2,gin_rummy,gin_rummy/scorers.py,21,"payoffs = [0, 0]","payoffs = [1, 0]","Diff:
 # gin_rummy.scorers.xǁGinRummyScorerǁget_payoffs__mutmut_2: survived
 --- gin_rummy/scorers.py
@@ -2340,7 +2340,7 @@ class GinRummyScorer:
             payoff = self.get_payoff(player=player, game=game)
             payoffs[i] = payoff
         return payoffs
-```",,,
+```",equivalent,Vòng range(2) gán lại cả hai phần tử payoffs bằng kết quả get_payoff trước khi trả; giá trị khởi tạo 1 bị ghi đè.,rater1
 gin_rummy.scorers.xǁGinRummyScorerǁget_payoffs__mutmut_3,gin_rummy,gin_rummy/scorers.py,21,"payoffs = [0, 0]","payoffs = [0, 1]","Diff:
 # gin_rummy.scorers.xǁGinRummyScorerǁget_payoffs__mutmut_3: survived
 --- gin_rummy/scorers.py
@@ -2367,7 +2367,7 @@ class GinRummyScorer:
             payoff = self.get_payoff(player=player, game=game)
             payoffs[i] = payoff
         return payoffs
-```",,,
+```",equivalent,"Cả hai phần tử được gán lại trong vòng range(2) trước khi trả, nên giá trị khởi tạo 1 ở vị trí thứ hai không còn.",rater1
 gin_rummy.scorers.x_get_payoff_gin_rummy_v1__mutmut_15,gin_rummy,gin_rummy/scorers.py,72,best_meld_cluster = [] if not best_meld_clusters else best_meld_clusters[0],best_meld_cluster = [] if (not best_meld_clusters) and False else best_meld_clusters[0],"Diff:
 # gin_rummy.scorers.x_get_payoff_gin_rummy_v1__mutmut_15: survived
 --- gin_rummy/scorers.py
@@ -2411,7 +2411,7 @@ def get_payoff_gin_rummy_v1(player: Player, game: 'GinRummyGame') -> float:
         deadwood_count = utils.get_deadwood_count(hand, best_meld_cluster)
         payoff = -deadwood_count / 100
     return payoff
-```",,,
+```",killable,"Khi best_meld_clusters rỗng, bản gốc dùng []; điều kiện mutant luôn sai và truy cập [0] gây IndexError thay vì tính payoff.",rater1
 gin_rummy.scorers.x_get_payoff_gin_rummy_v0__mutmut_13,gin_rummy,gin_rummy/scorers.py,41,score_player_move = moves[-1],score_player_move = moves[+1],"Diff:
 # gin_rummy.scorers.x_get_payoff_gin_rummy_v0__mutmut_13: survived
 --- gin_rummy/scorers.py
@@ -2444,7 +2444,7 @@ def get_payoff_gin_rummy_v0(player: Player, game: 'GinRummyGame') -> int:
             raise GinRummyProgramError(""score_player_move must be ScoreSouthMove."")
     deadwood_count = score_player_move.deadwood_count
     return deadwood_count
-```",,,
+```",killable,"Trong lịch sử dài hơn hai nước, mutant lấy nước thứ hai thay vì nước cuối; nếu đó không là ScoreSouthMove thì phát sinh lỗi thay vì tính điểm.",rater1
 gin_rummy.utils.x_card_from_card_id__mutmut_15,gin_rummy,gin_rummy/utils.py,25,suit_id = card_id // 13,suit_id = card_id // 14,"Diff:
 # gin_rummy.utils.x_card_from_card_id__mutmut_15: survived
 --- gin_rummy/utils.py
@@ -2473,7 +2473,7 @@ def card_from_card_id(card_id: int) -> Card:
     rank = Card.valid_rank[rank_id]
     suit = Card.valid_suit[suit_id]
     return Card(rank=rank, suit=suit)
-```",,,
+```",killable,"Với card_id = 13 hợp lệ, phép chia 13 cho suit_id 1 còn chia 14 cho 0, nên lá bài trả về có chất khác.",rater1
 gin_rummy.player.xǁGinRummyPlayerǁ__init____mutmut_7,gin_rummy,gin_rummy/player.py,23,self.meld_kinds_by_rank_id = [[] for _ in range(13)]  # type: List[List[List[Card]]],self.meld_kinds_by_rank_id = [[] for _ in range(14)]  # type: List[List[List[Card]]],"Diff:
 # gin_rummy.player.xǁGinRummyPlayerǁ__init____mutmut_7: survived
 --- gin_rummy/player.py
@@ -2519,7 +2519,7 @@ class GinRummyPlayer:
             first_meld_list = list(first_meld)
             meld_cluster_1 = [first_meld_list]
             result
-# ... [truncated]",,,
+# ... [truncated]",killable,"Sau khởi tạo, thuộc tính meld_kinds_by_rank_id có 14 phần tử thay vì 13; kiểm tra độ dài hoặc chỉ số 13 phân biệt được.",rater1
 gin_rummy.player.xǁGinRummyPlayerǁ__init____mutmut_10,gin_rummy,gin_rummy/player.py,24,self.meld_run_by_suit_id = [[] for _ in range(4)]  # type: List[List[List[Card]]],self.meld_run_by_suit_id = [[] for _ in range(5)]  # type: List[List[List[Card]]],"Diff:
 # gin_rummy.player.xǁGinRummyPlayerǁ__init____mutmut_10: survived
 --- gin_rummy/player.py
@@ -2565,7 +2565,7 @@ class GinRummyPlayer:
             meld_cluster_1 = [first_meld_list]
             result.append(meld_cluster_1)
             for
-# ... [truncated]",,,
+# ... [truncated]",killable,Thuộc tính meld_run_by_suit_id có 5 phần tử thay vì 4 sau khởi tạo; độ dài quan sát được khác.,rater1
 gin_rummy.utils.x_encode_cards__mutmut_5,gin_rummy,gin_rummy/utils.py,97,"plane = np.zeros(52, dtype=int)","plane = np.zeros(52, )","Diff:
 # gin_rummy.utils.x_encode_cards__mutmut_5: survived
 --- gin_rummy/utils.py
@@ -2585,7 +2585,7 @@ def encode_cards(cards: List[Card]) -> np.ndarray:
         card_id = get_card_id(card)
         plane[card_id] = 1
     return plane
-```",,,
+```",killable,"Bỏ dtype=int làm mảng trả về có dtype float64 mặc định thay vì integer, kể cả với danh sách rỗng.",rater1
 keras_preprocessing.sequence.x_make_sampling_table__mutmut_26,keras_preprocessing,keras_preprocessing/sequence.py,144,"return np.minimum(1., f / np.sqrt(f))","return np.minimum(2.0, f / np.sqrt(f))","Diff:
 # keras_preprocessing.sequence.x_make_sampling_table__mutmut_26: survived
 --- keras_preprocessing/sequence.py
@@ -2635,7 +2635,7 @@ def make_sampling_table(size, sampling_factor=1e-5):
     f = sampling_factor * inv_fq
 
     return np.minimum(1., f / np.sqrt(f))
-```",,,
+```",killable,"Khi f > 1, f/sqrt(f) > 1: bản gốc chặn ở 1 còn mutant có thể trả giá trị lớn hơn 1.",rater1
 keras_preprocessing.text.x_one_hot__mutmut_13,keras_preprocessing,keras_preprocessing/text.py,66,"hash_function=hash,",Operator: statement_deletion,"Diff:
 # keras_preprocessing.text.x_one_hot__mutmut_13: survived
 --- keras_preprocessing/text.py
@@ -2680,7 +2680,7 @@ def one_hot(text, n,
                          lower=lower,
                          split=split,
                          analyzer=analyzer)
-```",,,
+```",equivalent,"hashing_trick mặc định hash_function=None và đổi None thành hash, nên bỏ đối số vẫn dùng cùng hàm hash.",rater1
 keras_preprocessing.text.x_one_hot__mutmut_14,keras_preprocessing,keras_preprocessing/text.py,67,"filters=filters,",Operator: statement_deletion,"Diff:
 # keras_preprocessing.text.x_one_hot__mutmut_14: survived
 --- keras_preprocessing/text.py
@@ -2725,7 +2725,7 @@ def one_hot(text, n,
                          lower=lower,
                          split=split,
                          analyzer=analyzer)
-```",,,
+```",killable,"Nếu truyền filters rỗng với text 'a!b', bản gốc giữ một token còn mutant dùng bộ lọc mặc định và tách thành hai.",rater1
 keras_preprocessing.sequence.x_skipgrams__mutmut_10,keras_preprocessing,keras_preprocessing/sequence.py,198,if sampling_table[wi] < random.random():,if sampling_table[wi] <= random.random():,"Diff:
 # keras_preprocessing.sequence.x_skipgrams__mutmut_10: survived
 --- keras_preprocessing/sequence.py
@@ -2771,7 +2771,7 @@ def skipgrams(sequence, vocabulary_size,
             1 for same number as positive samples.
         shuffle: Whether to shuffle the word couples before retu
 # ... [truncated]
-```",,,
+```",killable,"Khi sampling_table[wi] bằng giá trị random.random(), mutant bỏ qua từ còn bản gốc xử lý; các cặp tạo ra có thể khác.",rater1
 keras_preprocessing.sequence.x_skipgrams__mutmut_25,keras_preprocessing,keras_preprocessing/sequence.py,202,"window_end = min(len(sequence), i + window_size + 1)","window_end = min(len(sequence), i + window_size + 2)","Diff:
 # keras_preprocessing.sequence.x_skipgrams__mutmut_25: survived
 --- keras_preprocessing/sequence.py
@@ -2816,7 +2816,7 @@ def skipgrams(sequence, vocabulary_size,
         negative_samples: Float >= 0. 0 for no negative (i.e. random) samples.
             1 for same number as positive samples.
         shuffle: Whether to shuffle the word couples before retu
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với sequence [1,2,3], window_size=1, mutant xét thêm chỉ số 2 khi i=0 và tạo thêm cặp.",rater1
 keras_preprocessing.sequence.x_skipgrams__mutmut_28,keras_preprocessing,keras_preprocessing/sequence.py,203,"for j in range(window_start, window_end):",for j in range(window_end):,"Diff:
 # keras_preprocessing.sequence.x_skipgrams__mutmut_28: survived
 --- keras_preprocessing/sequence.py
@@ -2862,7 +2862,7 @@ def skipgrams(sequence, vocabulary_size,
             1 for same number as positive samples.
         shuffle: Whether to shuffle the word couples before retu
 # ... [truncated]
-```",,,
+```",killable,"Với sequence [1,2,3], window_size=1 và i=2, mutant xét thêm j=0 ngoài cửa sổ và tạo thêm cặp.",rater1
 keras_preprocessing.text.x_hashing_trick__mutmut_11,keras_preprocessing,keras_preprocessing/text.py,112,"return int(md5(w.encode()).hexdigest(), 16)",return int(16),"Diff:
 # keras_preprocessing.text.x_hashing_trick__mutmut_11: survived
 --- keras_preprocessing/text.py
@@ -2912,7 +2912,7 @@ def hashing_trick(text, n,
         https://en.wikipedia.org/wiki/Birthday_problem#Probability_table)
     of a collision is in relatio
 # ... [truncated]
-```",,,
+```",killable,"Với hash_function='md5', mutant trả hằng 16 cho mọi từ thay vì giá trị MD5; chỉ số mã hóa có thể khác.",rater1
 keras_preprocessing.text.x_hashing_trick__mutmut_14,keras_preprocessing,keras_preprocessing/text.py,112,"return int(md5(w.encode()).hexdigest(), 16)","return int(md5(w.encode()).hexdigest(), 17)","Diff:
 # keras_preprocessing.text.x_hashing_trick__mutmut_14: survived
 --- keras_preprocessing/text.py
@@ -2962,7 +2962,7 @@ def hashing_trick(text, n,
         https://en.wikipedia.org/wiki/Birthday_problem#Probability_table)
     of a collision is in relatio
 # ... [truncated]
-```",,,
+```",killable,"Khi dùng md5, diễn giải chuỗi hex theo cơ số 17 thay vì 16 làm giá trị băm và chỉ số có thể khác.",rater1
 keras_preprocessing.text.x_hashing_trick__mutmut_22,keras_preprocessing,keras_preprocessing/text.py,116,"filters=filters,",Operator: statement_deletion,"Diff:
 # keras_preprocessing.text.x_hashing_trick__mutmut_22: survived
 --- keras_preprocessing/text.py
@@ -3011,7 +3011,7 @@ def hashing_trick(text, n,
         https://en.wikipedia.org/wiki/Birthday_problem#Probability_table)
     of a collision is in relatio
 # ... [truncated]
-```",,,
+```",killable,"Với analyzer=None, filters rỗng và text 'a!b', bản gốc giữ một token nhưng mutant dùng lọc mặc định và tách hai.",rater1
 keras_preprocessing.text.xǁTokenizerǁ__init____mutmut_5,keras_preprocessing,keras_preprocessing/text.py,165,if 'nb_words' in kwargs:,if 'XXnb_wordsXX' in kwargs:,"Diff:
 # keras_preprocessing.text.xǁTokenizerǁ__init____mutmut_5: survived
 --- keras_preprocessing/text.py
@@ -3057,7 +3057,7 @@ class Tokenizer(object):
 
     `0` is a reserved index that won't be assigned to an
 # ... [tr
-# ... [truncated]",,,
+# ... [truncated]",killable,"Truyền nb_words hợp lệ: bản gốc xử lý tên cũ và gán num_words, còn mutant không vào nhánh đó.",rater1
 keras_preprocessing.text.xǁTokenizerǁ__init____mutmut_6,keras_preprocessing,keras_preprocessing/text.py,165,if 'nb_words' in kwargs:,if 'NB_WORDS' in kwargs:,"Diff:
 # keras_preprocessing.text.xǁTokenizerǁ__init____mutmut_6: survived
 --- keras_preprocessing/text.py
@@ -3103,7 +3103,7 @@ class Tokenizer(object):
 
     `0` is a reserved index that won't be assigned to an
 # ... [trunca
-# ... [truncated]",,,
+# ... [truncated]",killable,Truyền nb_words: bản gốc nhận tên cũ và gán num_words; mutant kiểm tra tên viết hoa nên không xử lý.,rater1
 leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_7,leducholdem,leducholdem/dealer.py,30,"self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","self.deck = [Card('XXSXX', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","Diff:
 # leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_7: survived
 --- leducholdem/dealer.py
@@ -3127,7 +3127,7 @@ class LeducholdemDealer(LimitHoldemDealer):
         self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]
         self.shuffle()
         self.pot = 0
-```",,,
+```",killable,Lá J bích được tạo với chất 'XXSXX' thay vì 'S'; bộ bài sau khởi tạo khác hoặc Card báo lỗi.,rater1
 leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_8,leducholdem,leducholdem/dealer.py,30,"self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","self.deck = [Card('s', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","Diff:
 # leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_8: survived
 --- leducholdem/dealer.py
@@ -3151,7 +3151,7 @@ class LeducholdemDealer(LimitHoldemDealer):
         self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]
         self.shuffle()
         self.pot = 0
-```",,,
+```",killable,Chất của J bích đổi từ 'S' sang 's'; bộ bài hoặc hành vi khởi tạo khác khi so sánh chất phân biệt hoa thường.,rater1
 leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_9,leducholdem,leducholdem/dealer.py,30,"self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","self.deck = [Card('S', 'XXJXX'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]","Diff:
 # leducholdem.dealer.xǁLeducholdemDealerǁ__init____mutmut_9: survived
 --- leducholdem/dealer.py
@@ -3175,7 +3175,7 @@ class LeducholdemDealer(LimitHoldemDealer):
         self.deck = [Card('S', 'J'), Card('H', 'J'), Card('S', 'Q'), Card('H', 'Q'), Card('S', 'K'), Card('H', 'K')]
         self.shuffle()
         self.pot = 0
-```",,,
+```",killable,"Hạng của lá bích đầu tiên đổi từ 'J' sang 'XXJXX', làm bộ bài khác hoặc gây lỗi khi dùng hạng.",rater1
 leducholdem.base.xǁCardǁ__hash____mutmut_7,leducholdem,leducholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # leducholdem.base.xǁCardǁ__hash____mutmut_7: survived
 --- leducholdem/base.py
@@ -3234,7 +3234,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với lá có suit_index khác 0, hash đổi từ rank_index + 100*suit_index sang phép trừ, nên giá trị khác.",rater1
 leducholdem.base.xǁCardǁ__hash____mutmut_9,leducholdem,leducholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # leducholdem.base.xǁCardǁ__hash____mutmut_9: survived
 --- leducholdem/base.py
@@ -3293,7 +3293,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index=1, hash của mutant lớn hơn bản gốc 1 do hệ số đổi từ 100 sang 101.",rater1
 leducholdem.judger.xǁLeducholdemJudgerǁjudge_game__mutmut_26,leducholdem,leducholdem/judger.py,37,if sum(winners) < 1:,if sum(winners) <= 1:,"Diff:
 # leducholdem.judger.xǁLeducholdemJudgerǁjudge_game__mutmut_26: survived
 --- leducholdem/judger.py
@@ -3353,7 +3353,7 @@ class LeducholdemJudger:
         if sum(winners) < 1:
             
 # ... [truncated]
-```",,,
+```",killable,"Khi đã có một winner, mutant vẫn xét tất cả người chơi khớp bài chung và có thể đánh dấu thêm người đã bỏ bài.",rater1
 leducholdem.judger.xǁLeducholdemJudgerǁjudge_game__mutmut_27,leducholdem,leducholdem/judger.py,37,if sum(winners) < 1:,if sum(winners) < 2:,"Diff:
 # leducholdem.judger.xǁLeducholdemJudgerǁjudge_game__mutmut_27: survived
 --- leducholdem/judger.py
@@ -3413,7 +3413,7 @@ class LeducholdemJudger:
         if sum(winners) < 1:
             
 # ... [truncated]
-```",,,
+```",killable,"Khi đã có một winner, mutant vẫn xét tất cả người chơi khớp bài chung và có thể đánh dấu thêm người đã bỏ bài.",rater1
 leducholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8,leducholdem,leducholdem/game.py,22,self.big_blind = 2 * self.small_blind,self.big_blind = 2 / self.small_blind,"Diff:
 # leducholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8: survived
 --- leducholdem/game.py
@@ -3479,7 +3479,7 @@ class LimitHoldemGame:
         """"""
         # Initialize a dealer
 # ... [truncated]
-```",,,
+```",killable,"small_blind=1: bản gốc tạo int 2, mutant tạo float 2.0; kiểu của big_blind khác.",rater1
 limitholdem.base.xǁCardǁ__hash____mutmut_7,limitholdem,limitholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # limitholdem.base.xǁCardǁ__hash____mutmut_7: survived
 --- limitholdem/base.py
@@ -3538,7 +3538,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index=1, giá trị __hash__ đổi từ rank_index+100 sang rank_index-100.",rater1
 limitholdem.base.xǁCardǁ__hash____mutmut_9,limitholdem,limitholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # limitholdem.base.xǁCardǁ__hash____mutmut_9: survived
 --- limitholdem/base.py
@@ -3597,7 +3597,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với suit_index=1, __hash__ của mutant lớn hơn bản gốc 1.",rater1
 limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_12,limitholdem,limitholdem/judger.py,28,while remaining > 0:,while remaining > 1:,"Diff:
 # limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_12: survived
 --- limitholdem/judger.py
@@ -3656,7 +3656,7 @@ class LimitHoldemJudger:
         """"""
         Splits the next (side) pot 
 # ... [truncated]
-```",,,
+```",killable,"Khi còn 1 chip sau chia pot, bản gốc tiếp tục chia; mutant dừng sớm và payoff khác.",rater1
 limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_23,limitholdem,limitholdem/judger.py,35,payoffs[i] += each_win[i] - in_chips[i],payoffs[i] = each_win[i] - in_chips[i],"Diff:
 # limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_23: survived
 --- limitholdem/judger.py
@@ -3715,7 +3715,7 @@ class LimitHoldemJudger:
     def split_pot_among_players(self, in_chips, winners):
         """"""
         Splits the next
-# ... [truncated]",,,
+# ... [truncated]",killable,Người chơi có thể đã lỗ ở pot trước rồi thắng pot sau; phép gán xóa khoản lỗ tích lũy thay vì cộng tiếp.,rater1
 limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_28,limitholdem,limitholdem/judger.py,37,in_chips[i] = 0,in_chips[i] = 1,"Diff:
 # limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_28: survived
 --- limitholdem/judger.py
@@ -3774,7 +3774,7 @@ class LimitHoldemJudger:
     def split_pot_among_players(self, in_chips, winners):
         """"""
         Splits
-# ... [truncated]",,,
+# ... [truncated]",killable,"Nếu còn side pot, mutant để lại 1 chip ở người đã xử lý; vòng sau có thể tính chip thừa và đổi payoff.",rater1
 limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_29,limitholdem,limitholdem/judger.py,38,elif in_chips[i] > 0:,elif in_chips[i] >= 0:,"Diff:
 # limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_29: survived
 --- limitholdem/judger.py
@@ -3833,7 +3833,7 @@ class LimitHoldemJudger:
         """"""
         Splits the next (side) pot 
 # ... [truncated]
-# ... [truncated]",,,
+# ... [truncated]",unsure,Chưa thấy thân split_pots_among_players để biết each_win[i] có luôn bằng 0 khi in_chips[i]=0 và không thắng.,rater1
 limitholdem.round.xǁLimitHoldemRoundǁstart_new_round__mutmut_8,limitholdem,limitholdem/round.py,51,self.raised = [0 for _ in range(self.num_players)],self.raised = [1 for _ in range(self.num_players)],"Diff:
 # limitholdem.round.xǁLimitHoldemRoundǁstart_new_round__mutmut_8: survived
 --- limitholdem/round.py
@@ -3893,7 +3893,7 @@ class LimitHoldemRound:
             self.raised = raised
         
 # ... [truncated]
-```",,,
+```",killable,"Khi raised không được truyền và có người chơi, self.raised khởi tạo toàn 1 thay vì toàn 0.",rater1
 limitholdem.round.xǁLimitHoldemRoundǁproceed_round__mutmut_6,limitholdem,limitholdem/round.py,68,diff = max(self.raised) - self.raised[self.game_pointer],diff = max(self.raised) + self.raised[self.game_pointer],"Diff:
 # limitholdem.round.xǁLimitHoldemRoundǁproceed_round__mutmut_6: survived
 --- limitholdem/round.py
@@ -3951,7 +3951,7 @@ class LimitHoldemRound:
         """"""
         self.game_pointer = game_pointer
         self.have_r
-# ... [truncated]",,,
+# ... [truncated]",killable,"Ví dụ raised=[1,2], người chơi đã góp 1 call: diff là 1 ở bản gốc nhưng 3 ở mutant.",rater1
 limitholdem.utils.x_compare_ranks__mutmut_3,limitholdem,limitholdem/utils.py,440,RANKS = '23456789TJQKA',RANKS = 'XX23456789TJQKAXX',"Diff:
 # limitholdem.utils.x_compare_ranks__mutmut_3: survived
 --- limitholdem/utils.py
@@ -4005,7 +4005,7 @@ def compare_ranks(position, hands, winner):
     for i, rival_rank in enumerate(rival_ranks):
       
 # ... [truncated]
-```",,,
+```",equivalent,"Thêm XX chỉ dịch mọi chỉ số rank hợp lệ thêm 2; thứ tự và phép so với max không đổi, còn -1 vẫn thấp hơn.",rater1
 limitholdem.utils.x_compare_ranks__mutmut_21,limitholdem,limitholdem/utils.py,454,rival_ranks.append(RANKS.index(rank)),rival_ranks.append(RANKS.rindex(rank)),"Diff:
 # limitholdem.utils.x_compare_ranks__mutmut_21: survived
 --- limitholdem/utils.py
@@ -4057,7 +4057,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for i, rival_rank in enumer
-# ... [truncated]",,,
+# ... [truncated]",equivalent,RANKS chứa mỗi ký tự rank một lần; index và rindex trả cùng vị trí với rank hợp lệ.,rater1
 limitholdem.utils.x_compare_ranks__mutmut_23,limitholdem,limitholdem/utils.py,456,rival_ranks.append(-1)  # player has already lost,rival_ranks.append(+1)  # player has already lost,"Diff:
 # limitholdem.utils.x_compare_ranks__mutmut_23: survived
 --- limitholdem/utils.py
@@ -4109,7 +4109,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for i, riv
-# ... [truncated]",,,
+# ... [truncated]",killable,"Người đã thua được rank 1; nếu người còn lại có rank 2 (chỉ số 0), max sai và người đó bị loại.",rater1
 limitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8,limitholdem,limitholdem/game.py,21,self.big_blind = 2 * self.small_blind,self.big_blind = 2 / self.small_blind,"Diff:
 # limitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8: survived
 --- limitholdem/game.py
@@ -4175,7 +4175,7 @@ class LimitHoldemGame:
         """"""
         # Initialize a dealer
 # ... [truncated]
-```",,,
+```",killable,"small_blind=1: bản gốc tạo int 2, mutant tạo float 2.0; kiểu của big_blind khác.",rater1
 limitholdem.utils.x_compare_ranks__mutmut_24,limitholdem,limitholdem/utils.py,456,rival_ranks.append(-1)  # player has already lost,rival_ranks.append(-2)  # player has already lost,"Diff:
 # limitholdem.utils.x_compare_ranks__mutmut_24: survived
 --- limitholdem/utils.py
@@ -4227,7 +4227,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for i, riv
-# ... [truncated]",,,
+# ... [truncated]",equivalent,Cả -1 và -2 đều thấp hơn chỉ số của mọi rank hợp lệ; người đã thua không thay đổi kết quả max.,rater1
 limitholdem.utils.x_determine_winner__mutmut_3,limitholdem,limitholdem/utils.py,479,winner = [1]*len(hands),winner = [2]*len(hands),"Diff:
 # limitholdem.utils.x_determine_winner__mutmut_3: survived
 --- limitholdem/utils.py
@@ -4269,7 +4269,7 @@ def determine_winner(key_index, hands, all_players, potential_winner_index):
         if winner[i]:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",killable,winner bắt đầu bằng 2 thay vì 1; sum(winner)>1 có thể tiếp tục so sánh khi chỉ một người còn và kết quả khác.,rater1
 limitholdem.utils.x_determine_winner__mutmut_10,limitholdem,limitholdem/utils.py,481,while i_index < len(key_index) and sum(winner) > 1:,while i_index < len(key_index) and sum(winner) > 2:,"Diff:
 # limitholdem.utils.x_determine_winner__mutmut_10: survived
 --- limitholdem/utils.py
@@ -4311,7 +4311,7 @@ def determine_winner(key_index, hands, all_players, potential_winner_index):
         if winner[i]:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",killable,"Khi còn đúng hai người hòa, điều kiện >2 dừng trước khi so bài; bản gốc tiếp tục phá hòa và có thể chọn một người thắng.",rater1
 limitholdem.utils.xǁHandǁ__init____mutmut_3,limitholdem,limitholdem/utils.py,20,self.category = 0,self.category = 1,"Diff:
 # limitholdem.utils.xǁHandǁ__init____mutmut_3: survived
 --- limitholdem/utils.py
@@ -4363,7 +4363,7 @@ class Hand:
     def evaluateHand(self):
         """"""
         Evaluate all the seven cards, get the best combination catagory
-# ... [truncated]",,,
+# ... [truncated]",killable,"Giá trị category của Hand ngay sau khởi tạo đổi từ 0 sang 1, nên trạng thái có thể quan sát được khác trước khi đánh giá bài.",rater1
 limitholdem.utils.x_compare_hands__mutmut_10,limitholdem,limitholdem/utils.py,561,if len(fold_players) == len(all_players) - 1:,if len(fold_players) == len(all_players) + 1:,"Diff:
 # limitholdem.utils.x_compare_hands__mutmut_10: survived
 --- limitholdem/utils.py
@@ -4415,7 +4415,7 @@ def compare_hands(hands):
                     hand_category.append(hand.category)
                 elif hands[_[0]] is None:
                     hand_
-# ... [truncated]",,,
+# ... [truncated]",unsure,Điều kiện mới không thể đúng; nhánh đặc biệt khi chỉ còn một người bị bỏ qua. Snippet bị cắt trước phần so sánh tiếp theo nên chưa đủ xác định kết quả có khác với bài hợp lệ hay không.,rater1
 limitholdem.utils.x_compare_hands__mutmut_11,limitholdem,limitholdem/utils.py,561,if len(fold_players) == len(all_players) - 1:,if len(fold_players) == len(all_players) - 2:,"Diff:
 # limitholdem.utils.x_compare_hands__mutmut_11: survived
 --- limitholdem/utils.py
@@ -4467,7 +4467,7 @@ def compare_hands(hands):
                     hand_category.append(hand.category)
                 elif hands[_[0]] is None:
                     hand_
-# ... [truncated]",,,
+# ... [truncated]",killable,"Khi có ít nhất một người fold và hai người còn bài khác sức mạnh, mutant trả cả hai là thắng mà không so bài; bản gốc tiếp tục so để chọn người thắng.",rater1
 limitholdem.utils.x_compare_hands__mutmut_31,limitholdem,limitholdem/utils.py,575,hand_category.append(0),hand_category.append(1),"Diff:
 # limitholdem.utils.x_compare_hands__mutmut_31: survived
 --- limitholdem/utils.py
@@ -4523,7 +4523,7 @@ def compare_hands(hands):
             for i in enumerate(hands):
                 hand = Hand(han
 # ... [tr
-# ... [truncated]",,,
+# ... [truncated]",unsure,"Bài fold được gán category 1 thay vì 0, có thể ngang High Card; snippet bị cắt trước cách chọn ứng viên nên chưa rõ bài fold có được lọc khỏi so sánh tiếp theo hay không.",rater1
 limitholdem.utils.x_final_compare__mutmut_6,limitholdem,limitholdem/utils.py,607,elif len(potential_winner_index) > 1:,elif len(potential_winner_index) >= 1:,"Diff:
 # limitholdem.utils.x_final_compare__mutmut_6: survived
 --- limitholdem/utils.py
@@ -4575,7 +4575,7 @@ def final_compare(hands, potential_winner_index, all_players):
             return determine_winner([2, 0], equal_hands, all_players, potential_winner_index)
         if hand.catego
 # ...
-# ... [truncated]",,,
+# ... [truncated]",equivalent,Trường hợp độ dài bằng 1 đã được if trước xử lý và return; đến elif thì >= 1 và > 1 chọn cùng các độ dài còn lại.,rater1
 mahjong.utils.x_init_deck__mutmut_27,mahjong,mahjong/utils.py,39,elif _type == 'dragons':,elif _type != 'dragons':,"Diff:
 # mahjong.utils.x_init_deck__mutmut_27: survived
 --- mahjong/utils.py
@@ -4616,7 +4616,7 @@ def init_deck():
                 deck.append(card)
     deck = deck * 4
     return deck
-```",,,
+```",killable,"Với loại dragons, mutant bỏ qua nhánh tạo các quân dragons; với winds lại đi vào nhánh đó, làm bộ bài tạo ra khác bản gốc.",rater1
 mahjong.judger.xǁMahjongJudgerǁjudge_pong_gong__mutmut_10,mahjong,mahjong/judger.py,33,"hand_dict[card.split(""-"")[0]].append(card.split(""-"")[1])","hand_dict[card.split(""XX-XX"")[0]].append(card.split(""-"")[1])","Diff:
 # mahjong.judger.xǁMahjongJudgerǁjudge_pong_gong__mutmut_10: survived
 --- mahjong/judger.py
@@ -4670,7 +4670,7 @@ class MahjongJudger:
 
     def judge_chow(self, dealer, players, last_player):
         ''' Judge which player has chow
-# ... [truncated]",,,
+# ... [truncated]",equivalent,"hand_dict chỉ là biến cục bộ được tạo rồi không dùng; việc xét gong/pong và giá trị trả về dựa trên hand.count, không dựa vào khóa dict.",rater1
 nolimitholdem.base.xǁCardǁ__hash____mutmut_7,nolimitholdem,nolimitholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index - 100 * suit_index,"Diff:
 # nolimitholdem.base.xǁCardǁ__hash____mutmut_7: survived
 --- nolimitholdem/base.py
@@ -4729,7 +4729,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với lá có suit_index khác 0, __hash__ trả rank_index - 100*suit_index thay vì cộng, nên giá trị hash quan sát được khác.",rater1
 nolimitholdem.base.xǁCardǁ__hash____mutmut_9,nolimitholdem,nolimitholdem/base.py,36,return rank_index + 100 * suit_index,return rank_index + 101 * suit_index,"Diff:
 # nolimitholdem.base.xǁCardǁ__hash____mutmut_9: survived
 --- nolimitholdem/base.py
@@ -4788,7 +4788,7 @@ class Card:
     def get_index(self):
         '
 # ... [truncated]
-```",,,
+```",killable,"Với lá có suit_index khác 0, hệ số 101 thay 100 làm giá trị __hash__ trả về khác bản gốc.",rater1
 nolimitholdem.player.xǁNolimitholdemPlayerǁbet__mutmut_4,nolimitholdem,nolimitholdem/player.py,64,quantity = chips if chips <= self.remained_chips else self.remained_chips,quantity = chips if chips < self.remained_chips else self.remained_chips,"Diff:
 # nolimitholdem.player.xǁNolimitholdemPlayerǁbet__mutmut_4: survived
 --- nolimitholdem/player.py
@@ -4817,7 +4817,7 @@ class NolimitholdemPlayer(LimitHoldemPlayer):
         quantity = chips if chips <= self.remained_chips else self.remained_chips
         self.in_chips += quantity
         self.remained_chips -= quantity
-```",,,
+```",equivalent,"Khi chips bằng remained_chips, hai nhánh đều cho cùng lượng chip; ngoài điểm bằng nhau, < và <= chọn giống nhau.",rater1
 nolimitholdem.player.xǁNolimitholdemPlayerǁbet__mutmut_5,nolimitholdem,nolimitholdem/player.py,65,self.in_chips += quantity,self.in_chips = quantity,"Diff:
 # nolimitholdem.player.xǁNolimitholdemPlayerǁbet__mutmut_5: survived
 --- nolimitholdem/player.py
@@ -4846,7 +4846,7 @@ class NolimitholdemPlayer(LimitHoldemPlayer):
         quantity = chips if chips <= self.remained_chips else self.remained_chips
         self.in_chips += quantity
         self.remained_chips -= quantity
-```",,,
+```",killable,"Nếu đã cược trước đó, bet lần sau phải cộng vào in_chips; mutant ghi đè số cũ, nên tổng chip đã cược khác.",rater1
 nolimitholdem.utils.x_init_standard_deck__mutmut_2,nolimitholdem,nolimitholdem/utils.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['XXSXX', 'H', 'D', 'C']","Diff:
 # nolimitholdem.utils.x_init_standard_deck__mutmut_2: survived
 --- nolimitholdem/utils.py
@@ -4872,7 +4872,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,"Danh sách suit thay S bằng XXSXX, nên các lá bích không còn được tạo như bộ chuẩn; kết quả hoặc lỗi tạo Card khác bản gốc.",rater1
 nolimitholdem.utils.x_init_standard_deck__mutmut_3,nolimitholdem,nolimitholdem/utils.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['s', 'H', 'D', 'C']","Diff:
 # nolimitholdem.utils.x_init_standard_deck__mutmut_3: survived
 --- nolimitholdem/utils.py
@@ -4898,7 +4898,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,"Suit S đổi thành s; Card giữ nguyên chuỗi suit, nên các lá bích tạo ra khác và không khớp suit hợp lệ viết hoa.",rater1
 nolimitholdem.utils.x_init_standard_deck__mutmut_4,nolimitholdem,nolimitholdem/utils.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'XXHXX', 'D', 'C']","Diff:
 # nolimitholdem.utils.x_init_standard_deck__mutmut_4: survived
 --- nolimitholdem/utils.py
@@ -4924,7 +4924,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Suit H đổi thành XXHXX; Card giữ nguyên chuỗi đó nên bộ trả về không chứa các lá cơ chuẩn và khác bản gốc.,rater1
 nolimitholdem.utils.x_init_standard_deck__mutmut_5,nolimitholdem,nolimitholdem/utils.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'h', 'D', 'C']","Diff:
 # nolimitholdem.utils.x_init_standard_deck__mutmut_5: survived
 --- nolimitholdem/utils.py
@@ -4950,7 +4950,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,"Suit H đổi thành h; Card giữ nguyên chuỗi suit, nên các lá cơ tạo ra khác và không khớp suit hợp lệ viết hoa.",rater1
 nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_23,nolimitholdem,nolimitholdem/judger.py,35,payoffs[i] += each_win[i] - in_chips[i],payoffs[i] = each_win[i] - in_chips[i],"Diff:
 # nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_23: survived
 --- nolimitholdem/judger.py
@@ -5009,7 +5009,7 @@ class NolimitholdemJudger:
     def split_pot_among_players(self, in_chips, winners):
         """"""
         Spli
-# ... [truncated]",,,
+# ... [truncated]",killable,"Người chơi có thể thua main pot trước rồi thắng side pot; gán = ghi đè khoản lỗ đã tích lũy thay vì cộng, làm payoff sai hoặc vi phạm tổng bằng 0.",rater1
 nolimitholdem.utils.x_init_standard_deck__mutmut_6,nolimitholdem,nolimitholdem/utils.py,10,"suit_list = ['S', 'H', 'D', 'C']","suit_list = ['S', 'H', 'XXDXX', 'C']","Diff:
 # nolimitholdem.utils.x_init_standard_deck__mutmut_6: survived
 --- nolimitholdem/utils.py
@@ -5035,7 +5035,7 @@ def init_standard_deck():
     rank_list = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K']
     res = [Card(suit, rank) for suit in suit_list for rank in rank_list]
     return res
-```",,,
+```",killable,Thay chất D bằng chuỗi khác tạo các lá không có chất D trong bộ bài trả về; so sánh bộ bài sẽ thấy khác biệt.,rater1
 nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_28,nolimitholdem,nolimitholdem/judger.py,37,in_chips[i] = 0,in_chips[i] = 1,"Diff:
 # nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_28: survived
 --- nolimitholdem/judger.py
@@ -5093,7 +5093,7 @@ class NolimitholdemJudger:
 
     def split_pot_among_players(self, in_chips, winners):
         """"""
-# ... [truncated]",,,
+# ... [truncated]",killable,"Khi còn side pot, để in_chips của người thắng là 1 thay vì 0 làm vòng chia tiếp theo xử lý thêm chip và có thể đổi payoff.",rater1
 nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_29,nolimitholdem,nolimitholdem/judger.py,38,elif in_chips[i] > 0:,elif in_chips[i] >= 0:,"Diff:
 # nolimitholdem.judger.xǁNolimitholdemJudgerǁjudge_game__mutmut_29: survived
 --- nolimitholdem/judger.py
@@ -5152,7 +5152,7 @@ class NolimitholdemJudger:
         """"""
         Splits the next (side) po
 # ... [
-# ... [truncated]",,,
+# ... [truncated]",unsure,Khác biệt chỉ khi in_chips bằng 0; snippet cắt phần split_pots_among_players nên chưa xác định each_win khi đó có luôn bằng 0 hay không.,rater1
 nolimitholdem.utils.x_compare_ranks__mutmut_3,nolimitholdem,nolimitholdem/utils.py,439,RANKS = '23456789TJQKA',RANKS = 'XX23456789TJQKAXX',"Diff:
 # nolimitholdem.utils.x_compare_ranks__mutmut_3: survived
 --- nolimitholdem/utils.py
@@ -5206,7 +5206,7 @@ def compare_ranks(position, hands, winner):
     for i, rival_rank in enumerate(rival_ranks):
       
 # ... [truncated]
-```",,,
+```",equivalent,"Với rank hợp lệ, thêm XX vào hai đầu chỉ cộng 2 vào mọi chỉ số; thứ tự và các quan hệ hòa khi so sánh rank không đổi.",rater1
 nolimitholdem.utils.x_compare_ranks__mutmut_17,nolimitholdem,nolimitholdem/utils.py,453,rival_ranks.append(RANKS.index(rank)),rival_ranks.append(RANKS.rindex(rank)),"Diff:
 # nolimitholdem.utils.x_compare_ranks__mutmut_17: survived
 --- nolimitholdem/utils.py
@@ -5258,7 +5258,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for i, rival_rank in
-# ... [truncated]",,,
+# ... [truncated]",equivalent,RANKS có mỗi ký hiệu rank một lần nên index và rindex trả cùng vị trí; nếu không tìm thấy thì cả hai đều báo lỗi.,rater1
 nolimitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8,nolimitholdem,nolimitholdem/game.py,33,self.big_blind = 2 * self.small_blind,self.big_blind = 2 / self.small_blind,"Diff:
 # nolimitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_8: survived
 --- nolimitholdem/game.py
@@ -5324,7 +5324,7 @@ class LimitHoldemGame:
         """"""
         # Initialize a dealer
 # ... [truncated]
-```",,,
+```",killable,"small_blind là 1: bản gốc lưu big_blind số nguyên 2, bản đột biến lưu float 2.0; kiểm tra kiểu thuộc tính phân biệt được.",rater1
 nolimitholdem.utils.x_compare_ranks__mutmut_19,nolimitholdem,nolimitholdem/utils.py,455,rival_ranks.append(-1)  # player has already lost,rival_ranks.append(+1)  # player has already lost,"Diff:
 # nolimitholdem.utils.x_compare_ranks__mutmut_19: survived
 --- nolimitholdem/utils.py
@@ -5376,7 +5376,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for
-# ... [truncated]",,,
+# ... [truncated]",killable,"Nếu người còn thắng có rank 2 (chỉ số 0) và người khác đã thua, sentinel +1 trở thành max, khiến người còn thắng bị loại thay vì giữ lại.",rater1
 nolimitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_12,nolimitholdem,nolimitholdem/game.py,37,self.allowed_raise_num = 4,self.allowed_raise_num = 5,"Diff:
 # nolimitholdem.game.xǁLimitHoldemGameǁ__init____mutmut_12: survived
 --- nolimitholdem/game.py
@@ -5441,7 +5441,7 @@ class LimitHoldemGame:
         """"""
         # Initialize a dealer
 # ... [truncated]
-```",,,
+```",killable,"Sau khởi tạo, allowed_raise_num là 5 thay vì 4; đọc thuộc tính hoặc kiểm tra giới hạn raise phân biệt được.",rater1
 nolimitholdem.utils.x_compare_ranks__mutmut_20,nolimitholdem,nolimitholdem/utils.py,455,rival_ranks.append(-1)  # player has already lost,rival_ranks.append(-2)  # player has already lost,"Diff:
 # nolimitholdem.utils.x_compare_ranks__mutmut_20: survived
 --- nolimitholdem/utils.py
@@ -5493,7 +5493,7 @@ def compare_ranks(position, hands, winner):
             rival_ranks.append(-1)  # player has already lost
     new_winner = list(winner)
     for
-# ... [truncated]",,,
+# ... [truncated]",equivalent,"Cả -1 và -2 đều thấp hơn chỉ số rank hợp lệ (từ 0), nên người đã thua không đổi kết quả so sánh max.",rater1
 nolimitholdem.utils.x_determine_winner__mutmut_9,nolimitholdem,nolimitholdem/utils.py,480,while i_index < len(key_index) and sum(winner) > 1:,while i_index < len(key_index) and sum(winner) >= 1:,"Diff:
 # nolimitholdem.utils.x_determine_winner__mutmut_9: survived
 --- nolimitholdem/utils.py
@@ -5535,7 +5535,7 @@ def determine_winner(key_index, hands, all_players, potential_winner_index):
         if winner[i]:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",equivalent,"Khi chỉ còn một winner, so sánh thêm các vị trí hợp lệ với những người đã thua không loại ứng viên duy nhất; kết quả winner giữ nguyên.",rater1
 nolimitholdem.utils.x_determine_winner__mutmut_19,nolimitholdem,nolimitholdem/utils.py,483,i_index += 1,i_index = 1,"Diff:
 # nolimitholdem.utils.x_determine_winner__mutmut_19: survived
 --- nolimitholdem/utils.py
@@ -5577,7 +5577,7 @@ def determine_winner(key_index, hands, all_players, potential_winner_index):
         if winner[i]:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",killable,"Nếu hai hand vẫn hòa ở hai vị trí đầu và key_index có ít nhất hai phần tử, i_index bị giữ ở 1 nên vòng lặp lặp mãi thay vì tiến tới kết thúc.",rater1
 nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_4,nolimitholdem,nolimitholdem/round.py,80,diff = max(self.raised) - self.raised[self.game_pointer],diff = max(self.raised) + self.raised[self.game_pointer],"Diff:
 # nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_4: survived
 --- nolimitholdem/round.py
@@ -5637,7 +5637,7 @@ class NolimitholdemRound:
             self.raised = raised
         else:
             self.raised = [0 for _ in range(self.
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với raised là [2, 4] và người hiện tại đã góp 2, call bản gốc đặt thêm 2 chip còn bản đột biến đặt 6 chip.",rater1
 nolimitholdem.utils.x_determine_winner_four_of_a_kind__mutmut_3,nolimitholdem,nolimitholdem/utils.py,530,rank_1 = hand.STRING_TO_RANK[hand.best_five[-1][1]]  # rank of the four of a kind,rank_1 = hand.STRING_TO_RANK[hand.best_five[+1][1]]  # rank of the four of a kind,"Diff:
 # nolimitholdem.utils.x_determine_winner_four_of_a_kind__mutmut_3: survived
 --- nolimitholdem/utils.py
@@ -5678,7 +5678,7 @@ def determine_winner_four_of_a_kind(hands, all_players, potential_winner_index):
         if rank == max_rank:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",equivalent,"Trong best_five của tứ quý, kicker ở vị trí 0 còn bốn lá cùng rank ở các vị trí 1–4; lấy vị trí 1 hay -1 cho cùng rank.",rater1
 nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_9,nolimitholdem,nolimitholdem/round.py,83,self.not_raise_num += 1,self.not_raise_num = 1,"Diff:
 # nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_9: survived
 --- nolimitholdem/round.py
@@ -5740,7 +5740,7 @@ class NolimitholdemRound:
             self.raised = [0 for _ in range(self.num_players)]
 
     def proce
-# ... [truncated]",,,
+# ... [truncated]",killable,"Sau hai lượt check/call liên tiếp, bản gốc tăng not_raise_num lên 2 còn bản đột biến giữ 1, làm thay đổi trạng thái và điều kiện kết thúc vòng.",rater1
 nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_10,nolimitholdem,nolimitholdem/round.py,83,self.not_raise_num += 1,self.not_raise_num -= 1,"Diff:
 # nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_10: survived
 --- nolimitholdem/round.py
@@ -5802,7 +5802,7 @@ class NolimitholdemRound:
             self.raised = [0 for _ in range(self.num_players)]
 
     def pro
-# ... [truncated]",,,
+# ... [truncated]",killable,"Một lượt check/call từ not_raise_num = 0 làm bản gốc thành 1 nhưng bản đột biến thành -1, thay đổi trạng thái đếm lượt.",rater1
 nolimitholdem.utils.x_determine_winner_four_of_a_kind__mutmut_4,nolimitholdem,nolimitholdem/utils.py,530,rank_1 = hand.STRING_TO_RANK[hand.best_five[-1][1]]  # rank of the four of a kind,rank_1 = hand.STRING_TO_RANK[hand.best_five[-2][1]]  # rank of the four of a kind,"Diff:
 # nolimitholdem.utils.x_determine_winner_four_of_a_kind__mutmut_4: survived
 --- nolimitholdem/utils.py
@@ -5843,7 +5843,7 @@ def determine_winner_four_of_a_kind(hands, all_players, potential_winner_index):
         if rank == max_rank:
             all_players[potential_winner_index[i]] = 1
     return all_players
-```",,,
+```",equivalent,"Các vị trí -1 và -2 đều là lá thuộc tứ quý trong best_five, nên tra cùng rank và kết quả so sánh không đổi.",rater1
 nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_11,nolimitholdem,nolimitholdem/round.py,83,self.not_raise_num += 1,self.not_raise_num += 2,"Diff:
 # nolimitholdem.round.xǁNolimitholdemRoundǁproceed_round__mutmut_11: survived
 --- nolimitholdem/round.py
@@ -5905,7 +5905,7 @@ class NolimitholdemRound:
             self.raised = [0 for _ in range(self.num_players)]
 
     def pro
-# ... [truncated]",,,
+# ... [truncated]",killable,"Một lượt check/call tăng bộ đếm thêm 2 thay vì 1; từ 0, trạng thái sau lượt là 2 thay vì 1 và vòng có thể kết thúc sớm.",rater1
 nolimitholdem.utils.xǁHandǁ__init____mutmut_3,nolimitholdem,nolimitholdem/utils.py,19,self.category = 0,self.category = 1,"Diff:
 # nolimitholdem.utils.xǁHandǁ__init____mutmut_3: survived
 --- nolimitholdem/utils.py
@@ -5957,7 +5957,7 @@ class Hand:
     def evaluateHand(self):
         """"""
         Evaluate all the seven cards, get the best combination catagory
-# ... [truncated]",,,
+# ... [truncated]",killable,"Ngay sau khởi tạo Hand, category là 1 thay vì 0 (chưa đánh giá); đọc thuộc tính sẽ phân biệt được.",rater1
 nolimitholdem.utils.x_compare_hands__mutmut_8,nolimitholdem,nolimitholdem/utils.py,559,"fold_players = [i for i, j in enumerate(hands) if j is None]","fold_players = [i for i, j in enumerate(hands) if j is not None]","Diff:
 # nolimitholdem.utils.x_compare_hands__mutmut_8: survived
 --- nolimitholdem/utils.py
@@ -6008,7 +6008,7 @@ def compare_hands(hands):
                     hand.evaluateHand()
                     hand_category.append(hand.category)
                 elif h
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với ba hand, hai hand đầu không None và hand thứ ba là None, mutant coi hai người còn bài là fold và trả người đã fold là thắng.",rater1
 nolimitholdem.utils.x_final_compare__mutmut_6,nolimitholdem,nolimitholdem/utils.py,606,elif len(potential_winner_index) > 1:,elif len(potential_winner_index) >= 1:,"Diff:
 # nolimitholdem.utils.x_final_compare__mutmut_6: survived
 --- nolimitholdem/utils.py
@@ -6059,7 +6059,7 @@ def final_compare(hands, potential_winner_index, all_players):
         if hand.category == 7:
             return determine_winner([2, 0], equal_hands, all_players, potential_winner_index)
         if hand.catego
-# ... [truncated]",,,
+# ... [truncated]",equivalent,Trường hợp độ dài bằng 1 đã được xử lý và return ở nhánh if trước; các độ dài khác làm hai điều kiện elif giống nhau.,rater1
 nolimitholdem.utils.x_compare_hands__mutmut_9,nolimitholdem,nolimitholdem/utils.py,560,if len(fold_players) == len(all_players) - 1:,if len(fold_players) != len(all_players) - 1:,"Diff:
 # nolimitholdem.utils.x_compare_hands__mutmut_9: survived
 --- nolimitholdem/utils.py
@@ -6110,7 +6110,7 @@ def compare_hands(hands):
                     hand.evaluateHand()
                     hand_category.append(hand.category)
                 elif hands[_[0]] is None:
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với ba người, một người fold và hai bài còn lại khác nhau, mutant vào nhánh dành cho chỉ một người còn lại thay vì so sánh hai bài.",rater1
 nolimitholdem.utils.x_compare_hands__mutmut_10,nolimitholdem,nolimitholdem/utils.py,560,if len(fold_players) == len(all_players) - 1:,if len(fold_players) == len(all_players) + 1:,"Diff:
 # nolimitholdem.utils.x_compare_hands__mutmut_10: survived
 --- nolimitholdem/utils.py
@@ -6161,7 +6161,7 @@ def compare_hands(hands):
                     hand.evaluateHand()
                     hand_category.append(hand.category)
                 elif hands[_[0]] is None:
-# ... [truncated]",,,
+# ... [truncated]",equivalent,Đến nhánh này thì hai hand đầu đều không None vì hàm đã return nếu một trong hai là None. Do đó số fold không thể bằng tổng trừ 1; tổng cộng 1 cũng không thể.,rater1
 nolimitholdem.utils.x_compare_hands__mutmut_11,nolimitholdem,nolimitholdem/utils.py,560,if len(fold_players) == len(all_players) - 1:,if len(fold_players) == len(all_players) - 2:,"Diff:
 # nolimitholdem.utils.x_compare_hands__mutmut_11: survived
 --- nolimitholdem/utils.py
@@ -6212,7 +6212,7 @@ def compare_hands(hands):
                     hand.evaluateHand()
                     hand_category.append(hand.category)
                 elif hands[_[0]] is None:
-# ... [truncated]",,,
+# ... [truncated]",killable,"Với ba hand, hai hand đầu khác None và hand thứ ba None, mutant trả cả hai người còn bài thắng mà không so sánh chúng.",rater1
 slugify.slugify.x_smart_truncate__mutmut_8,slugify,slugify/slugify.py,49,if len(string) < max_length:,if len(string) <= max_length:,"Diff:
 # slugify.slugify.x_smart_truncate__mutmut_8: survived
 --- slugify/slugify.py
@@ -6274,7 +6274,7 @@ def smart_truncate(
     if not truncated:  # pragma: no cover
         truncated = string[:max_length]
     return truncated.strip(separator)
-```",,,
+```",killable,"Ví dụ string=""a--b"", max_length=4, separator=""-"", word_boundary=True: bản gốc trả ""a-b"" còn mutant trả ""a--b"".",rater1
 stock2.reader.x_convert_csv__mutmut_23,stock2,stock2/reader.py,18,"log.warning('Row %s: Bad row: %s', rowno, row)","log.warning('XXRow %s: Bad row: %sXX', rowno, row)","Diff:
 # stock2.reader.x_convert_csv__mutmut_23: survived
 --- stock2/reader.py
@@ -6302,7 +6302,7 @@ def convert_csv(lines, converter, *, headers=None):
             log.warning('Row %s: Bad row: %s', rowno, row)
             log.debug('Row %s: Reason: %s', rowno, row)
     return records
-```",,,
+```",killable,"Khi converter ném ValueError, thông điệp warning thêm XX ở đầu và cuối; log thu được khác bản gốc.",rater1
 stock2.reader.x_read_csv_as_instances__mutmut_7,stock2,stock2/reader.py,42,"return csv_as_instances(file, cls, headers=headers)","return csv_as_instances(file, cls, )","Diff:
 # stock2.reader.x_read_csv_as_instances__mutmut_7: survived
 --- stock2/reader.py
@@ -6321,7 +6321,7 @@ def read_csv_as_instances(filename, cls, *, headers=None):
     '''
     with open(filename) as file:
         return csv_as_instances(file, cls, headers=headers)
-```",,,
+```",killable,"Khi truyền headers tường minh cho file không có dòng tiêu đề, mutant bỏ qua headers và dùng dòng dữ liệu đầu làm tiêu đề, làm mất bản ghi đó.",rater1
 stock2.reader.x_convert_csv__mutmut_29,stock2,stock2/reader.py,19,"log.debug('Row %s: Reason: %s', rowno, row)","log.debug(rowno, row)","Diff:
 # stock2.reader.x_convert_csv__mutmut_29: survived
 --- stock2/reader.py
@@ -6348,7 +6348,7 @@ def convert_csv(lines, converter, *, headers=None):
             log.warning('Row %s: Bad row: %s', rowno, row)
             log.debug('Row %s: Reason: %s', rowno, row)
     return records
-```",,,
+```",killable,"Khi converter ném ValueError và debug bật, log.debug nhận số dòng làm mẫu với đối số dư, gây lỗi định dạng thay vì ghi thông điệp gốc.",rater1
 stock3.reader.x_convert_csv__mutmut_10,stock3,stock3/reader.py,14,"for rowno, row in enumerate(rows, start=1):","for rowno, row in enumerate(rows, ):","Diff:
 # stock3.reader.x_convert_csv__mutmut_10: survived
 --- stock3/reader.py
@@ -6377,7 +6377,7 @@ def convert_csv(lines, converter, *, headers=None):
             log.warning('Row %s: Bad row: %s', rowno, row)
             log.debug('Row %s: Reason: %s', rowno, row)
     return records
-```",,,
+```",killable,"Khi một dòng gây ValueError, số dòng trong log bắt đầu từ 0 thay vì 1 nên cảnh báo khác bản gốc.",rater1
 stock3.reader.x_read_csv_as_instances__mutmut_7,stock3,stock3/reader.py,42,"return csv_as_instances(file, cls, headers=headers)","return csv_as_instances(file, cls, )","Diff:
 # stock3.reader.x_read_csv_as_instances__mutmut_7: survived
 --- stock3/reader.py
@@ -6396,7 +6396,7 @@ def read_csv_as_instances(filename, cls, *, headers=None):
     '''
     with open(filename) as file:
         return csv_as_instances(file, cls, headers=headers)
-```",,,
+```",killable,"Khi truyền headers tường minh cho file không có tiêu đề, mutant bỏ qua headers nên dùng dòng đầu làm tiêu đề và mất bản ghi.",rater1
 stock3.reader.x_convert_csv__mutmut_11,stock3,stock3/reader.py,14,"for rowno, row in enumerate(rows, start=1):","for rowno, row in enumerate(rows, start=2):","Diff:
 # stock3.reader.x_convert_csv__mutmut_11: survived
 --- stock3/reader.py
@@ -6425,7 +6425,7 @@ def convert_csv(lines, converter, *, headers=None):
             log.warning('Row %s: Bad row: %s', rowno, row)
             log.debug('Row %s: Reason: %s', rowno, row)
     return records
-```",,,
+```",killable,"Nếu converter ném ValueError ở dòng đầu, warning ghi số dòng 2 thay vì 1.",rater1
 stock3.reader.x_read_csv_as_dicts__mutmut_7,stock3,stock3/reader.py,35,"return csv_as_dicts(file, types, headers=headers)","return csv_as_dicts(file, types, )","Diff:
 # stock3.reader.x_read_csv_as_dicts__mutmut_7: survived
 --- stock3/reader.py
@@ -6444,7 +6444,7 @@ def read_csv_as_dicts(filename, types, *, headers=None):
     '''
     with open(filename) as file:
         return csv_as_dicts(file, types, headers=headers)
-```",,,
+```",killable,"Headers truyền vào bị bỏ; với CSV không có header, dòng dữ liệu đầu bị dùng làm header thay vì được chuyển thành dict.",rater1
 stock3.reader.x_convert_csv__mutmut_23,stock3,stock3/reader.py,18,"log.warning('Row %s: Bad row: %s', rowno, row)","log.warning('XXRow %s: Bad row: %sXX', rowno, row)","Diff:
 # stock3.reader.x_convert_csv__mutmut_23: survived
 --- stock3/reader.py
@@ -6472,7 +6472,7 @@ def convert_csv(lines, converter, *, headers=None):
             log.warning('Row %s: Bad row: %s', rowno, row)
             log.debug('Row %s: Reason: %s', rowno, row)
     return records
-```",,,
+```",killable,"Khi converter ném ValueError, warning thêm XX vào đầu và cuối thông điệp, tạo log khác.",rater1
 stock3.structure.x_validate_attributes__mutmut_19,stock3,stock3/structure.py,80,"cls._types = tuple([ getattr(v, 'expected_type', lambda x: x)","cls._types = tuple([ getattr('expected_type', lambda x: x)","Diff:
 # stock3.structure.x_validate_attributes__mutmut_19: survived
 --- stock3/structure.py
@@ -6516,7 +6516,7 @@ def validate_attributes(cls):
 
     
     return cls
-```",,,
+```",killable,"Khi validators không rỗng, getattr thiếu đối tượng v và nhận lambda làm tên thuộc tính, gây TypeError thay vì lấy expected_type.",rater1
 svm.base.xǁBaseEstimatorǁpredict__mutmut_6,svm,svm/base.py,57,if self.X is not None or not self.fit_required:,if self.X is not None or self.fit_required:,"Diff:
 # svm.base.xǁBaseEstimatorǁpredict__mutmut_6: survived
 --- svm/base.py
@@ -6583,7 +6583,7 @@ class BaseEstimator:
     def predict(self, X=None):
         if not isinstance
 # ... [truncated]
-```",,,
+```",killable,"Khi x là None và fit_required đúng, bản gốc báo phải fit trước; mutant đi vào nhánh predict vì bỏ not.",rater1
 svm.svm.xǁSVMǁ__init____mutmut_7,svm,svm/svm.py,31,if kernel is None:,if kernel is not None:,"Diff:
 # svm.svm.xǁSVMǁ__init____mutmut_7: survived
 --- svm/svm.py
@@ -6649,7 +6649,7 @@ class SVM(BaseEstimator):
                 # Error for current examples
                 e_i, e_j = self._error(i), self.
 # ... [truncated]
-```",,,
+```",killable,Đảo điều kiện: kernel=None được giữ là None thay vì Linear; kernel truyền vào lại bị thay bằng Linear.,rater1
 svm.svm.xǁSVMǁ__init____mutmut_10,svm,svm/svm.py,36,self.b = 0,self.b = 1,"Diff:
 # svm.svm.xǁSVMǁ__init____mutmut_10: survived
 --- svm/svm.py
@@ -6714,7 +6714,7 @@ class SVM(BaseEstimator):
                 # Error for current examples
                 e_i, e_j = self._error(i), self.
 # ... [truncated]
-```",,,
+```",killable,"Thuộc tính b ngay sau khởi tạo là 1 thay vì 0, có thể quan sát trực tiếp và ảnh hưởng bias.",rater1
 thefuzz.fuzz.x_partial_ratio__mutmut_11,thefuzz,thefuzz/fuzz.py,44,"return _rapidfuzz_scorer(_partial_ratio, s1, s2, False, False)","return _rapidfuzz_scorer(_partial_ratio, s1, s2, True, False)","Diff:
 # thefuzz.fuzz.x_partial_ratio__mutmut_11: survived
 --- thefuzz/fuzz.py
@@ -6733,7 +6733,7 @@ def partial_ratio(s1, s2):
     as a number between 0 and 100.
     """"""
     return _rapidfuzz_scorer(_partial_ratio, s1, s2, False, False)
-```",,,
+```",unsure,"Snippet không cho biết cờ thứ nhất được đổi từ False sang True được _rapidfuzz_scorer sử dụng thế nào, nên chưa xác định được khác biệt đầu ra.",rater1
 thefuzz.fuzz.x_partial_ratio__mutmut_12,thefuzz,thefuzz/fuzz.py,44,"return _rapidfuzz_scorer(_partial_ratio, s1, s2, False, False)","return _rapidfuzz_scorer(_partial_ratio, s1, s2, False, True)","Diff:
 # thefuzz.fuzz.x_partial_ratio__mutmut_12: survived
 --- thefuzz/fuzz.py
@@ -6752,7 +6752,7 @@ def partial_ratio(s1, s2):
     as a number between 0 and 100.
     """"""
     return _rapidfuzz_scorer(_partial_ratio, s1, s2, False, False)
-```",,,
+```",unsure,"Cờ cuối đổi từ False sang True, nhưng snippet không mô tả cách _rapidfuzz_scorer dùng cờ này để quyết định kết quả.",rater1
 thefuzz.fuzz.x_ratio__mutmut_11,thefuzz,thefuzz/fuzz.py,36,"return _rapidfuzz_scorer(_ratio, s1, s2, False, False)","return _rapidfuzz_scorer(_ratio, s1, s2, True, False)","Diff:
 # thefuzz.fuzz.x_ratio__mutmut_11: survived
 --- thefuzz/fuzz.py
@@ -6765,7 +6765,7 @@ Context (ratio):
 ```python
 def ratio(s1, s2):
     return _rapidfuzz_scorer(_ratio, s1, s2, False, False)
-```",,,
+```",unsure,"Snippet không nêu cách _rapidfuzz_scorer dùng cờ đầu đổi từ False sang True, nên chưa xác định ảnh hưởng đến ratio.",rater1
 thefuzz.fuzz.x_ratio__mutmut_12,thefuzz,thefuzz/fuzz.py,36,"return _rapidfuzz_scorer(_ratio, s1, s2, False, False)","return _rapidfuzz_scorer(_ratio, s1, s2, False, True)","Diff:
 # thefuzz.fuzz.x_ratio__mutmut_12: survived
 --- thefuzz/fuzz.py
@@ -6778,7 +6778,7 @@ Context (ratio):
 ```python
 def ratio(s1, s2):
     return _rapidfuzz_scorer(_ratio, s1, s2, False, False)
-```",,,
+```",unsure,Cờ cuối đổi thành True; thiếu định nghĩa _rapidfuzz_scorer để xác định cờ này có làm thay đổi ratio hay không.,rater1
 thefuzz.fuzz.x_UWRatio__mutmut_9,thefuzz,thefuzz/fuzz.py,160,"return WRatio(s1, s2, force_ascii=False, full_process=full_process)","return WRatio(s1, s2, force_ascii=False, )","Diff:
 # thefuzz.fuzz.x_UWRatio__mutmut_9: survived
 --- thefuzz/fuzz.py
@@ -6797,7 +6797,7 @@ def UWRatio(s1, s2, full_process=True):
     using different algorithms. Same as WRatio but preserving unicode.
     """"""
     return WRatio(s1, s2, force_ascii=False, full_process=full_process)
-```",,,
+```",unsure,Mutant bỏ chuyển tiếp full_process; snippet không có mặc định và cách xử lý tham số của WRatio để xác định khác biệt.,rater1
 tree.base.x_f_entropy__mutmut_2,tree,tree/base.py,8,p = np.bincount(p) / float(p.shape[0]),p = np.bincount(p) * float(p.shape[0]),"Diff:
 # tree.base.x_f_entropy__mutmut_2: survived
 --- tree/base.py
@@ -6820,7 +6820,7 @@ def f_entropy(p):
     if ep == -float(""inf""):
         return 0.0
     return ep
-```",,,
+```",unsure,"Hai vectơ tỉ lệ dương và entropy thường chuẩn hóa chúng như nhau, nhưng chưa chắc kết quả float luôn giống bit do làm tròn.",rater1
 tree.tree.xǁTreeǁ_find_best_split__mutmut_11,tree,tree/tree.py,49,"subset = random.sample(list(range(0, X.shape[1])), n_features)","subset = random.sample(list(range(1, X.shape[1])), n_features)","Diff:
 # tree.tree.xǁTreeǁ_find_best_split__mutmut_11: survived
 --- tree/tree.py
@@ -6882,7 +6882,7 @@ class Tree(object):
                 if self.loss is None:
                     # Rando
 # ... [truncated]
-```",,,
+```",killable,"Mutant loại cột 0 khỏi mẫu; nếu n_features bằng số cột, random.sample còn ném ValueError thay vì lấy đủ cột.",rater1
 tree.base.x_f_entropy__mutmut_9,tree,tree/base.py,11,"if ep == -float(""inf""):","if ep == +float(""inf""):","Diff:
 # tree.base.x_f_entropy__mutmut_9: survived
 --- tree/base.py
@@ -6905,7 +6905,7 @@ def f_entropy(p):
     if ep == -float(""inf""):
         return 0.0
     return ep
-```",,,
+```",equivalent,"Với bincount không âm của mẫu hữu hạn, entropy hữu hạn (hoặc NaN khi rỗng), không là ±inf; cả hai điều kiện đều không được chọn.",rater1
 tree.base.x_f_entropy__mutmut_12,tree,tree/base.py,11,"if ep == -float(""inf""):","if ep == -float(""INF""):","Diff:
 # tree.base.x_f_entropy__mutmut_12: survived
 --- tree/base.py
@@ -6928,7 +6928,7 @@ def f_entropy(p):
     if ep == -float(""inf""):
         return 0.0
     return ep
-```",,,
+```",equivalent,"Python parse ""inf"" và ""INF"" thành cùng giá trị vô cực; dấu âm và phép so sánh không đổi.",rater1
 uno.judger.xǁUnoJudgerǁjudge_winner__mutmut_6,uno,uno/judger.py,18,if count_1 < count_2:,if count_1 <= count_2:,"Diff:
 # uno.judger.xǁUnoJudgerǁjudge_winner__mutmut_6: survived
 --- uno/judger.py
@@ -6962,7 +6962,7 @@ class UnoJudger:
         if count_1 < count_2:
             return [0]
         return [1]
-```",,,
+```",equivalent,"Trường hợp count_1 == count_2 đã return [0, 1] ở nhánh trước; tại đây < và <= có cùng kết quả.",rater1
 uno.utils.x_init_deck__mutmut_15,uno,uno/utils.py,40,"deck.append(Card('number', color, num))","deck.append(Card('XXnumberXX', color, num))","Diff:
 # uno.utils.x_init_deck__mutmut_15: survived
 --- uno/utils.py
@@ -6999,7 +6999,7 @@ def init_deck():
         for wild in card_info['trait'][-2:]:
             deck.append(Card('wild', color, wild))
     return deck
-```",,,
+```",killable,"Các lá số được tạo với loại ""XXnumberXX"" thay vì ""number"", dẫn đến loại lá khác hoặc lỗi khởi tạo.",rater1
 uno.utils.x_init_deck__mutmut_16,uno,uno/utils.py,40,"deck.append(Card('number', color, num))","deck.append(Card('NUMBER', color, num))","Diff:
 # uno.utils.x_init_deck__mutmut_16: survived
 --- uno/utils.py
@@ -7036,7 +7036,7 @@ def init_deck():
         for wild in card_info['trait'][-2:]:
             deck.append(Card('wild', color, wild))
     return deck
-```",,,
+```",unsure,"""number"" đổi thành ""NUMBER""; snippet không cho biết Card có chuẩn hóa chữ hoa/thường hay kiểm tra loại lá ra sao.",rater1
 uno.utils.x_init_deck__mutmut_26,uno,uno/utils.py,42,"deck.append(Card('number', color, num))","deck.append(Card('XXnumberXX', color, num))","Diff:
 # uno.utils.x_init_deck__mutmut_26: survived
 --- uno/utils.py
@@ -7074,7 +7074,7 @@ def init_deck():
         for wild in card_info['trait'][-2:]:
             deck.append(Card('wild', color, wild))
     return deck
-```",,,
+```",killable,"Với lá số khác 0, bản sao thứ hai được tạo bằng loại ""XXnumberXX"" thay vì ""number"", làm bộ bài khác hoặc lỗi.",rater1
 uno.utils.x_encode_hand__mutmut_6,uno,uno/utils.py,97,"plane[0] = np.ones((4, 15), dtype=int)","plane[0] = np.ones((4, 15), )","Diff:
 # uno.utils.x_encode_hand__mutmut_6: survived
 --- uno/utils.py
@@ -7116,4 +7116,4 @@ def encode_hand(plane, hand):
             plane[0][color][trait] = 0
             plane[count][color][trait] = 1
     return plane
-```",,,
+```",killable,"Nếu plane có dtype object (doc chỉ yêu cầu mảng 3×4×15), các phần tử 1 được lưu là float thay vì int; có thể quan sát kiểu.",rater1
