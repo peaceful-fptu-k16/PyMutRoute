@@ -131,6 +131,28 @@ class TotalBudgetExhaustedError(RuntimeError):
     """Raised when the run-wide hard API budget cap is reached."""
 
 
+class LLMQuotaOrRateLimitError(RuntimeError):
+    """Raised when the Tier 2 LLM API hits HTTP 401/402/429 quota or rate limits."""
+
+
+_LLM_QUOTA_MARKERS: tuple[str, ...] = (
+    "http 401",
+    "http 402",
+    "http 429",
+    "cost_limit_exceeded",
+    "rate_limit_exceeded",
+    "insufficient_quota",
+    "quota",
+    "credit balance",
+)
+
+
+def _is_llm_quota_or_rate_limit(exc: BaseException) -> bool:
+    """Return True when an exception indicates Tier 2 API auth/quota/rate-limit exhaustion."""
+    msg = str(exc).lower()
+    return any(marker in msg for marker in _LLM_QUOTA_MARKERS)
+
+
 @dataclass(frozen=True)
 class BugEntry:
     """Single verified BugsInPy bug from ``selected_bugs.csv``."""
@@ -857,9 +879,22 @@ def run_pymutroute_on_bug(
                     task_id=f"{bug.slug}:{sym.module}.{sym.qualname}",
                     initial_cost_usd=cumulative_cost,
                 )
-            except SLMTunnelDownError:
+                err_reasons = [
+                    r for r in res.escalation_reasons if r.startswith("model_client_error:")
+                ]
+                for err_reason in err_reasons:
+                    if _is_llm_quota_or_rate_limit(ModelClientError(err_reason)):
+                        raise LLMQuotaOrRateLimitError(
+                            f"LLM API quota/rate-limit error on {bug.key} ({sym.qualname}): "
+                            f"{err_reason}"
+                        )
+            except (SLMTunnelDownError, LLMQuotaOrRateLimitError):
                 raise
             except ModelClientError as exc:
+                if _is_llm_quota_or_rate_limit(exc):
+                    raise LLMQuotaOrRateLimitError(
+                        f"LLM API quota/rate-limit error on {bug.key} ({sym.qualname}): {exc}"
+                    ) from exc
                 notes_parts.append(f"model_error({sym.qualname}): {exc}")
                 res = AgentResult(
                     symbol=sym,
@@ -1218,7 +1253,10 @@ def _is_valid_result(path: Path) -> bool:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return False
-    return isinstance(data, dict) and {"project", "bug_id", "method", "detected"}.issubset(data)
+    if not (isinstance(data, dict) and {"project", "bug_id", "method", "detected"}.issubset(data)):
+        return False
+    notes = str(data.get("notes", ""))
+    return "model_error(" not in notes
 
 
 def rebuild_summary_csv(
@@ -1480,6 +1518,10 @@ def main(argv: list[str] | None = None) -> int:
         rebuild_summary_csv(args.output_root, args.summary_csv, all_bugs, VALID_METHODS)
         print(f"[p4.2] BUDGET CAP REACHED: {exc}", file=sys.stderr, flush=True)
         return 4
+    except LLMQuotaOrRateLimitError as exc:
+        rebuild_summary_csv(args.output_root, args.summary_csv, all_bugs, VALID_METHODS)
+        print(f"[p4.2] QUOTA/RATE-LIMIT TRIPPED: {exc}", file=sys.stderr, flush=True)
+        return 5
 
     final_cost = rebuild_summary_csv(args.output_root, args.summary_csv, all_bugs, VALID_METHODS)
     print(

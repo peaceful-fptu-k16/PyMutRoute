@@ -1,0 +1,71 @@
+# PyMutRoute v2.0 Component Ablation — w/o C1 (slicing disabled, WholeFileSlicer)
+# Overrides via PMR_* env vars for endpoints/API keys before running.
+
+models:
+  slm:
+    base_url: "http://localhost:11434/v1"
+    model: "qwen2.5-coder:7b-instruct"
+    api_key: "ollama"
+    temperature: 0.2
+    max_tokens: 2048
+    seed: 42
+    timeout_s: 120.0
+    max_retries: 2
+  llm:
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4o"
+    api_key: ""
+    temperature: 0.2
+    max_tokens: 2048
+    seed: 42
+    timeout_s: 60.0
+    max_retries: 2
+
+slicing:
+  enabled: false
+  max_context_tokens: 4096
+  max_hops: 2
+
+eq_filter:
+  stage1_enabled: true
+  stage2_enabled: true
+  confidence_threshold: 0.85
+  veto_guards_enabled: true
+  self_consistency_passes: 1
+
+routing:
+  mode: "cascaded"
+  max_fail_rounds: 2
+  max_mutant_rounds: 1
+  complexity_threshold: 5
+
+mutation:
+  persistent_session: true
+  incremental: true
+  batch_size: 3
+  max_children: 2
+
+budget:
+  max_cost_usd: 2.0
+  max_rounds: 6
+  max_mutants_per_symbol: 5
+  early_stop_min_cov_delta: 1.0
+  early_stop_cov_patience: 2
+  early_stop_target_ms_pct: 90.0
+  early_stop_zero_kill_batches: 1
+
+execution:
+  max_workers: 2
+  slm_concurrency: 1
+  llm_concurrency: 4
+  enable_cache: true
+  enable_smell_refactor: false
+
+runner:
+  timeout_s: 30.0
+  python_executable: null
+  use_docker: false
+
+logging:
+  results_dir: "results"
+  tag: "v2_wo_c1"

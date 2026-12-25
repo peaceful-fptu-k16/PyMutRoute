@@ -440,3 +440,73 @@ def test_collect_passing_nodeids_skips_empty_param_brackets(tmp_path: Path) -> N
     ):
         passing = mbq._collect_passing_nodeids(tmp_path, "proj", {}, 30)
     assert passing == ["tests/test_a.py::test_ok", "tests/test_a.py::test_param[abc]"]
+
+
+def test_v2_component_ablation_methods_and_configs() -> None:
+    from pymutroute.config import load_config
+
+    expected = {"v2_wo_c1", "v2_wo_c2_s1", "v2_wo_c2_s2"}
+    assert expected.issubset(set(p41.VALID_METHODS))
+
+    cfg_dir = Path(__file__).resolve().parents[1] / "experiments" / "configs"
+    c1 = load_config(cfg_dir / "v2_wo_c1.yaml")
+    assert c1.slicing.enabled is False
+    assert c1.eq_filter.stage1_enabled is True
+    assert c1.eq_filter.veto_guards_enabled is True
+    assert c1.eq_filter.stage2_enabled is True
+    assert c1.mutation.batch_size == 3
+    assert c1.logging.tag == "v2_wo_c1"
+
+    c2_s1 = load_config(cfg_dir / "v2_wo_c2_s1.yaml")
+    assert c2_s1.slicing.enabled is True
+    assert c2_s1.eq_filter.stage1_enabled is False
+    assert c2_s1.eq_filter.veto_guards_enabled is False
+    assert c2_s1.eq_filter.stage2_enabled is True
+    assert c2_s1.logging.tag == "v2_wo_c2_s1"
+
+    c2_s2 = load_config(cfg_dir / "v2_wo_c2_s2.yaml")
+    assert c2_s2.slicing.enabled is True
+    assert c2_s2.eq_filter.stage1_enabled is True
+    assert c2_s2.eq_filter.veto_guards_enabled is True
+    assert c2_s2.eq_filter.stage2_enabled is False
+    assert c2_s2.logging.tag == "v2_wo_c2_s2"
+
+
+def test_run_p42_quota_and_valid_result_guards(tmp_path: Path) -> None:
+    from experiments.scripts import run_p4_2 as p42
+
+    assert p42._is_llm_quota_or_rate_limit(
+        RuntimeError('HTTP 429: {"error":{"code":"cost_limit_exceeded"}}')
+    )
+    assert p42._is_llm_quota_or_rate_limit(RuntimeError("HTTP 402 insufficient_quota"))
+    assert not p42._is_llm_quota_or_rate_limit(RuntimeError("SyntaxError in generated test"))
+
+    clean_json = tmp_path / "clean.json"
+    clean_json.write_text(
+        json.dumps(
+            {
+                "project": "tqdm",
+                "bug_id": 1,
+                "method": "full",
+                "detected": True,
+                "notes": "phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert p42._is_valid_result(clean_json) is True
+
+    errored_json = tmp_path / "errored.json"
+    errored_json.write_text(
+        json.dumps(
+            {
+                "project": "tqdm",
+                "bug_id": 1,
+                "method": "full",
+                "detected": False,
+                "notes": "model_error(tqdm): timeout",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert p42._is_valid_result(errored_json) is False

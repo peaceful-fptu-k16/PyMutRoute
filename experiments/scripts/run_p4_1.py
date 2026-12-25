@@ -74,6 +74,9 @@ VALID_METHODS: tuple[str, ...] = (
     "v2_ablation_no_early_stop",
     "v2_ablation_no_parallel",
     "v2_predictive_trizone",
+    "v2_wo_c1",
+    "v2_wo_c2_s1",
+    "v2_wo_c2_s2",
 )
 
 PILOT_REUSE_SOURCES: dict[str, tuple[str, Path]] = {
