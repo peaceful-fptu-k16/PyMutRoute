@@ -1078,3 +1078,171 @@ def test_label_mutants_blind_export_preserve_and_evaluate(tmp_path: Path) -> Non
     assert ev.kappa is not None
     assert ev.kappa.kappa == 1.0
     assert out_eval.is_file()
+
+
+def test_label_mutants_load_and_evaluate_xlsx(tmp_path: Path) -> None:
+    import zipfile
+
+    from experiments.labels.label_mutants import (
+        BLIND_CSV_FIELDNAMES,
+        MutantSample,
+        evaluate_labels,
+        load_labels_csv,
+        save_labels_csv,
+    )
+    from experiments.labels.label_mutants import (
+        main as label_main,
+    )
+
+    def _write_minimal_xlsx(path: Path, labels: tuple[str, str], rater: str) -> None:
+        shared = [
+            "STT",
+            "mutant_id",
+            "project",
+            "module",
+            "line",
+            "original",
+            "mutated",
+            "context_snippet",
+            "label",
+            "reason",
+            "rater",
+            "m1",
+            "demo",
+            "demo/a.py",
+            "return x + 1",
+            "return x - 1",
+            "Diff:\n- return x + 1\n+ return x - 1",
+            labels[0],
+            "m2",
+            "x = a or b",
+            "x = b or a",
+            "Diff:\n- x = a or b\n+ x = b or a",
+            labels[1],
+            rater,
+        ]
+
+        def _esc(val: str) -> str:
+            return val.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+        si_xml = "".join(f'<si><t xml:space="preserve">{_esc(s)}</t></si>' for s in shared)
+        shared_strings = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            f"{si_xml}</sst>"
+        )
+        # Put a decoy first sheet (sheet1) and Mutants on sheet2 to verify sheet name resolution.
+        workbook = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+            ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            "<sheets>"
+            '<sheet name="Huong_dan" sheetId="1" r:id="rId1"/>'
+            '<sheet name="Mutants" sheetId="2" r:id="rId2"/>'
+            "</sheets></workbook>"
+        )
+        rels = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/>'
+            '<Relationship Id="rId2" Target="worksheets/sheet2.xml"/>'
+            "</Relationships>"
+        )
+        decoy_sheet = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            "<sheetData/></worksheet>"
+        )
+        # Row 2 omits J2 (reason) to exercise sparse cell decoding without shifting column K.
+        mutants_sheet = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            "<sheetData>"
+            '<row r="1">'
+            '<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
+            '<c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c>'
+            '<c r="E1" t="s"><v>4</v></c><c r="F1" t="s"><v>5</v></c>'
+            '<c r="G1" t="s"><v>6</v></c><c r="H1" t="s"><v>7</v></c>'
+            '<c r="I1" t="s"><v>8</v></c><c r="J1" t="s"><v>9</v></c>'
+            '<c r="K1" t="s"><v>10</v></c>'
+            "</row>"
+            '<row r="2">'
+            '<c r="A2"><v>1</v></c><c r="B2" t="s"><v>11</v></c>'
+            '<c r="C2" t="s"><v>12</v></c><c r="D2" t="s"><v>13</v></c>'
+            '<c r="E2"><v>10</v></c><c r="F2" t="s"><v>14</v></c>'
+            '<c r="G2" t="s"><v>15</v></c><c r="H2" t="s"><v>16</v></c>'
+            '<c r="I2" t="s"><v>17</v></c><c r="K2" t="s"><v>23</v></c>'
+            "</row>"
+            '<row r="3">'
+            '<c r="A3"><v>2</v></c><c r="B3" t="s"><v>18</v></c>'
+            '<c r="C3" t="s"><v>12</v></c><c r="D3" t="s"><v>13</v></c>'
+            '<c r="E3"><v>20</v></c><c r="F3" t="s"><v>19</v></c>'
+            '<c r="G3" t="s"><v>20</v></c><c r="H3" t="s"><v>21</v></c>'
+            '<c r="I3" t="s"><v>22</v></c>'
+            '<c r="J3" t="inlineStr"><is><t>ok</t></is></c>'
+            '<c r="K3" t="s"><v>23</v></c>'
+            "</row>"
+            "</sheetData></worksheet>"
+        )
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("xl/sharedStrings.xml", shared_strings)
+            zf.writestr("xl/workbook.xml", workbook)
+            zf.writestr("xl/_rels/workbook.xml.rels", rels)
+            zf.writestr("xl/worksheets/sheet1.xml", decoy_sheet)
+            zf.writestr("xl/worksheets/sheet2.xml", mutants_sheet)
+
+    r1_xlsx = tmp_path / "r1.xlsx"
+    r2_xlsx = tmp_path / "r2.xlsx"
+    _write_minimal_xlsx(r1_xlsx, ("killable", "equivalent"), "rater1")
+    _write_minimal_xlsx(r2_xlsx, ("killable", "equivalent"), "rater2")
+
+    loaded = load_labels_csv(r1_xlsx)
+    assert len(loaded) == 2
+    assert loaded[0].mutant_id == "m1"
+    assert loaded[0].line == 10
+    assert loaded[0].reason == ""
+    assert loaded[0].rater == "rater1"
+    assert loaded[1].reason == "ok"
+    assert "Diff:\n- return x + 1" in loaded[0].context_snippet
+
+    imported_csv = tmp_path / "imported.csv"
+    assert label_main(["import-xlsx", "--xlsx", str(r1_xlsx), "--out", str(imported_csv)]) == 0
+    assert imported_csv.read_text(encoding="utf-8").splitlines()[0].split(",") == list(
+        BLIND_CSV_FIELDNAMES
+    )
+
+    pred_csv = tmp_path / "preds.csv"
+    save_labels_csv(
+        [
+            MutantSample(
+                mutant_id="m1",
+                project="demo",
+                module="demo/a.py",
+                line=10,
+                original="return x + 1",
+                mutated="return x - 1",
+                predicted_equivalent=False,
+            ),
+            MutantSample(
+                mutant_id="m2",
+                project="demo",
+                module="demo/a.py",
+                line=20,
+                original="x = a or b",
+                mutated="x = b or a",
+                predicted_equivalent=True,
+            ),
+        ],
+        pred_csv,
+    )
+    ev = evaluate_labels(
+        r1_xlsx,
+        secondary_csv=r2_xlsx,
+        predictions_csv=pred_csv,
+        out_csv=tmp_path / "eval_xlsx.csv",
+    )
+    assert ev.n_evaluated == 2
+    assert ev.c2_metrics.tp == 1
+    assert ev.c2_metrics.tn == 1
+    assert ev.kappa is not None
+    assert ev.kappa.kappa == 1.0

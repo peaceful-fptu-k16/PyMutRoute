@@ -13,11 +13,13 @@ import csv
 import json
 import random
 import re
+import zipfile
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree as ET
 
 from experiments.analysis.stats import (
     ClassificationMetrics,
@@ -468,8 +470,125 @@ def export_blind_csv(src_csv: Path, out_csv: Path) -> int:
     return len(samples)
 
 
+def _col_ref_to_index(cell_ref: str) -> int:
+    """Decode an Excel column reference (e.g. ``'I2'`` or ``'AA10'``) into a 0-based index."""
+    col_idx = 0
+    found = False
+    for ch in cell_ref:
+        if ch.isalpha():
+            col_idx = col_idx * 26 + (ord(ch.upper()) - ord("A") + 1)
+            found = True
+        else:
+            break
+    return (col_idx - 1) if found else -1
+
+
+def _read_xlsx_shared_strings(zf: zipfile.ZipFile) -> list[str]:
+    if "xl/sharedStrings.xml" not in zf.namelist():
+        return []
+    root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    strings: list[str] = []
+    for si in root.findall(f"{ns}si"):
+        parts = [t.text or "" for t in si.iter(f"{ns}t")]
+        strings.append("".join(parts))
+    return strings
+
+
+def _resolve_xlsx_sheet_path(zf: zipfile.ZipFile) -> str:
+    """Resolve the ``Mutants`` worksheet (or first sheet) path inside an ``.xlsx`` archive."""
+    names = set(zf.namelist())
+    if "xl/workbook.xml" in names and "xl/_rels/workbook.xml.rels" in names:
+        wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
+        rels_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+        rel_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        main_ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+        rel_targets: dict[str, str] = {}
+        for rel in rels_root:
+            rid = rel.attrib.get("Id", "")
+            target = rel.attrib.get("Target", "").lstrip("/")
+            if rid and target:
+                rel_targets[rid] = target if target.startswith("xl/") else f"xl/{target}"
+        sheets = wb_root.findall(f".//{main_ns}sheet")
+        chosen_rid = ""
+        for sheet in sheets:
+            if sheet.attrib.get("name") == "Mutants":
+                chosen_rid = sheet.attrib.get(f"{{{rel_ns}}}id", "")
+                break
+        if not chosen_rid and sheets:
+            chosen_rid = sheets[0].attrib.get(f"{{{rel_ns}}}id", "")
+        if chosen_rid in rel_targets and rel_targets[chosen_rid] in names:
+            return rel_targets[chosen_rid]
+    if "xl/worksheets/sheet1.xml" in names:
+        return "xl/worksheets/sheet1.xml"
+    for name in sorted(names):
+        if name.startswith("xl/worksheets/sheet") and name.endswith(".xml"):
+            return name
+    raise ValueError("No worksheet XML found in .xlsx archive.")
+
+
+def _read_xlsx_rows(xlsx_path: Path) -> list[dict[str, str]]:
+    """Read rows from an ``.xlsx`` workbook using only Python stdlib ``zipfile``/``xml``."""
+    main_ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    with zipfile.ZipFile(xlsx_path, "r") as zf:
+        shared_strings = _read_xlsx_shared_strings(zf)
+        sheet_path = _resolve_xlsx_sheet_path(zf)
+        root = ET.fromstring(zf.read(sheet_path))
+
+    parsed_rows: list[list[str]] = []
+    for row_el in root.findall(f".//{main_ns}sheetData/{main_ns}row"):
+        cells_by_idx: dict[int, str] = {}
+        next_idx = 0
+        for cell in row_el.findall(f"{main_ns}c"):
+            ref = cell.attrib.get("r", "")
+            idx = _col_ref_to_index(ref) if ref else next_idx
+            if idx < 0:
+                idx = next_idx
+            next_idx = idx + 1
+            ctype = cell.attrib.get("t", "")
+            val = ""
+            if ctype == "s":
+                v_el = cell.find(f"{main_ns}v")
+                if v_el is not None and v_el.text is not None:
+                    s_idx = int(v_el.text)
+                    val = shared_strings[s_idx] if 0 <= s_idx < len(shared_strings) else ""
+            elif ctype == "inlineStr":
+                is_el = cell.find(f"{main_ns}is")
+                if is_el is not None:
+                    val = "".join(t.text or "" for t in is_el.iter(f"{main_ns}t"))
+            elif ctype == "b":
+                v_el = cell.find(f"{main_ns}v")
+                val = "true" if (v_el is not None and v_el.text == "1") else "false"
+            else:
+                v_el = cell.find(f"{main_ns}v")
+                val = v_el.text if (v_el is not None and v_el.text is not None) else ""
+            cells_by_idx[idx] = val
+        if not cells_by_idx:
+            continue
+        width = max(cells_by_idx) + 1
+        parsed_rows.append([cells_by_idx.get(i, "") for i in range(width)])
+
+    if not parsed_rows:
+        return []
+
+    headers = [h.strip() for h in parsed_rows[0]]
+    out: list[dict[str, str]] = []
+    for raw_row in parsed_rows[1:]:
+        if not any(cell.strip() for cell in raw_row):
+            continue
+        rec: dict[str, str] = {}
+        for col_idx, header in enumerate(headers):
+            if not header:
+                continue
+            rec[header] = raw_row[col_idx] if col_idx < len(raw_row) else ""
+        out.append(rec)
+    return out
+
+
 def load_labels_csv(csv_path: Path) -> list[MutantSample]:
-    """Load mutant samples and annotations from CSV."""
+    """Load mutant samples and annotations from CSV or ``.xlsx`` workbook."""
+    if csv_path.suffix.lower() == ".xlsx":
+        return [_record_to_sample(row, default_project="") for row in _read_xlsx_rows(csv_path)]
     samples: list[MutantSample] = []
     with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
@@ -692,6 +811,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_blind.add_argument("--src", type=Path, required=True)
     p_blind.add_argument("--out", type=Path, required=True)
 
+    p_import_xlsx = subparsers.add_parser(
+        "import-xlsx",
+        help="Convert a completed blind .xlsx workbook back to blind CSV.",
+    )
+    p_import_xlsx.add_argument("--xlsx", type=Path, required=True)
+    p_import_xlsx.add_argument("--out", type=Path, required=True)
+
     p_label = subparsers.add_parser("label", help="Interactively label mutants (resumable).")
     p_label.add_argument("csv_path", type=Path)
     p_label.add_argument("--rater", default="rater1")
@@ -703,7 +829,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--predictions-csv",
         type=Path,
         default=None,
-        help="Ground prediction sheet (used when primary_csv is a blind rater CSV).",
+        help="Ground prediction sheet (used when primary_csv is a blind rater CSV/.xlsx).",
     )
     p_eval.add_argument("--out-csv", type=Path, default=None)
 
@@ -722,6 +848,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "export-blind":
         count = export_blind_csv(args.src, args.out)
         print(f"Exported {count} unlabeled blind mutants -> {args.out}")
+        return 0
+
+    if args.command == "import-xlsx":
+        samples = load_labels_csv(args.xlsx)
+        _save_blind_labels_csv(samples, args.out)
+        print(f"Imported {len(samples)} rows from {args.xlsx} -> {args.out}")
         return 0
 
     if args.command == "label":

@@ -4,10 +4,11 @@ Bộ tài liệu này giúp **2 người chấm độc lập** (`rater1`, `rater
 
 ## 1. Các tệp dữ liệu
 
-| Tệp | Vai trò | Cột hiển thị |
+| Tệp | Vai trò | Ghi chú |
 | --- | --- | --- |
-| `v2_blind_rater1.csv` | Phiếu chấm mù của Người chấm 1 (chưa gán nhãn) | `mutant_id`, `project`, `module`, `line`, `original`, `mutated`, `context_snippet`, `label`, `reason`, `rater` |
-| `v2_blind_rater2.csv` | Phiếu chấm mù của Người chấm 2 (chưa gán nhãn) | Giống hệt `v2_blind_rater1.csv` (đã ẩn toàn bộ dự đoán & lý do của SLM) |
+| `v2_blind_rater1.xlsx` | **Phiếu chấm Excel của Người chấm 1** (khuyên dùng) | Tab `Mutants` (dropdown `equivalent`/`killable`/`unsure`, tô màu tự động, code `Consolas`, `rater1` điền sẵn) + tab `Huong_dan` có công thức đếm tiến độ |
+| `v2_blind_rater2.xlsx` | **Phiếu chấm Excel của Người chấm 2** (khuyên dùng) | Giống hệt `v2_blind_rater1.xlsx`, `rater2` điền sẵn; đã ẩn toàn bộ dự đoán & lý do của SLM |
+| `v2_blind_rater1.csv` / `v2_blind_rater2.csv` | Bản CSV mù tương ứng | Dùng khi muốn chấm qua CLI tương tác hoặc công cụ văn bản |
 | `v2_mutants_sample_164_context.csv` | Bảng gốc đối chiếu dự đoán C2 v2 (**không mở khi đang chấm**) | Đầy đủ `predicted_equivalent`, `stage2_confidence`, `slm_counterexample`, `slm_reason` |
 
 > **Nguyên tắc độc lập:** Hai người chấm làm việc tách biệt, không trao đổi trước khi khóa file và **không mở** `v2_mutants_sample_164_context.csv` cho tới khi hoàn tất gán nhãn.
@@ -29,14 +30,32 @@ Trước khi gán `equivalent`, hãy tự hỏi đột biến có rơi vào 1 tr
 3. **Thay đổi khóa `dict` hoặc chuỗi literal nghiệp vụ** (khóa truy cập, định dạng trả về, tên cờ/trạng thái).
 4. **Thay đổi giá trị mặc định của tham số hàm/phương thức** (`def f(x=1)` → `def f(x=2)` hoặc `None`).
 
-## 4. Hai cách gán nhãn
+## 4. Ba cách gán nhãn
 
-### Cách 1: Google Sheets / Microsoft Excel
-1. Mở `experiments/labels/v2_blind_rater1.csv` (người 1) hoặc `v2_blind_rater2.csv` (người 2).
-2. Chỉ điền 3 cột cuối: `label` (`equivalent` / `killable` / `unsure`), `reason` (ghi chú ngắn, có thể kèm phản ví dụ nếu chọn `killable`), và `rater` (`rater1` hoặc `rater2`).
-3. Không sửa/xóa cột `mutant_id`; lưu lại đúng định dạng **UTF-8 CSV**.
+### Cách 1: Microsoft Excel / Google Sheets (`.xlsx` — giống bản 1, tiện nhất)
+1. Mở `experiments/labels/v2_blind_rater1.xlsx` (hoặc bản trên Google Drive trong thư mục `PyMutRoute_v2_main`) cho Người 1, và `v2_blind_rater2.xlsx` cho Người 2.
+2. Trên tab `Mutants`, chỉ cần điền **2 cột màu vàng**:
+   - `label`: bấm dropdown chọn `equivalent` / `killable` / `unsure` (tự tô màu xanh/cam/vàng).
+   - `reason`: ghi chú ngắn (có thể kèm phản ví dụ nếu chọn `killable`).
+3. Cột `rater` đã điền sẵn `rater1` / `rater2`; **không xóa hoặc sửa cột `mutant_id`**.
+4. Theo dõi tiến độ trực tiếp ở tab `Huong_dan` (công thức `COUNTA`/`COUNTIF`).
+5. **Lưu lại đúng `.xlsx`** (không cần chuyển sang CSV) — gửi lại cả 2 file `.xlsx` là chấm điểm được ngay.
 
-### Cách 2: CLI tương tác (tự lưu tiến độ, dừng giữa chừng được)
+### Cách 2: Chuyển đổi CSV hoặc sinh lại `.xlsx` (nếu cần)
+```bash
+# Sinh lại file Excel mù từ CSV (dùng /usr/bin/python3 có python3-openpyxl)
+/usr/bin/python3 experiments/labels/export_excel.py \
+  --src experiments/labels/v2_blind_rater1.csv \
+  --out experiments/labels/v2_blind_rater1.xlsx \
+  --rater rater1
+
+# Chuyển file .xlsx đã chấm về CSV mù (không cần openpyxl)
+.venv/bin/python -m experiments.labels.label_mutants import-xlsx \
+  --xlsx experiments/labels/v2_blind_rater1.xlsx \
+  --out experiments/labels/v2_blind_rater1.csv
+```
+
+### Cách 3: CLI tương tác trên CSV (tự lưu tiến độ)
 ```bash
 # Người chấm 1
 .venv/bin/python -m experiments.labels.label_mutants label \
@@ -49,15 +68,17 @@ Trước khi gán `equivalent`, hãy tự hỏi đột biến có rơi vào 1 tr
 
 Phím tắt: `e` = `equivalent`, `k` = `killable`, `u` = `unsure`, `s` = bỏ qua tạm, `q` = lưu và thoát. CLI tự giữ nguyên lược đồ cột mù (không lộ dự đoán SLM).
 
-## 5. Lệnh chấm điểm sau khi hoàn tất 2 phiếu
+## 5. Lệnh chấm điểm trực tiếp từ `.xlsx` (hoặc `.csv`)
 
 ```bash
 .venv/bin/python -m experiments.labels.label_mutants evaluate \
-  experiments/labels/v2_blind_rater1.csv \
-  --secondary-csv experiments/labels/v2_blind_rater2.csv \
+  experiments/labels/v2_blind_rater1.xlsx \
+  --secondary-csv experiments/labels/v2_blind_rater2.xlsx \
   --predictions-csv experiments/labels/v2_mutants_sample_164_context.csv \
   --out-csv results/summary/v2_c2_dual_rater_164.csv
 ```
+
+*(Đọc trực tiếp `.xlsx` bằng thư viện chuẩn Python `zipfile`/`xml` — không cần cài `openpyxl` trong `.venv`.)*
 
 ## 6. Lưu ý thống kê quan trọng (minh bạch khoa học)
 
