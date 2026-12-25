@@ -15,7 +15,7 @@
 | Line / Branch Coverage | `89,04%` / `82,27%` | `≥ 89%` / `≥ 82%` | `87,10%` / `80,29%` (đối xứng 19 repo `n=57`: `90,34%` / `83,44%` vs `95,41%` / `90,27%`) | **Đạt khi loại lỗi benchmark** |
 | Tiết kiệm chi phí API | `-25,02%` vs `v1_llm_only` | `≥ 25%` vs Pure-LLM | **`-24,89%`** vs `v2_pure_llm` (`n=57`: `-23,66%`); **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` | **Đạt (p_adj = 9,54e-5)** |
 | Ý nghĩa thống kê (Holm–Bonferroni) | `MS_all` vs CoverUp NS | `p_adj < 0,05` | Thời gian & chi phí vs `v1_full`: **`p_adj = 7,64e-6`**; chi phí vs `v2_pure_llm`: **`p_adj = 9,54e-5`** | **Đạt** |
-| C2 Filter Precision / `κ` | `33,33%`, `κ = 0,2462` | `≥ 70%`, `κ ≥ 0,60` | Phản chứng Rater-1: **`58,33%`** (theo dòng) / **`63,64%`** (`raise` nhiều dòng), `0/9` & `0/22` loại nhầm; **chấm mù `164` mẫu live (`rater1`)**: **`100,00%` Spec, `83,70%` NPV/Acc**, `22/135` FN (`18/22` CE ảo giác), Precision live `N/A` (0 pos), 1 người chấm nên không tính mới `κ` | Hoàn tất (1 người chấm) |
+| C2 Filter Precision / `κ` | `33,33%`, `κ = 0,2462` | `≥ 70%`, `κ ≥ 0,60` | Counterfactual Rater-1: **`58,33%`** (theo dòng) / **`63,64%`** (`raise` nhiều dòng), `0/9` & `0/22` loại nhầm; **blind labeling `164` mẫu live (`rater1`)**: **`100,00%` Spec, `83,70%` NPV/Acc**, `22/135` FN (`18/22` hallucinated CE), Precision live `N/A` (0 pos), 1 rater nên không tính mới `κ` | Hoàn tất (1 rater) |
 | Tái lập & Toàn vẹn | `MANIFEST` lỗi `52/60` | `100%` xanh | `make verify` (`278` tests) & `MANIFEST.sha256` `58/58` verified | **Đạt** |
 
 ---
@@ -34,7 +34,7 @@ Toàn bộ pha sinh test được chạy trên cùng phần cứng **Google Cola
 | `v1_slm_only` | `4,59%` / `1,84%` | `45,71%` | `21,76%` | `9,16%` | `\$0,0000` | `—` | `36,94 phút` |
 | `v1_pynguin` | `8,77%` / `0,00%` | `18,70%` | `56,34%` | `41,82%` | `\$0,0000` | `—` | `4,81 phút` |
 
-*(Ghi chú minh bạch chi phí: bảng trên dùng đơn giá nội bộ chuẩn DeepSeek của PyMutRoute; gateway `1gw.gwai.cloud` thực tính `≈ 2,97×` đồng nhất cho cả `v2_full` và `v2_pure_llm`, nên tỷ lệ tiết kiệm tương đối `24,89%` không đổi.)*
+*(Ghi chú minh bạch chi phí: bảng trên dùng đơn giá nội benchmark DeepSeek của PyMutRoute; gateway `1gw.gwai.cloud` thực tính `≈ 2,97×` đồng nhất cho cả `v2_full` và `v2_pure_llm`, nên tỷ lệ tiết kiệm tương đối `24,89%` không đổi.)*
 
 **Kiểm định Wilcoxon ghép cặp + Holm–Bonferroni + Vargha–Delaney $\hat{A}_{12}$ (`n = 20` dự án):**
 - **`v2_full` vs `v1_full`:** Thời gian **`-90,34%`** (`p_adj = 7,64e-6`, $\hat{A}_{12} = 0,000$ large); Chi phí **`-33,24%`** (`p_adj = 7,64e-6`, $\hat{A}_{12} = 0,335$ medium); `MS_all` `+0,55 pp` (ns), `MS_cov` `+3,83 pp` (ns).
@@ -48,7 +48,7 @@ Toàn bộ pha sinh test được chạy trên cùng phần cứng **Google Cola
 
 ## 3. Kết quả Gói 2: Predictive Tri-Zone (LOFO Strict) & Speed Ablation (`30/30`, `seed=42`, 6 dự án lõi)
 
-**Huấn luyện XGBoost chống rò rỉ dữ liệu:** Mô hình được huấn luyện lại trên `1,056` symbol của `v2_full` với hiệu chuẩn Platt lồng nhau (nested inner-LOFO), đạt **`ROC-AUC = 0,7103`** (tăng từ `0,6817` ở v1.0), **`PR-AUC = 0,9620`** (`fuzzy_family = 0,7487`, `rlcard_family = 0,7407`, `stock_family = 0,7618`). Ngưỡng Tri-Zone được hiệu chỉnh theo biên Pareto sang **`(0,85, 0,92)`** (`16,2% / 24,4% / 59,4%` toàn tập; `0` lượt leo thang nhầm trên 6 dự án lõi `seed=42`).
+**Huấn luyện XGBoost chống rò rỉ dữ liệu:** Mô hình được huấn luyện lại trên `1,056` symbol của `v2_full` với hiệu chuẩn Platt lồng nhau (nested inner-LOFO), đạt **`ROC-AUC = 0,7103`** (tăng từ `0,6817` ở v1.0), **`PR-AUC = 0,9620`** (`fuzzy_family = 0,7487`, `rlcard_family = 0,7407`, `stock_family = 0,7618`). Ngưỡng Tri-Zone được hiệu chỉnh theo biên Pareto sang **`(0,85, 0,92)`** (`16,2% / 24,4% / 59,4%` toàn tập; `0` lượt escalation nhầm trên 6 dự án lõi `seed=42`).
 
 | Cấu hình (`seed=42`, 6 repo) | TB/repo | Tổng (`6` repo) | `ΔT` vs `v2_full` | `MS_all` | `MS_cov` | SLM / LLM | Chi phí (`\$`) | `ΔC` vs `v2_full` | `ΔC` vs `pure_llm` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -60,7 +60,7 @@ Toàn bộ pha sinh test được chạy trên cùng phần cứng **Google Cola
 | `no_early_stop` | `6,60m` | `39,60m` | **`+26,5%`** | `79,79%` | `87,38%` | `214 / 196` | `\$0,2432` | **`+36,6%`** | `-9,4%` |
 | `no_parallel` (`W=1`) | **`16,68m`** | **`100,06m`** | **`+219,6%`** (`3,20×`) | `75,39%` | `85,06%` | `220 / 168` | `\$0,1899` | `+6,7%` | `-29,3%` |
 
-*\*Ngoại lệ `slugify` (`16,67%`) do symbol chính `slugify.slugify.slugify` đi thẳng LLM và dừng sau 2 lỗi Phase A. Trên `5/6` dự án còn lại, `v2_predictive_trizone` đạt **`MS_all = 83,48%`** (`+8,06 pp` so với `v2_full` `75,42%`, sát `pure_llm` `84,20%`), giảm **`57,9%`** lượt SLM và **`78,8%`** `phase_a_slm_s`.*
+*\*Outlier `slugify` (`16,67%`) do symbol chính `slugify.slugify.slugify` đi thẳng LLM và dừng sau 2 lỗi Phase A. Trên `5/6` dự án còn lại, `v2_predictive_trizone` đạt **`MS_all = 83,48%`** (`+8,06 pp` so với `v2_full` `75,42%`, sát `pure_llm` `84,20%`), giảm **`57,9%`** lượt SLM và **`78,8%`** `phase_a_slm_s`.*
 
 **Kết luận chính từ Ablation:** (1) **Parallel Execution** là yếu tố tăng tốc lớn nhất (`3,20×`); (2) **Batch Killing** giảm đồng thời thời gian (`+30,1%` khi tắt, `mutmut_exec_s` `3,24×`) và chi phí (`+16,1%` khi tắt); (3) **Adaptive Early Stopping** tạo điểm cân bằng Pareto rõ rệt (`+26,5%` thời gian / `+36,6%` chi phí vs `+3,36 pp` `MS_all`); (4) **Persistent/Incremental Mutation** trung tính trên `mutmut 3.8` (`-6,7%` thời gian, `+6,6%` chi phí).
 
@@ -68,7 +68,7 @@ Toàn bộ pha sinh test được chạy trên cùng phần cứng **Google Cola
 
 ## 4. Hạn chế trung thực & Kế hoạch hoàn thiện cuối (`V2.2.3`, `V2.6`)
 
-1. **Bộ lọc C2 (`V2.2.3`):** Kiểm toán phản chứng Rater-1 nâng Precision lên `58,33%` / `63,64%` (`0/9` & `0/22` loại nhầm) và thực tế ghi nhận `0/549` dương tính Tầng 2. Đã hoàn tất **chấm mù 1 người chấm (`rater1`, `164/164` mẫu live `seed_42`, Excel `v2_blind_rater1.xlsx`)**: `113` killable / `22` equivalent / `29` unsure (`135` dứt khoát → **`100,00%` Specificity**, **`83,70%` NPV/Acc**, `22/135 = 16,30%` FN với `18/22` do SLM 7B ảo giác phản ví dụ, `4/22` cú pháp bề mặt; 1 người chấm nên không có `κ` mới, Precision live `N/A`). Hướng khắc phục chính: *executable counterexample verification*.
+1. **Bộ lọc C2 (`V2.2.3`):** counterfactual audit Rater-1 nâng Precision lên `58,33%` / `63,64%` (`0/9` & `0/22` loại nhầm) và thực tế ghi nhận `0/549` positive Tầng 2. Đã hoàn tất **blind labeling 1 rater (`rater1`, `164/164` mẫu live `seed_42`, Excel `v2_blind_rater1.xlsx`)**: `113` killable / `22` equivalent / `29` unsure (`135` definitive → **`100,00%` Specificity**, **`83,70%` NPV/Acc**, `22/135 = 16,30%` FN với `18/22` do SLM 7B hallucinated counterexample, `4/22` cú pháp bề mặt; 1 rater nên không có `κ` mới, Precision live `N/A`). Hướng khắc phục chính: *executable counterexample verification*.
 2. **Đánh đổi Cascaded vs Pure-LLM:** Trong cùng v2.0, `v2_full` thắng rõ về chi phí (`-24,9%`, `p_adj = 9,54e-5`) và hiệu suất chi phí (`16,36` vs `13,70`), nhưng thấp hơn về `MS_all` thô (`71,60%` vs `79,85%`). `v2_predictive_trizone` giải quyết phần lớn khoảng cách chất lượng trên `5/6` dự án (`83,48%`), đồng thời là minh chứng thực nghiệm rõ cho bài toán đánh đổi thời gian–chi phí–chất lượng.
 3. **Lỗi benchmark `doudizhu` (PA1+ đối xứng):** Giữ nguyên toàn bộ `60/60` lượt trong trung bình chính; báo cáo độ nhạy đối xứng trên 19 dự án sạch (`n=57`/phương pháp) vì cả `v2_full` (`2/3` seed) lẫn `v2_pure_llm` (`3/3` seed) đều dính lỗi đọc đường dẫn tương đối `././jsondata/card_type.json` của `doudizhu` (`v2_full`: `MS_all = 74,32%`, `Line = 90,34%`, `Branch = 83,44%`, `17,07 MS/1¢` vs `v2_pure_llm`: `84,05%`, `95,41%`, `90,27%`, `14,73 MS/1¢`, tiết kiệm `-23,66%` chi phí).
 4. **Hoàn thiện nộp bài (`V2.6`):** Đã cập nhật SOTA (`Straubinger et al.`, `AdverTest`, Meta ACH DOI), đồng bộ toàn bộ bảng/biểu đồ v2 vào bản thảo `paper/`, quyển `thesis/` và slide bảo vệ; còn đóng gói Anonymous Artifact và `paper/submissions/*`.

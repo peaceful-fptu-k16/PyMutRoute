@@ -86,7 +86,7 @@ Tôi xin cam đoan toàn bộ nội dung đề án \textit{``Nghiên cứu và p
 thống sinh kiểm thử đơn vị tự động tối ưu chi phí cho dự án Python kết hợp định
 tuyến mô hình ngôn ngữ và kiểm thử đột biến''} là công trình nghiên cứu độc lập
 của cá nhân tôi dưới sự hướng dẫn học thuật tại FPT School of Business and
-Technology, FPT University, Vietnam. Mọi số liệu thực nghiệm, nhật ký chạy mô
+Technology, FPT University, Vietnam. Mọi số liệu thực nghiệm, log chạy mô
 hình và mã nguồn đối chứng được thu thập trung thực, bảo toàn nguyên trạng các
 trường hợp ngoại lệ, và có khả năng tái lập đầy đủ qua gói mã nguồn mở kèm mã
 kiểm~chứng~SHA-256.
@@ -104,7 +104,7 @@ Vietnam} đã tận tình hướng dẫn, đóng góp nhiều ý kiến chuyên 
 điều kiện thuận lợi trong suốt quá trình nghiên cứu, thiết kế và hoàn thiện đề
 án Thạc~sĩ~này.
 
-Tác giả cũng xin cảm ơn cộng đồng mã nguồn mở đứng sau các bộ chuẩn đánh giá và
+Tác giả cũng xin cảm ơn cộng đồng mã nguồn mở đứng sau các benchmark và
 công cụ nền tảng như MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}
 và họ mô hình \texttt{Qwen2.5-Coder}, những đóng góp này đã giúp toàn bộ chuỗi
 thực nghiệm đối chứng đa seed và gói tái lập mở của đề án được kiểm chứng minh
@@ -118,25 +118,25 @@ bạch và tái~lập~hoàn~chỉnh.
 \chapter*{Tóm tắt đề án}
 \addcontentsline{toc}{chapter}{Tóm tắt đề án}
 Đề án thiết kế, hiện thực hóa và đánh giá thực nghiệm hệ thống
-\textbf{PyMutRoute} (\texttt{v0.2.0}), một khung sinh ca kiểm thử đơn vị tự động
+\textbf{PyMutRoute} (\texttt{v0.2.0}), một khung sinh unit test case tự động
 tối ưu chi phí API cho các dự án Python đa tệp thông qua ba đóng góp kỹ thuật
-hiệp đồng: (C1) cắt lát ngữ cảnh liên tệp theo đồ thị lời gọi có ngân sách
-token; (C2) bộ lọc đột biến tương đương hai tầng (luật AST tĩnh, TCE, Hard
+hiệp đồng: (C1) cross-file context slicing theo call graph có ngân sách
+token; (C2) bộ lọc equivalent mutant hai tầng (luật AST tĩnh, TCE, Hard
 Non-Equivalent Veto Guards + bộ phân loại SLM \emph{counterexample-first}); và
-(C3) bộ định tuyến phân tầng SLM$\rightarrow$LLM dẫn hướng thực thi kèm bộ
+(C3) bộ cascaded routing SLM$\rightarrow$LLM dẫn hướng thực thi kèm bộ
 bảo vệ ngân sách USD và tùy chọn Tri-Zone XGBoost. Ở bản v1.0 (300 lượt
 MultiFileTest + 26 lỗi BugsInPy), PyMutRoute đạt \textbf{71,06\%}
 MS\textsubscript{all} (\textbf{73,68\%} trên 7 họ), giảm \textbf{25,02\%} chi
 phí API so với Pure-LLM ($p < 0{,}001$) và phát hiện \textbf{57,7\%} lỗi thực tế
 (gấp 7,5 lần CoverUp). Ở bản nâng cấp \textbf{v2.0} (150 lượt sạch trên Colab
 L4: 120 lượt chính + 30 lượt ablation Gói~2), song song hóa có giới hạn
-($W=6$), batch killing ($B=3$), dừng sớm thích ứng và gia cố C2 v2 giúp rút
+($W=6$), batch killing ($B=3$), adaptive early stopping và gia cố C2 v2 giúp rút
 ngắn \textbf{90,34\%} thời gian thực thi (\textbf{10,35$\times$}: $63{,}22
 \rightarrow \mathbf{6{,}11}$ phút/repo, $p_{\text{adj}} = 7{,}64 \times 10^{-6}$),
 tiết kiệm \textbf{24,89\%} chi phí so với \texttt{v2\_pure\_llm}
 ($p_{\text{adj}} = 9{,}54 \times 10^{-5}$), dẫn đầu hiệu suất chi phí
 (\textbf{16,36 MS/1\textcent} tại \textbf{71,60\%} MS\textsubscript{all},
-\textbf{83,63\%} MS\textsubscript{cov}), nâng Precision phản chứng C2 từ
+\textbf{83,63\%} MS\textsubscript{cov}), nâng counterfactual Precision C2 từ
 \textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} đủ AST \texttt{raise},
 0 FN mới) và đạt \textbf{0/549} FP Tầng~2 thực tế trên 27.546~đột~biến.
 
@@ -557,7 +557,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                 "__U4__": "UC-04: Web Dashboard",
                 "__U5__": "UC-05: Dự toán USD" if vi else "UC-05: Cost Estimator",
                 "__PIPE__": (
-                    r"Lõi điều phối\\[4pt]C1 (Cắt lát)\\+ Pha A/B\\(C2 + C3)"
+                    r"Lõi điều phối\\[4pt]C1 (Slicer)\\+ Pha A/B\\(C2 + C3)"
                     if vi
                     else r"Core Engine\\[4pt]C1 (Slicer)\\+ Phase A/B\\(C2 + C3)"
                 ),
@@ -799,12 +799,12 @@ def _tikz_diagram(idx: int, lang: str) -> str:
             tpl,
             {
                 "__SCAP__": (
-                    "Biểu đồ trình tự UML xử lý một biểu tượng (C1, Pha A/B, C3)"
+                    "Biểu đồ trình tự UML xử lý một symbol (C1, Pha A/B, C3)"
                     if vi
                     else "UML sequence diagram across C1, Phase A, Phase B, and C3"
                 ),
                 "__CAP__": (
-                    "Biểu đồ trình tự UML chu trình xử lý ký hiệu qua C1, Pha A, B và~C3."
+                    "Biểu đồ trình tự UML chu trình xử lý symbol qua C1, Pha A, B và~C3."
                     if vi
                     else "UML sequence diagram across C1, Phase A, Phase B (C2), and~C3."
                 ),
@@ -814,13 +814,13 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                     else "Phase A: Coverage Loop (C3 + Budget Guard)"
                 ),
                 "__PB__": (
-                    "Pha B: Kiểm thử đột biến + Bộ lọc C2 + Diệt mutant"
+                    "Pha B: Mutation + Bộ lọc C2 + Kill mutant"
                     if vi
                     else "Phase B: Mutation + C2 Filter + Mutant Killing"
                 ),
                 "__M6__": r"\texttt{M\_act} (AST \$0 $\rightarrow$ SLM $T{=}0$)",
                 "__M7__": (
-                    "Diệt mutant (không tụt độ phủ)" if vi else "Kill mutant (no cov regression)"
+                    "Kill mutant (không tụt coverage)" if vi else "Kill mutant (no cov regression)"
                 ),
                 "__M8__": (
                     r"Lưu $t^\star$ + \texttt{checkpoint.jsonl}"
@@ -864,7 +864,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                 else "Physical deployment topology across host, sandbox, and tiers"
             ),
             "__CAP__": (
-                "Kiến trúc triển khai vật lý giữa máy trạm, hộp cát Docker và hai tầng mô~hình."
+                "Kiến trúc triển khai vật lý giữa máy trạm, Docker sandbox và hai tầng mô~hình."
                 if vi
                 else "Physical deployment topology across host, Docker sandbox, and LLM~tiers."
             ),
@@ -874,10 +874,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                 else r"\textbf{Host / CI Runner}\\CLI, Dashboard, Core C1/C2-S1/C3"
             ),
             "__H2__": (
-                r"\textbf{Hộp cát Docker (\texttt{-{}-network=none})}"
-                r"\\\texttt{pytest}, \texttt{mutmut}, \texttt{SIGKILL}"
-                if vi
-                else r"\textbf{Docker Sandbox (\texttt{-{}-network=none})}"
+                r"\textbf{Docker Sandbox (\texttt{-{}-network=none})}"
                 r"\\\texttt{pytest}, \texttt{mutmut}, \texttt{SIGKILL}"
             ),
             "__H3__": (
@@ -888,7 +885,7 @@ def _tikz_diagram(idx: int, lang: str) -> str:
                 r"\\\texttt{Qwen2.5-Coder-7B-Instruct} (\$0)"
             ),
             "__H4__": (
-                r"\textbf{Tầng 2: Frontier LLM API}\\\texttt{deepseek-v4-pro} (Khi leo thang)"
+                r"\textbf{Tầng 2: Frontier LLM API}\\\texttt{deepseek-v4-pro} (Khi escalate)"
                 if vi
                 else r"\textbf{Tier 2: Frontier LLM API}\\\texttt{deepseek-v4-pro} (Escalated)"
             ),
@@ -962,20 +959,16 @@ def _tikz_ch3_pipeline(lang: str) -> str:
                 if vi
                 else "End-to-end synergistic architecture uniting C1, Phase A, B (C2), and~C3."
             ),
-            "__R0__": (
-                r"\textbf{Kho mã đa tệp}\\Python AST +\\Đồ thị lời gọi"
-                if vi
-                else r"\textbf{Multi-File Repo}\\Python AST +\\Call Graph"
-            ),
+            "__R0__": r"\textbf{Multi-File Repo}\\Python AST +\\Call Graph",
             "__C1__": (
-                r"\textbf{C1: Bộ cắt lát ngữ cảnh}\\Phân giải import/re-export"
+                r"\textbf{C1: Context Slicer}\\Phân giải import/re-export"
                 r"\\Ngân sách $B_{\text{ctx}}$, $\sigma$"
                 if vi
                 else r"\textbf{C1: Context Slicer}\\Relative/re-export AST"
                 r"\\Budget $B_{\text{ctx}}$, score $\sigma$"
             ),
             "__PA__": (
-                r"\textbf{Pha A: Sinh \& Sửa}\\Độ phủ dòng/nhánh\\(\texttt{pytest-cov})"
+                r"\textbf{Pha A: Sinh \& Sửa}\\Line/branch coverage\\(\texttt{pytest-cov})"
                 if vi
                 else r"\textbf{Phase A: Coverage}\\Generate \& repair\\(\texttt{pytest-cov})"
             ),
@@ -987,12 +980,12 @@ def _tikz_ch3_pipeline(lang: str) -> str:
                 r"\\AST (\$0) $\rightarrow$ SLM ($T{=}0$)"
             ),
             "__OUT__": (
-                r"\textbf{Bộ test đã xác minh}\\Pass 100\% +\\Nhật ký SHA-256"
+                r"\textbf{Test suite đã xác minh}\\Pass 100\% +\\Log SHA-256"
                 if vi
                 else r"\textbf{Verified Suite}\\100\% passing +\\SHA-256 JSONL"
             ),
             "__C3__": (
-                r"\textbf{C3: Bộ định tuyến phân tầng \& Budget Guard}"
+                r"\textbf{C3: Cascaded Router \& Budget Guard}"
                 r"\\$f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$"
                 r" \;|\; Trần $c < C_{\max}$"
                 if vi
@@ -1008,7 +1001,7 @@ def _tikz_ch3_pipeline(lang: str) -> str:
                 r"\\(\$0.00 API, \texttt{temp=0.2/0.0})"
             ),
             "__T2__": (
-                r"\textbf{Tầng 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Chỉ gọi khi leo thang"
+                r"\textbf{Tầng 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Chỉ gọi khi escalate"
                 if vi
                 else r"\textbf{Tier 2: Frontier LLM}\\\texttt{deepseek-v4-pro}\\Escalated only"
             ),
@@ -1064,7 +1057,7 @@ def _pgfplots_pareto(lang: str) -> str:
                 else "Mean Tier~2 API Cost per 20-Project Run (USD)"
             ),
             "__YLAB__": (
-                r"Điểm đột biến TB MS\textsubscript{all} (\%)"
+                r"Mutation Score TB MS\textsubscript{all} (\%)"
                 if vi
                 else r"Mean Mutation Score MS\textsubscript{all} (\%)"
             ),
@@ -1073,19 +1066,19 @@ def _pgfplots_pareto(lang: str) -> str:
             "__FULL__": (
                 r"PyMutRoute Full (\$1,31; 71,1\%)" if vi else r"PyMutRoute Full (\$1.31; 71.1\%)"
             ),
-            "__DSLM__": "Pure-SLM (Bị trị)" if vi else "Pure-SLM (Dominated)",
+            "__DSLM__": "Pure-SLM (Dominated)",
             "__DLLM__": (
-                r"Pure-LLM\\(\$1,75; 68,8\%; Bị trị)"
+                r"Pure-LLM\\(\$1,75; 68,8\%; Dominated)"
                 if vi
                 else r"Pure-LLM\\(\$1.75; 68.8\%; Dominated)"
             ),
             "__SCAP__": (
-                "Biên tối ưu Pareto giữa chi phí API và điểm đột biến (MultiFileTest)"
+                "Biên Pareto giữa chi phí API và Mutation Score (MultiFileTest)"
                 if vi
                 else "Cost--effectiveness Pareto frontier on MultiFileTest"
             ),
             "__CAP__": (
-                "Biên tối ưu Pareto giữa Chi phí API và Điểm đột biến trên 300 lượt~MultiFileTest."
+                "Biên Pareto giữa chi phí API và Mutation Score trên 300 lượt~MultiFileTest."
                 if vi
                 else "Cost--Effectiveness Pareto Frontier across 300 MultiFileTest~runs."
             ),
@@ -1205,12 +1198,12 @@ def _pgfplots_v2_speed_cost_pareto(lang: str) -> str:
             "__C1__": "2,63" if vi else "2.63",
             "__C2__": "3,50" if vi else "3.50",
             "__SCAP__": (
-                "Biên tốc độ--điểm đột biến PyMutRoute v2.0 trên 20 dự án"
+                "Biên tốc độ--Mutation Score PyMutRoute v2.0 trên 20 dự án"
                 if vi
                 else "PyMutRoute v2.0 speed--mutation frontier across 20 repositories"
             ),
             "__CAP__": (
-                r"Biên tốc độ--điểm đột biến v2.0 trên 20 dự án (60 lượt/phương pháp): thời gian"
+                r"Biên tốc độ--Mutation Score v2.0 trên 20 dự án (60 lượt/phương pháp): thời gian"
                 r" giảm từ 63,22 xuống 6,11 phút/dự án, chi phí 60 lượt chỉ~\$2,6260."
                 if vi
                 else r"v2.0 speed--mutation frontier across 20 repositories (60 runs/method):"
@@ -1325,7 +1318,7 @@ def _pgfplots_v2_ablation_speedup(lang: str) -> str:
             ),
             "__CAP__": (
                 r"Ablation tốc độ cùng phần cứng trên 6 dự án lõi (\texttt{seed=42}, Colab L4):"
-                r" bỏ song song hóa/bộ nhớ đệm làm chậm $3{,}20\times$~($+219{,}6\%$)."
+                r" bỏ song song hóa/cache làm chậm $3{,}20\times$~($+219{,}6\%$)."
                 if vi
                 else r"Same-hardware speed ablation on 6 core repositories (\texttt{seed=42},"
                 r" Colab L4): removing parallelism/caching costs $3.20\times$ latency"
