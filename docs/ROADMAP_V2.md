@@ -14,7 +14,7 @@
 | Tiết kiệm chi phí API | `-25,02%` vs `llm_only` (`$1,31` vs `$1,75`/seed) | `≥ 25%` vs `Pure-LLM` sạch | **`-24,89%`** vs `v2_pure_llm` (`$2,626` vs `$3,496`/60 runs; `n=57`: `-23,66%`); **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` |
 | C2 Filter Precision / `κ` | `33,33%` (`14/21` FP), `κ = 0,2462` | `Precision ≥ 70%`, `κ ≥ 0,60` | Phản chứng 180 mẫu vàng (Rater-1): **`58,33%`** / **`63,64%`** (`0/9` & `0/22` loại nhầm); **chấm mù live `164` mẫu (`rater1`)**: **`100,00%` Spec, `83,70%` NPV/Acc**, `22/135` FN (`18/22` CE ảo giác), Precision live `N/A` (0 pos), 1 người chấm nên không tính mới `κ` |
 | Ý nghĩa thống kê | `MS_all` vs CoverUp `p = 0,1536` (NS); `n = 7` | Holm–Bonferroni `p_adj < 0,05` từ code | **Đạt:** `v2_full` vs `v1_full` thời gian & chi phí `p_adj = 7,64e-6`; vs `v2_pure_llm` chi phí `p_adj = 9,54e-5` (`n = 20`) |
-| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | `make verify` & `make reproduce` xanh `100%` | **Đạt:** `make verify` xanh (`275` tests), `MANIFEST.sha256` `58/58` verified |
+| Tái lập & Toàn vẹn | `MANIFEST --verify` lỗi `52/60`; `3` bug lõi 🔴 | `make verify` & `make reproduce` xanh `100%` | **Đạt:** `make verify` xanh (`278` tests), `MANIFEST.sha256` `58/58` verified |
 
 ## 2. Phân rã Thực đo Đóng góp Từng Tối ưu (`seed=42`, 6 dự án lõi, `30/30` tổ hợp sạch)
 

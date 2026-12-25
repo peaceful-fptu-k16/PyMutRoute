@@ -3,7 +3,7 @@
 
 \tool{} is organized as a modular, interface-first pipeline over multi-file Python repositories (Figure~\ref{fig:arch}). Given a repository $R$ and target package $P$, the system indexes all symbols in $P$, slices minimal cross-file context for each target symbol $s$ (Section~\ref{sec:c1}), executes an iterative two-phase generation loop (Phase~A for compilation/coverage and Phase~B for mutation killing) with two-stage equivalent mutant filtering (Section~\ref{sec:c2}), and governs every model call through a deterministic cascaded SLM$\rightarrow$LLM router with a global budget guard (Section~\ref{sec:c3}). Algorithm~\ref{alg:pymutroute} summarizes the end-to-end per-symbol agent loop.
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -40,8 +40,8 @@
 \label{fig:arch}
 \end{figure*}
 
-\begin{algorithm}[t]
-\caption{\tool{} Per-Symbol Execution-Guided Agent Loop}
+\begin{algorithm}[!t]
+\caption{\tool{} Per-Symbol Agent Loop}
 \label{alg:pymutroute}
 \scriptsize
 \begin{algorithmic}[1]
@@ -121,16 +121,16 @@ where $\mathcal{C}_{\text{cross}}(s)$ is the set of unique resolved callees with
 \subsection{C2: Two-Stage Equivalent Mutant Filter}
 \label{sec:c2}
 
-We explicitly separate \emph{infrastructure-level search-space reduction} from \emph{semantic equivalent mutant filtering}. In Phase~B, \tool{} invokes \texttt{mutmut} with \texttt{mutate\_only\_covered\_lines = true}, an existing \texttt{mutmut} configuration that avoids mutating uncovered lines. While this reduces runtime, it does not eliminate equivalent mutants residing on covered lines. C2 addresses those surviving mutants through a \emph{precision-first} two-stage filter designed to minimize false positives (never discarding killable mutants).
+We explicitly separate \emph{infrastructure-level search-space reduction} from \emph{semantic equivalent mutant filtering}. In Phase~B, \tool{} invokes \texttt{mutmut} with \texttt{mutate\_\allowbreak only\_\allowbreak covered\_\allowbreak lines = true}, an existing \texttt{mutmut} configuration that avoids mutating uncovered lines. While this reduces runtime, it does not eliminate equivalent mutants residing on covered lines. C2 addresses those surviving mutants through a \emph{precision-first} two-stage filter designed to minimize false positives (never discarding killable mutants).
 
 \paragraph{Stage 1: Five Type-Preserving Python AST Rules (\$0 Cost)}
 Because CPython bytecode lacks the aggressive compiler optimizations that enable Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce} in C/C++, Stage~1 (\texttt{AstEquivalenceFilter}) normalizes and compares the original and mutated ASTs under five conservative Python-specific rules (assigning \texttt{confidence = 1.0} upon match):
 \begin{enumerate}
-    \item \texttt{docstring\_or\_comment\_only}: Strips leading string-literal docstrings from modules, classes, and functions and compares normalized ASTs; conservatively disabled if the source references \texttt{\_\_doc\_\_}.
-    \item \texttt{type\_annotation\_only}: Strips parameter annotations, return annotations, and \texttt{AnnAssign} type annotations (preserving defaults and assigned values); disabled if \texttt{get\_type\_hints} or \texttt{\_\_annotations\_\_} is referenced.
-    \item \texttt{dead\_code\_branch}: Prunes statically unreachable AST subtrees---bodies of \texttt{if False:} and \texttt{if [typing.]TYPE\_CHECKING:}, \texttt{else} branches of \texttt{if True:}, and statements following unconditional \texttt{return}/\texttt{raise} within the same block. Mutations to the guard condition itself or to the \texttt{return} statement are never pruned.
-    \item \texttt{logging\_or\_debug\_string}: Normalizes static literal fragments (preserving all interpolated \texttt{\{expr\}} expressions and non-string arguments) inside \texttt{logger.debug(...)} and \texttt{logging.debug(...)} calls, conservatively excluding higher severity levels (\texttt{info}/\texttt{warning}/\texttt{error}).
-    \item \texttt{algebraic\_identity} (Python type-preserving): Matches only identities guaranteed to preserve both runtime value and runtime type in Python: \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} (strictly integer \texttt{0}, excluding \texttt{0.0} and \texttt{bool}); \texttt{a == b} $\leftrightarrow$ \texttt{b == a} and \texttt{a != b} $\leftrightarrow$ \texttt{b != a} for side-effect-free sub-expressions; \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}; and \texttt{not (not e)} $\leftrightarrow$ \texttt{e} only when \texttt{e} is provably boolean (or \texttt{bool(x)} in general). Notably, we \emph{deliberately exclude} \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} (since Python~3 division \texttt{/} coerces \texttt{int} to \texttt{float}, breaking \texttt{isinstance(..., int)}, \texttt{repr()}, and arbitrary-precision integers) and \texttt{x * 1} $\leftrightarrow$ \texttt{x // 1} (which truncates \texttt{float} values).
+    \item \texttt{docstring\_\allowbreak or\_\allowbreak comment\_\allowbreak only}: Strips leading string-literal docstrings from modules, classes, and functions and compares normalized ASTs; conservatively disabled if the source references \texttt{\_\_doc\_\_}.
+    \item \texttt{type\_\allowbreak annotation\_\allowbreak only}: Strips parameter, return, and \texttt{AnnAssign} type annotations while preserving defaults and assigned values; disabled whenever \texttt{get\_type\_hints} or \texttt{\_\_annotations\_\_} appears.
+    \item \texttt{dead\_\allowbreak code\_\allowbreak branch}: Prunes statically unreachable AST subtrees---bodies of \texttt{if False:} and \texttt{if [typing.]TYPE\_CHECKING:}, \texttt{else} branches of \texttt{if True:}, and statements following unconditional \texttt{return}/\allowbreak\texttt{raise} within the same block. Mutations to the guard condition itself or to the \texttt{return} statement are never pruned.
+    \item \texttt{logging\_\allowbreak or\_\allowbreak debug\_\allowbreak string}: Normalizes static literal fragments (preserving all interpolated \texttt{\{expr\}} expressions and non-string arguments) inside \texttt{logger.debug(...)} and \texttt{logging.debug(...)} calls, conservatively excluding higher severity levels (\texttt{info}/\texttt{warning}/\texttt{error}).
+    \item \texttt{algebraic\_\allowbreak identity} (Python type-preserving): Matches only identities guaranteed to preserve both runtime value and runtime type in Python: \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} (strictly integer \texttt{0}, excluding \texttt{0.0} and \texttt{bool}); \texttt{a == b} $\leftrightarrow$ \texttt{b == a} and \texttt{a != b} $\leftrightarrow$ \texttt{b != a} for side-effect-free sub-expressions; \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}; and \texttt{not (not e)} $\leftrightarrow$ \texttt{e} only when \texttt{e} is provably boolean (or \texttt{bool(x)} in general). Notably, we \emph{deliberately exclude} \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} (since Python~3 division \texttt{/} coerces \texttt{int} to \texttt{float}, breaking \texttt{isinstance(..., int)}, \texttt{repr()}, and arbitrary-precision integers) and \texttt{x * 1} $\leftrightarrow$ \texttt{x // 1} (which truncates \texttt{float} values).
 \end{enumerate}
 
 \paragraph{Stage 2: Conservative SLM Semantic Classifier}
@@ -139,12 +139,12 @@ Stage~1 short-circuits on match. Only surviving mutants not classified by Stage~
 \subsection{C3: Execution-Guided Cascaded Routing and Budget Guard}
 \label{sec:c3}
 
-\tool{} models routing as a pure, deterministic function $\pi(\text{state}) \rightarrow (\text{tier}, \text{escalated}, \text{trigger})$ operating on an immutable snapshot $\text{state} = (f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$, where $f_{\text{fail}}$ counts consecutive execution/syntax failures, $r_{\text{mut}}$ counts failed mutant-killing rounds on the current actionable mutant, $\sigma$ is \texttt{cross\_file\_complexity} from Eq.~\eqref{eq:cross_file_complexity}, and $c$ is cumulative USD spend.
+\tool{} models routing as a pure function $\pi(\text{state}) \rightarrow (\text{tier}, \text{escalated}, \text{trigger})$ over an immutable snapshot $\text{state} = (f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$, where $f_{\text{fail}}$ counts consecutive failures, $r_{\text{mut}}$ counts failed mutant-killing rounds, $\sigma$ is \texttt{cross\_\allowbreak file\_\allowbreak complexity} (Eq.~\ref{eq:cross_file_complexity}), and $c$ is cumulative USD spend.
 
 By default, $\pi$ selects Tier~1 (\texttt{SLM}, trigger \texttt{default\_slm}). Escalation to Tier~2 (\texttt{LLM}) is proposed when any of three deterministic triggers fires, evaluated in strict priority order:
+{\small
 \begin{equation}
 \label{eq:routing_policy}
-\small
 \text{tier}^{\star}(\text{state}) =
 \begin{cases}
 \text{LLM}\;(\text{\texttt{fail\_exceeded}}), & \text{if } f_{\text{fail}} \ge k \\
@@ -153,10 +153,11 @@ By default, $\pi$ selects Tier~1 (\texttt{SLM}, trigger \texttt{default\_slm}). 
 \text{SLM}\;(\text{\texttt{default\_slm}}),   & \text{otherwise}
 \end{cases}
 \end{equation}
+}%
 with default thresholds $(k, m, T) = (2, 1, 5)$. Consecutive failures ($k$) take highest priority because non-executable tests block all coverage and mutation feedback; stubborn mutants ($m$) take second priority as dynamic execution evidence after a suite passes; static complexity ($T$) enables proactive single-turn escalation on heavily coupled functions.
 
 \paragraph{Budget Guard}
-To guarantee strict cost predictability in CI/CD and research budgets, \tool{} enforces a two-layer \emph{Budget Guard} with cap $C_{\max}$. Whenever Eq.~\eqref{eq:routing_policy} proposes \texttt{LLM} but $c \ge C_{\max}$, the router downgrades the request to \texttt{SLM} with trigger \texttt{budget\_cap\_downgrade} (preserving \texttt{default\_slm} labels when SLM was already chosen so trigger statistics remain unbiased). In addition, the outer pipeline and agent loops terminate gracefully once the hard USD cap is exhausted, persisting all completed test files and logs.
+To guarantee strict cost predictability in CI/CD and research budgets, \tool{} enforces a two-layer \emph{Budget Guard} with cap $C_{\max}$. Whenever Eq.~\eqref{eq:routing_policy} proposes \texttt{LLM} but $c \ge C_{\max}$, the router downgrades the request to \texttt{SLM} with trigger \texttt{budget\_\allowbreak cap\_\allowbreak downgrade} (preserving \texttt{default\_slm} labels when SLM was already chosen so trigger statistics remain unbiased). Additionally, the outer pipeline and agent loops halt cleanly once the USD cap is reached, persisting completed test suites and audit logs.
 
 \paragraph{Sandbox Isolation and Anti-Regression Verification}
 Generated test suites run in an isolated subprocess (\texttt{PytestSandboxRunner}) that strips secret environment variables (\texttt{PMR\_*}, \texttt{*\_API\_KEY}, \texttt{*\_SECRET}, \texttt{*\_TOKEN}, \texttt{*\_PASSWORD}) and terminates hung process groups via \texttt{SIGKILL} upon timeout. In Phase~B, a candidate mutant-killing suite $t'$ replaces $t^\star$ only if it passes \texttt{pytest}, kills the target mutant $\mu$, strictly reduces surviving mutants, and causes zero coverage regression relative to $t^\star$.
@@ -164,10 +165,10 @@ Generated test suites run in an isolated subprocess (\texttt{PytestSandboxRunner
 \subsection{PyMutRoute v2.0 Execution Engine, C2 Hardening, and Tri-Zone Routing}
 \label{sec:approach_v2}
 
-To eliminate the latency bottlenecks and Stage-2 false positives surfaced in v1.0 without altering the core C1--C2--C3 synergy, \tool{} \texttt{v0.2.0} introduces four modular upgrades:
+To resolve the latency bottlenecks and Stage-2 false positives observed in v1.0 while keeping the C1--C2--C3 core intact, \tool{} \texttt{v0.2.0} adds four modular upgrades:
 \begin{enumerate}
-    \item \textbf{Bounded Symbol-Level Parallelism and Shared Caching (\texttt{V2.3.3/V2.3.5}):} Independent target symbols execute concurrently via a bounded \texttt{ThreadPoolExecutor} ($W{=}6$ workers) guarded by per-tier concurrency semaphores (matching \texttt{OLLAMA\_NUM\_PARALLEL=6}), HTTP keep-alive pooling, symbol-local Phase~A coverage scoping, deduplicated test targets, and thread-safe memoization of SHA-256 file hashes and C2 verdicts (\texttt{CachedEquivalenceFilter}).
-    \item \textbf{Persistent/Incremental Mutation, Batch Killing, and Adaptive Early Stopping (\texttt{V2.1/V2.3.2}):} \texttt{MutationSession} isolates \texttt{mutmut} in a dedicated workspace copy with \texttt{PYTHONHASHSEED=0}, process-group cleanup (\texttt{SIGKILL}), diff caching, and direct \texttt{MUTANT\_UNDER\_TEST} verification bypassing stale \texttt{mutmut 3.8.1} caches. Related surviving mutants are grouped into batches ($B{=}3$) via \texttt{group\_mutants\_for\_batch()} to amortize model calls and test re-execution, while partial-kill carryover and Phase~A/B early stopping halt stagnant coverage or zero-kill refinement loops immediately. Duplicate and coverage-regressing candidates are skipped \emph{before} invoking \texttt{mutmut}.
-    \item \textbf{C2 v2 Hardening (\texttt{V2.2}):} Stage~1 restricts algebraic purity checks, adds lightweight bytecode TCE (Rule~6), and enforces four deterministic \textbf{Hard Non-Equivalent Veto Guards} (\texttt{check\_non\_equivalent\_veto}) flagging mutations inside \texttt{raise} exception messages, default parameter literals, dict/key string literals, and \texttt{None}-constant swaps as immediately \emph{killable} before Stage~2. Stage~2 switches to a \emph{counterexample-first} JSON prompt requiring an explicit distinguishing witness check, raises \texttt{confidence\_threshold} from $0.70$ to $0.85$, rejects non-finite (\texttt{NaN}/\texttt{Infinity}) scores, and supports multi-pass self-consistency.
+    \item \textbf{Bounded Symbol-Level Parallelism and Shared Caching (\texttt{V2.3.3/V2.3.5}):} Independent symbols run concurrently via a bounded \texttt{ThreadPoolExecutor} ($W{=}6$ workers) guarded by per-tier semaphores (matching \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6}), HTTP keep-alive pooling, symbol-local Phase~A scoping, deduplicated targets, and thread-safe memoization of SHA-256 hashes and C2 verdicts (\texttt{CachedEquivalenceFilter}).
+    \item \textbf{Persistent/Incremental Mutation, Batch Killing, and Adaptive Early Stopping (\texttt{V2.1/V2.3.2}):} \texttt{MutationSession} isolates \texttt{mutmut} in a dedicated workspace copy with \texttt{PYTHONHASHSEED=0}, process-group cleanup (\texttt{SIGKILL}), diff caching, and direct \texttt{MUTANT\_\allowbreak UNDER\_\allowbreak TEST} verification bypassing stale \texttt{mutmut 3.8.1} caches. Related surviving mutants are grouped into batches ($B{=}3$) via \texttt{group\_\allowbreak mutants\_\allowbreak for\_\allowbreak batch()} to amortize model calls and re-execution, while partial-kill carryover and Phase~A/B early stopping halt stagnant loops immediately. Duplicate or regressing suites are skipped prior to \texttt{mutmut}.
+    \item \textbf{C2 v2 Hardening (\texttt{V2.2}):} Stage~1 restricts algebraic purity checks, adds lightweight bytecode TCE (Rule~6), and enforces four deterministic \textbf{Hard Non-Equivalent Veto Guards} (\texttt{check\_\allowbreak non\_\allowbreak equivalent\_\allowbreak veto}) flagging mutations inside \texttt{raise} exception messages, default parameter literals, dict/key string literals, and \texttt{None}-constant swaps as immediately \emph{killable} before Stage~2. Stage~2 switches to a \emph{counterexample-first} JSON prompt requiring an explicit distinguishing witness check, raises \texttt{confidence\_\allowbreak threshold} from $0.70$ to $0.85$, rejects non-finite (\texttt{NaN}/\texttt{Infinity}) scores, and supports multi-pass self-consistency.
     \item \textbf{Leak-Free Nested-LOFO Tri-Zone Predictive Router (\texttt{V2.3.1}):} \texttt{PredictiveRouterPolicy} wraps a Platt-calibrated XGBoost ensemble (\texttt{JsonTreeEnsemble}) trained exclusively on strictly nested inner-LOFO folds over 14 dedented static C1 AST features (zero disk I/O inside \texttt{decide()}). Two calibrated probability thresholds $(\tau_{\text{low}}, \tau_{\text{high}}) = (0.85, 0.92)$ partition symbols into three zones: \emph{Zone~1} ($p < \tau_{\text{low}}$, fast SLM draft), \emph{Zone~2} ($\tau_{\text{low}} \le p < \tau_{\text{high}}$, conservative cascade), and \emph{Zone~3} ($p \ge \tau_{\text{high}}$, direct Tier~2 LLM bypass).
 \end{enumerate}

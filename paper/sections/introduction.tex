@@ -15,7 +15,7 @@ Despite rapid progress, applying LLM-based test generation to real-world \emph{m
 
 Listing~\ref{lst:motivating} illustrates all three challenges on a compact multi-file Python pricing package. Function \texttt{final\_price} in \texttt{billing/invoice.py} depends on \texttt{apply\_discount} re-exported through \texttt{billing/\_\_init\_\_.py} from \texttt{billing/rules.py}, and emits a debug log message.
 
-\begin{lstlisting}[style=pycode,label=lst:motivating,caption={Multi-file Python motivating example illustrating cross-file re-exports, high coverage with weak assertions, and an equivalent debug-string mutant.}]
+\begin{lstlisting}[style=pycode,label=lst:motivating,caption={Multi-file Python example illustrating cross-file re-exports, weak coverage assertions, and an equivalent debug-string mutant.}]
 # billing/rules.py
 def apply_discount(amount: float, rate: float) -> float:
     if rate < 0.0 or rate > 0.5:
@@ -41,7 +41,7 @@ def final_price(amount: float, rate: float) -> float:
 
 Three failure modes arise under existing approaches:
 \begin{itemize}
-    \item \emph{Without cross-file slicing (C1):} A generator inspecting only \texttt{invoice.py} misses the precondition \texttt{rate > 0.5} in \texttt{rules.py} (hidden behind the relative re-export in \texttt{\_\_init\_\_.py}), generating invalid inputs or mis-mocking \texttt{apply\_discount}. Dumping all three files wastes tokens and distracts a 7B SLM on larger repositories.
+    \item \emph{Without cross-file slicing (C1):} A generator inspecting only \texttt{invoice.py} misses the precondition \texttt{rate > 0.5} in \texttt{rules.py} (hidden behind the relative re-export in \texttt{\_\_init\_\_.py}), generating invalid inputs or mis-mocking \texttt{apply\_discount}. Dumping all three files wastes tokens and distracts a 7B SLM on large codebases.
     \item \emph{Coverage-only generation and unfiltered mutants (C2):} Calling \texttt{final\_price(100.0, 0.1)} and \texttt{final\_price(0.0, 0.1)} with a weak assertion (\texttt{assert res >= 0}) achieves \textbf{100\% line and branch coverage} on \texttt{final\_price}, yet fails to kill a boundary mutant changing \texttt{amount <= 0} to \texttt{amount < 0} (or \texttt{rate > 0.5} to \texttt{rate >= 0.5}). Running \texttt{mutmut} also mutates the docstring or the \texttt{logger.debug("Applying rate \%.2f", ...)} string; without an equivalent mutant filter, the agent wastes repair turns trying to kill an unobservable string mutation.
     \item \emph{Frontier-only execution (C3):} Most straightforward branches of \texttt{final\_price} can be covered and tested by a local 7B SLM in one turn at \$0 API cost. Invoking a frontier LLM unconditionally on every turn wastes budget; conversely, without C2 filtering the equivalent debug-string mutant, a cascaded router would falsely escalate to the frontier LLM after $m$ failed killing rounds.
 \end{itemize}
@@ -49,11 +49,11 @@ Three failure modes arise under existing approaches:
 \subsection{Contributions and Synergy}
 \label{sec:contributions}
 
-We present \tool{}, an open-source, cost-aware unit test generation system for multi-file Python repositories. \tool{} integrates three mutually reinforcing scientific contributions:
+We present \tool{}, an open-source, cost-aware unit test generator for multi-file Python projects built on three mutually reinforcing contributions:
 \begin{itemize}
-    \item \textbf{C1 --- Token-Budgeted Cross-File AST \& Call-Graph Context Slicing:} A lightweight static analyzer (\texttt{RepoSymbolIndex} and \texttt{CallGraphSlicer}) that resolves Python \texttt{import}, \texttt{from...import}, relative imports, and multi-hop \texttt{\_\_init\_\_.py} re-exports, packs the target function, relevant imports, and 1--2 hop callees within a deterministic token budget, and computes a structural \texttt{cross\_file\_complexity} score prior to truncation.
-    \item \textbf{C2 --- Python-Specific Two-Stage Equivalent Mutant Filter:} Explicitly decoupled from \texttt{mutmut}'s infrastructure-level \texttt{mutate\_only\_covered\_lines} option, C2 filters surviving mutants in a precision-first manner: \emph{Stage~1} applies five zero-cost, type-preserving static AST rules tailored to Python (\texttt{docstring\_or\_comment\_only}, \texttt{type\_annotation\_only}, \texttt{dead\_code\_branch}, \texttt{logging\_or\_debug\_string}, and Python-safe \texttt{algebraic\_identity}), short-circuiting before \emph{Stage~2} queries a local SLM at temperature $0.0$ with a conservative confidence threshold.
-    \item \textbf{C3 --- Training-Free Execution-Guided Cascaded SLM$\rightarrow$LLM Routing:} Unlike routing frameworks that rely on noisy self-verification~\cite{aggarwal2024automix} or trained trajectory value models~\cite{son2026swerouter}, C3 exploits deterministic \texttt{pytest} and \texttt{mutmut} signals: it defaults to a local 7B SLM (Tier~1) and escalates to a frontier LLM (Tier~2) only when consecutive execution failures reach $k$, stubborn surviving mutants persist for $m$ rounds, or \texttt{cross\_file\_complexity} reaches $T$, safeguarded by a hard USD \emph{Budget Guard}.
+    \item \textbf{C1 --- Token-Budgeted Cross-File AST \& Call-Graph Context Slicing:} A lightweight static analyzer (\texttt{RepoSymbolIndex} and \texttt{CallGraphSlicer}) that resolves Python \texttt{import}, \texttt{from...import}, relative imports, and multi-hop \texttt{\_\_init\_\_.py} re-exports, packs the target function, relevant imports, and 1--2 hop callees within a fixed token budget, and computes \texttt{cross\_\allowbreak file\_\allowbreak complexity} before truncation.
+    \item \textbf{C2 --- Python-Specific Two-Stage Equivalent Mutant Filter:} Explicitly decoupled from \texttt{mutmut}'s infrastructure-level \texttt{mutate\_\allowbreak only\_\allowbreak covered\_\allowbreak lines} option, C2 filters surviving mutants in a precision-first manner: \emph{Stage~1} applies five zero-cost, type-preserving static AST rules tailored to Python (\texttt{docstring\_\allowbreak or\_\allowbreak comment\_\allowbreak only}, \texttt{type\_\allowbreak annotation\_\allowbreak only}, \texttt{dead\_\allowbreak code\_\allowbreak branch}, \texttt{logging\_\allowbreak or\_\allowbreak debug\_\allowbreak string}, and Python-safe \texttt{algebraic\_\allowbreak identity}), short-circuiting before \emph{Stage~2} queries a local SLM at temperature $0.0$ with a conservative confidence threshold.
+    \item \textbf{C3 --- Training-Free Execution-Guided Cascaded SLM$\rightarrow$LLM Routing:} Unlike routing frameworks that rely on noisy self-verification~\cite{aggarwal2024automix} or trained trajectory value models~\cite{son2026swerouter}, C3 exploits deterministic \texttt{pytest} and \texttt{mutmut} signals: it defaults to a local 7B SLM (Tier~1) and escalates to a frontier LLM (Tier~2) only when consecutive execution failures reach $k$, stubborn surviving mutants persist for $m$ rounds, or \texttt{cross\_\allowbreak file\_\allowbreak complexity} reaches $T$, safeguarded by a hard USD \emph{Budget Guard}.
 \end{itemize}
 
 Crucially, C1, C2, and C3 form a \emph{tightly synergistic architecture} rather than a loose combination of heuristics: (i)~\textbf{C1 enables C3 and C2}, because compact, import-resolved context is essential for a 7B SLM to self-resolve Tier~1 tasks and classify mutants accurately without context dilution; and (ii)~\textbf{C2 protects C3}, because unfiltered equivalent mutants would inevitably survive $m$ rounds and trigger false escalations to the frontier LLM, collapsing the cost savings of cascaded routing.
@@ -63,7 +63,7 @@ Beyond the core v1.0 pipeline, our \textbf{\tool{} v2.0} upgrade directly resolv
 \subsection{Research Questions}
 \label{sec:rqs}
 
-We structure our empirical evaluation around four research questions:
+Our empirical evaluation addresses four research questions:
 \begin{itemize}
     \item \textbf{RQ1 (Effectiveness):} Compared to Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines, how effectively does \tool{} improve execution pass rate, line/branch coverage, mutation score, and real-bug detection rate?
     \item \textbf{RQ2 (Cost Efficiency \& Pareto Frontier):} How much API token consumption, USD cost per 100 LOC, and wall-clock latency does cascaded SLM$\rightarrow$LLM routing save relative to Pure-LLM while preserving test suite quality?

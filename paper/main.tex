@@ -20,6 +20,7 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{balance}
 \usepackage{flafter}
+\usepackage{placeins}
 \usepackage{needspace}
 \usepackage{tikz}
 \usepackage{pgfplots}
@@ -35,13 +36,24 @@
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
-\brokenpenalty=1000
+\brokenpenalty=10000
+\finalhyphendemerits=10000
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\dbltopfraction}{0.90}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{5}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
 \definecolor{hdrbg}{HTML}{EBF1F6}
 \definecolor{navyaccent}{HTML}{1B365D}
 \definecolor{boxbg}{HTML}{F4F7FA}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.14}
 \makeatletter
 \newsavebox{\pmr@rqbox}
 \newenvironment{rqbox}{%
@@ -97,11 +109,11 @@
 % Abstract
 % ==============================================================================
 \begin{abstract}
-Automated unit test generation with Large Language Models (LLMs) has substantially improved structural code coverage on Python programs. Yet deploying LLM-based test generators on real-world multi-file Python repositories faces three intertwined barriers: (1) cross-file import and dependency errors when context is incomplete, versus severe token inflation when whole files are dumped; (2) the gap between structural coverage and fault-detection strength, where adding mutation testing introduces unkillable equivalent mutants that waste repair iterations; and (3) prohibitive API costs and latency when frontier LLMs handle every generation, repair, and mutant-killing turn.
+Automated unit test generation with Large Language Models (LLMs) has substantially improved structural code coverage on Python programs. Yet deploying LLM-based test generators on real-world multi-file Python repositories confronts three intertwined barriers: (1) cross-file import and dependency errors when context is incomplete, versus severe token inflation when whole files are dumped; (2) the gap between structural coverage and fault-detection strength, where adding mutation testing introduces unkillable equivalent mutants that waste repair iterations; and (3) prohibitive API costs and latency when frontier LLMs handle every generation, repair, and mutant-killing turn.
 
-We present \tool{}, an open-source, cost-aware unit test generation framework for multi-file Python projects built around three tightly synergistic components: (C1) token-budgeted cross-file AST and call-graph context slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports while computing a structural \texttt{cross\_file\_complexity} score; (C2) a Python-specific, precision-first two-stage equivalent mutant filter combining five type-preserving static AST rules with a conservative local Small Language Model (SLM) classifier---explicitly decoupled from infrastructure-level coverage-masked mutation; and (C3) a training-free, execution-guided cascaded SLM$\rightarrow$LLM router that defaults to a local 7B SLM (\texttt{Qwen2.5-Coder-7B-Instruct}) and escalates to a frontier LLM only upon deterministic \texttt{pytest}/\texttt{mutmut} signals ($k$ consecutive failures, $m$ stubborn mutant rounds, or cross-file complexity $T$), bounded by a hard USD budget guard.
+We present \tool{}, an open-source, cost-aware unit test generation framework for multi-file Python projects built around three synergistic components: (C1) token-budgeted cross-file AST and call-graph context slicing that resolves relative imports and \texttt{\_\_init\_\_.py} re-exports while computing a structural \texttt{cross\_\allowbreak file\_\allowbreak complexity} score; (C2) a Python-specific, precision-first two-stage equivalent mutant filter combining five type-preserving static AST rules with a conservative local Small Language Model (SLM) classifier---explicitly decoupled from infrastructure-level coverage-masked mutation; and (C3) a training-free, execution-guided cascaded SLM$\rightarrow$LLM router that defaults to a local 7B SLM (\texttt{Qwen2.5-Coder-7B-Instruct}) and escalates to a frontier LLM only upon deterministic \texttt{pytest}/\texttt{mutmut} signals ($k$ consecutive failures, $m$ stubborn mutant rounds, or cross-file complexity $T$), bounded by a hard USD budget guard.
 
-We evaluate \tool{} against Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines across 20 multi-file Python repositories from MultiFileTest ($3$ seeds, $300$ v1.0 project runs controlled by $7$ independent project families) and 26 verified real-world bugs from BugsInPy under a regression-testing protocol. In v1.0, \tool{} attains the highest overall mutation score (\textbf{71.06\%} MS\textsubscript{all}, \textbf{79.80\%} MS\textsubscript{cov}; \textbf{73.68\%} MS\textsubscript{all} across independent families)---outperforming CoverUp by \textbf{+13.45\,pp} MS\textsubscript{all} (+20.98\,pp by family) and Pure-LLM by \textbf{+2.24\,pp}---while reducing Tier~2 API expenditure by \textbf{25.02\%} (\$1.3112 vs.\ \$1.7488 per 20-project run; Wilcoxon $p < 0.001$) by offloading \textbf{66.12\%} of calls to the free local 7B SLM, and detects \textbf{15/26 real BugsInPy bugs (57.7\%)} versus \textbf{2/26 (7.7\%)} for CoverUp. Building on v1.0 latency and precision diagnostics, \textbf{\tool{} v2.0} adds symbol-level bounded parallelism ($W{=}6$) with AST/context caching, batch mutant killing ($B{=}3$), adaptive early stopping, C2 v2 Hard Non-Equivalent Veto Guards with counterexample-first prompting, and nested-LOFO Platt-calibrated Tri-Zone XGBoost routing. Across \textbf{120 clean v2.0 main runs} (Colab L4, $0$ retries, $0$ \texttt{not\_checked}), \texttt{v2\_full} slashes mean runtime by \textbf{90.34\%} (\textbf{10.35$\times$}: $63.22 \rightarrow \mathbf{6.11}$\,min/repo; $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12}=0.000$), cuts total 60-run API spend by \textbf{24.89\%} vs.\ \texttt{v2\_pure\_llm} (\$2.6260 vs.\ \$3.4963; $p_{\text{adj}} = 9.54 \times 10^{-5}$) and \textbf{33.24\%} vs.\ \texttt{v1\_full}, and achieves the highest cost efficiency (\textbf{16.36 MS\textsubscript{all}\%/\$0.01} at \textbf{71.60\%} MS\textsubscript{all}, \textbf{83.63\%} MS\textsubscript{cov}). Controlled same-hardware ablations (\textbf{30 clean runs}, 6 core repositories) isolate bounded parallelism (\textbf{3.20$\times$}), batch killing (\textbf{+30.1\%} latency), and early stopping (\textbf{+26.5\%} latency, \textbf{+36.6\%} cost), while C2 v2 Hard Veto Guards lift counterfactual precision on 180 gold mutants from \textbf{33.33\%} to \textbf{58.33\%} (\textbf{63.64\%} with multi-line \texttt{raise} context; $0$ true equivalents vetoed) and emit \textbf{0/549} Stage-2 false positives live across 27,546 evaluated mutants. All source code (\texttt{pymutroute v0.2.0}), CLI, GitHub Action, Streamlit dashboard, benchmark lockfiles, tables, figures, and SHA-256 replication artifacts (\texttt{REPRODUCE.md}) are open-sourced.
+We evaluate \tool{} against Pynguin, CoverUp, Pure-SLM, and Pure-LLM baselines across 20 multi-file Python repositories from MultiFileTest (3 seeds, 300 v1.0 project runs controlled by 7 independent project families) and 26 verified real-world bugs from BugsInPy under a regression-testing protocol. In v1.0, \tool{} attains the highest overall mutation score (\textbf{71.06\%} MS\textsubscript{all}, \textbf{79.80\%} MS\textsubscript{cov}; \textbf{73.68\%} MS\textsubscript{all} across independent families)---outperforming CoverUp by \textbf{+13.45\,pp} MS\textsubscript{all} (+20.98\,pp by family) and Pure-LLM by \textbf{+2.24\,pp}---while reducing Tier~2 API expenditure by \textbf{25.02\%} (\$1.3112 vs.\ \$1.7488 per 20-project run; Wilcoxon $p < 0.001$) by offloading \textbf{66.12\%} of calls to the free local 7B SLM, and detects \textbf{15/26 real BugsInPy bugs (57.7\%)} versus \textbf{2/26 (7.7\%)} for CoverUp. Building on v1.0 latency and precision diagnostics, \textbf{\tool{} v2.0} adds symbol-level bounded parallelism ($W{=}6$) with AST/context caching, batch mutant killing ($B{=}3$), adaptive early stopping, C2 v2 Hard Non-Equivalent Veto Guards with counterexample-first prompting, and nested-LOFO Platt-calibrated Tri-Zone XGBoost routing. Across \textbf{120 clean v2.0 main runs} (Colab L4, 0 retries, 0 \texttt{not\_checked}), \texttt{v2\_full} slashes mean runtime by \textbf{90.34\%} (\textbf{10.35$\times$}: $63.22 \rightarrow \mathbf{6.11}$\,min/repo; $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12}=0.000$), cuts total 60-run API spend by \textbf{24.89\%} vs.\ \texttt{v2\_pure\_llm} (\$2.6260 vs.\ \$3.4963; $p_{\text{adj}} = 9.54 \times 10^{-5}$) and \textbf{33.24\%} vs.\ \texttt{v1\_full}, and achieves the highest cost efficiency (\textbf{16.36 MS\textsubscript{all}\%/\$0.01} at \textbf{71.60\%} MS\textsubscript{all}, \textbf{83.63\%} MS\textsubscript{cov}). Controlled same-hardware ablations (\textbf{30 clean runs}, 6 core repositories) isolate bounded parallelism (\textbf{3.20$\times$}), batch killing (\textbf{+30.1\%} latency), and early stopping (\textbf{+26.5\%} latency, \textbf{+36.6\%} cost), while C2 v2 Hard Veto Guards lift counterfactual precision on 180 gold mutants from \textbf{33.33\%} to \textbf{58.33\%} (\textbf{63.64\%} with multi-line \texttt{raise} context; 0 true equivalents vetoed) and emit \textbf{0/549} Stage-2 false positives live across 27,546 evaluated mutants. All source code (\texttt{pymutroute v0.2.0}), CLI, GitHub Action, Streamlit dashboard, benchmark lockfiles, tables, figures, and SHA-256 replication artifacts (\texttt{REPRODUCE.md}) are open-sourced.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -117,18 +129,20 @@ Automated unit test generation, Python, mutation testing, equivalent mutant dete
 \input{sections/results}
 \input{sections/threats}
 \input{sections/related_work}
+\FloatBarrier
 \input{sections/conclusion}
 
 % ==============================================================================
 % Acknowledgment
 % ==============================================================================
 \section*{Acknowledgment}
-The author would like to thank the faculty and advisors at the FPT School of Business and Technology, FPT University, Vietnam, for their constructive feedback and academic support throughout this research. The author also acknowledges the open-source communities behind MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and \texttt{Qwen2.5-Coder} for providing the benchmarks, baselines, and foundational tooling that made this empirical evaluation possible.
+The author thanks the faculty and advisors at the FPT School of Business and Technology, FPT University, Vietnam, for their constructive feedback and academic support throughout this research. The author also acknowledges the open-source communities behind MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut}, and \texttt{Qwen2.5-Coder} for providing the benchmarks, baselines, and foundational tooling that enabled this empirical evaluation.
 
 % ==============================================================================
 % Bibliography
 % ==============================================================================
-\balance
+\FloatBarrier
+\IEEEtriggeratref{31}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
