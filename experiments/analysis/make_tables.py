@@ -118,6 +118,47 @@ _TABLE_METADATA: dict[str, tuple[str, str]] = {
         "C2 Equivalent Mutant Filter v2.0 Counterfactual (180 Gold) and Live (60 Runs) Audit",
         "tab:v2-c2-filter-audit",
     ),
+    "v2_rq1_bugs": (
+        "PyMutRoute Real-Bug Detection on 26 Verified BugsInPy Bugs",
+        "tab:v2-rq1-bugs",
+    ),
+    "v2_rq1_bugs_summary": (
+        "BugsInPy Per-Project Real-Bug Detection Summary (26 Verified Bugs)",
+        "tab:v2-rq1-bugs-summary",
+    ),
+    "v2_component_ablation_seed42": (
+        "Per-Project Component Ablation Results on Six Core Repositories (Seed 42)",
+        "tab:v2-component-ablation-seed42",
+    ),
+    "v2_unified_ablation_summary": (
+        (
+            "Unified Same-Hardware Ablation Summary "
+            "(Component, Engine, and Routing; 6 Core Repos, Seed 42)"
+        ),
+        "tab:v2-unified-ablation-summary",
+    ),
+    "v2_pure_stats": (
+        (
+            "Single-Version PyMutRoute Wilcoxon Signed-Rank Tests "
+            "(Holm-Bonferroni, m=4) and Vargha-Delaney A12"
+        ),
+        "tab:v2-pure-stats",
+    ),
+    "v2_pure_family_summary": (
+        (
+            "Single-Version PyMutRoute Summary Across All 20 Repos, "
+            "7 Independent Families, and 19 Non-doudizhu Repos"
+        ),
+        "tab:v2-pure-family-summary",
+    ),
+    "v2_smells_all": (
+        "AST Test-Smell Audit Per Run (PyMutRoute and Pure-LLM, 120 Test Suites)",
+        "tab:v2-smells-all",
+    ),
+    "v2_smells_summary": (
+        "AST Test-Smell Audit Summary (PyMutRoute and Pure-LLM, 60 Runs Each)",
+        "tab:v2-smells-summary",
+    ),
 }
 
 

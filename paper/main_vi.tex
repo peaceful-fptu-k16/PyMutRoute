@@ -137,15 +137,15 @@
 % Tóm tắt
 % ==============================================================================
 \begin{abstract}
-Sinh unit test tự động bằng Large Language Model (LLM) đã nâng cao đáng kể structural coverage trên các chương trình Python. Tuy nhiên, khi triển khai bộ sinh kiểm thử dựa trên LLM trên các repository Python đa tệp thực tế, hệ thống vẫn đối mặt ba rào cản gắn kết chặt chẽ: (1) lỗi import chéo và cascade error khi thiếu ngữ cảnh liên tệp, đối lập với tình trạng phình to token khi nạp toàn bộ tệp; (2) khoảng cách giữa structural coverage và năng lực phát hiện lỗi, khi việc tích hợp mutation testing làm nảy sinh các equivalent mutant không thể tiêu diệt gây lãng phí lượt sửa; và (3) chi phí API cùng độ trễ quá cao nếu mọi vòng sinh, sửa và kill mutant đều gọi trực tiếp LLM tiên tiến.
+Sinh unit test tự động bằng Large Language Model (LLM) đã nâng cao đáng kể structural coverage trên các chương trình Python. Tuy nhiên, khi triển khai bộ sinh kiểm thử dựa trên LLM trên các repository Python đa tệp thực tế, hệ thống vẫn đối mặt ba rào cản gắn kết chặt chẽ: (1)~lỗi import chéo và cascade error khi thiếu ngữ cảnh liên tệp, đối lập với tình trạng phình to token khi nạp toàn bộ tệp; (2)~khoảng cách giữa structural coverage và năng lực phát hiện lỗi, khi việc tích hợp mutation testing làm nảy sinh các equivalent mutant không thể tiêu diệt gây lãng phí lượt sửa; và (3)~chi phí API cùng độ trễ quá cao nếu mọi vòng sinh, sửa và kill mutant đều gọi trực tiếp LLM tiên tiến.
 
-Chúng tôi giới thiệu \tool{}, khung sinh unit test mã nguồn mở tối ưu chi phí cho dự án Python đa tệp dựa trên ba đóng góp kỹ thuật hiệp đồng: (C1) bộ AST slicing và call graph liên tệp theo ngân sách token, tự động phân giải \texttt{relative import} cùng chuỗi re-export qua \texttt{\_\_init\_\_.py} và tính chỉ số cấu trúc \texttt{cross\_\allowbreak file\_\allowbreak complexity}; (C2) bộ lọc equivalent mutant hai tầng chuyên biệt cho Python đặt độ chính xác lên hàng đầu, kết hợp 5 luật AST tĩnh bảo toàn kiểu với bộ phân loại SLM cục bộ bảo thủ---tách bạch hoàn toàn khỏi cơ chế chỉ đột biến dòng đã phủ ở tầng hạ tầng; và (C3) bộ cascaded routing SLM$\rightarrow$LLM dẫn hướng theo tín hiệu thực thi không cần huấn luyện trước, mặc định sử dụng SLM 7B cục bộ (\texttt{Qwen2.5-Coder-7B-Instruct}) và chỉ escalate lên LLM tiên tiến khi có tín hiệu xác định từ \texttt{pytest}/\texttt{mutmut} ($k$ lần lỗi liên tiếp, $m$ vòng stubborn mutant, hoặc độ phức tạp $T$), được bảo vệ bởi ngưỡng trần chi phí USD tuyệt đối.
+Chúng tôi giới thiệu \tool{}, khung sinh unit test mã nguồn mở tối ưu chi phí cho dự án Python đa tệp kết hợp ba thành phần hiệp đồng và bộ máy thực thi song song: (C1)~context slicing AST và call graph liên tệp theo ngân sách token, phân giải \texttt{relative import} cùng chuỗi re-export qua \texttt{\_\_init\_\_.py} và tính chỉ số \texttt{cross\_\allowbreak file\_\allowbreak complexity}; (C2)~bộ lọc equivalent mutant hai tầng chuyên biệt cho Python đặt độ chính xác lên hàng đầu, gồm 6 kiểm tra tĩnh AST/bytecode kèm 4 Hard Non-Equivalent Veto Guards và bộ phân loại SLM cục bộ theo prompt \emph{counterexample-first} ($\theta_{\text{conf}} = 0,85$); và (C3)~cascaded routing SLM$\rightarrow$LLM không cần huấn luyện trước (cùng tùy chọn Tri-Zone XGBoost Platt calibration), mặc định dùng SLM 7B cục bộ (\texttt{Qwen2.5-Coder-7B-Instruct}) và chỉ escalation lên LLM tiên tiến theo tín hiệu xác định từ \texttt{pytest}/\texttt{mutmut} ($k, m, T$) dưới trần ngân sách USD, chạy trên engine song song có giới hạn ($W{=}6$) kèm cache, batch mutant killing ($B{=}3$) và adaptive early stopping.
 
-Chúng tôi đánh giá \tool{} so với Pynguin, CoverUp, Pure-SLM và Pure-LLM trên 20 repository Python đa tệp thuộc MultiFileTest (3 seed, 300 lượt v1.0, kiểm soát theo 7 họ dự án độc lập) và 26 lỗi thực tế từ BugsInPy. Ở bản v1.0, \tool{} đạt Mutation Score cao nhất (\textbf{71,06\%} MS\textsubscript{all}, \textbf{79,80\%} MS\textsubscript{cov}; \textbf{73,68\%} theo 7 họ), giảm \textbf{25,02\%} chi phí API so với Pure-LLM ($p < 0,001$) và phát hiện \textbf{15/26 lỗi BugsInPy (57,7\%)} so với \textbf{2/26 (7,7\%)} của CoverUp. Khắc phục hai nút thắt độ trễ và false positive (FP) C2, phiên bản \textbf{\tool{} v2.0} bổ sung thực thi song song có giới hạn ($W{=}6$) kèm cache AST/C2, batch mutant killing ($B{=}3$), adaptive early stopping, veto guard Hard Non-Equivalent Veto Guards cho C2 kèm prompt \emph{counterexample-first}, và bộ định tuyến Tri-Zone XGBoost Platt calibration theo LOFO lồng nhau. Trên \textbf{120 lượt chạy sạch v2.0} (Colab L4, 0 lần thử lại, 0 \texttt{not\_checked}), \texttt{v2\_full} giảm \textbf{90,34\%} thời gian (\textbf{10,35$\times$}: $63,22 \rightarrow \mathbf{6,11}$\,phút/repo, $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12}=0,000$), tiết kiệm \textbf{24,89\%} chi phí so với \texttt{v2\_pure\_llm} (\$2,6260 so với \$3,4963; $p_{\text{adj}} = 9,54 \times 10^{-5}$) và \textbf{33,24\%} so với \texttt{v1\_full}, đạt hiệu suất chi phí cao nhất (\textbf{16,36 MS\textsubscript{all}\%/\$0,01} tại \textbf{71,60\%} MS\textsubscript{all}, \textbf{83,63\%} MS\textsubscript{cov}). Thực nghiệm ablation cùng phần cứng (\textbf{30 lượt sạch}, 6 dự án lõi) khẳng định vai trò song song hóa (\textbf{3,20$\times$}), batch killing (\textbf{+30,1\%} thời gian nếu tắt) và early stopping (\textbf{+26,5\%} thời gian, \textbf{+36,6\%} chi phí); đồng thời Hard Veto C2 v2 nâng counterfactual Precision trên 180 mẫu từ \textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} khi xét đủ AST \texttt{raise}, 0 FN mới) và đạt \textbf{0/549} FP Tầng~2 thực tế trên 27.546 mutant. Mã nguồn (\texttt{pymutroute v0.2.0}), bảng/biểu đồ tái lập và gói kiểm chứng SHA-256 được phát hành mở.
+Đánh giá so với Pure-LLM, CoverUp, Pure-SLM và Pynguin trên 20 repository MultiFileTest (3 seed, 60 lượt/phương pháp, kiểm soát theo 7 họ dự án độc lập) và 26 lỗi thực tế BugsInPy cho thấy \tool{} đạt \textbf{hiệu suất chi phí cao nhất trên cả ba phạm vi đánh giá} (\textbf{16,36~MS\textsubscript{all}\%/\$0,01} toàn tập, \textbf{21,71} theo 7 họ, \textbf{17,07} trên 19 repo ngoài \texttt{doudizhu}) tại \textbf{71,60\%} MS\textsubscript{all} (\textbf{83,63\%} MS\textsubscript{cov}, \textbf{87,10\%} line coverage, \textbf{96,40\%} pass rate) và tiết kiệm \textbf{24,89\%} chi phí API so với Pure-LLM (\$2,6260 so với \$3,4963; Wilcoxon $p_{\text{adj}} = 9,54 \times 10^{-5}$; rẻ hơn trên 7/7 họ ở mức \textbf{$-28,85\%$}) nhờ chuyển \textbf{57,56\%} lượt gọi sang SLM cục bộ miễn phí. So với CoverUp, \tool{} tăng \textbf{+13,99 đpt} MS\textsubscript{all} (\textbf{+20,08 đpt} theo 7 họ, $\hat{A}_{12}=0,796$ \emph{lớn}), chạy \textbf{nhanh hơn 29,79\%} ($6,11$ so với $8,70$\,phút/repo, $p_{\text{adj}} = 0,0385$), rẻ hơn \textbf{10,29\%} và phát hiện \textbf{13/26 lỗi BugsInPy (50,0\%)} so với \textbf{2/26 (7,7\%)} của CoverUp. Thực nghiệm ablation thống nhất cùng phần cứng (6 repo lõi, 66 lượt) xác nhận tác động của song song hóa (\textbf{3,20$\times$}), C1 (\textbf{+55,0\%} chi phí, \textbf{$-6,52$ đpt} MS\textsubscript{all} nếu tắt), C2-S1/Veto (\textbf{+40,5\%} chi phí, \textbf{+17,7\%} thời gian), C2-S2 (\textbf{+55,0\%} chi phí), batch killing (\textbf{+30,1\%} thời gian) và early stopping (\textbf{+26,5\%} thời gian, \textbf{+36,6\%} chi phí). Trên benchmark 180 mutant ngoại tuyến, Hard Veto nâng Precision C2 từ \textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} đủ AST; 0 equivalent mutant thật bị loại nhầm), còn blind audit 164 mẫu trực tuyến xác nhận \textbf{Specificity 100,00\%} (0/549 FP Tầng~2 trên 27.546 mutant). Kiểm toán test smell AST trên 6.527 test case ghi nhận \textbf{1,0446 smell/test} và \textbf{0} \emph{Mystery Guest} (\textbf{$-29,0\%$} so với CoverUp, \textbf{$-32,4\%$} so với Pynguin).
 \end{abstract}
 
 \begin{IEEEkeywords}
-Sinh unit test tự động, Python, mutation testing, phát hiện equivalent mutant, định tuyến mô hình ngôn ngữ, mô hình ngôn ngữ cỡ nhỏ, call-graph slicing.
+Sinh unit test tự động, Python, mutation testing, phát hiện equivalent mutant, cascaded routing, mô hình ngôn ngữ cỡ nhỏ, call-graph slicing.
 \end{IEEEkeywords}
 
 % ==============================================================================
@@ -154,16 +154,16 @@ Sinh unit test tự động, Python, mutation testing, phát hiện equivalent m
 \section{Giới thiệu}
 \label{sec:intro_vi}
 
-Unit test là tuyến phòng thủ đầu tiên và tiết kiệm chi phí nhất trước regression bug trong quy trình tích hợp liên tục (CI/CD). Tuy nhiên, việc viết và bảo trì thủ công các test suite chất lượng cao tiêu tốn nhiều nhân lực, dễ bỏ sót nhánh biên và tương tác liên mô-đun. Những năm gần đây, Large Language Model (LLM) đã làm thay đổi căn bản bài toán sinh kiểm thử tự động, vượt qua các công cụ SBST truyền thống như Pynguin~\cite{lukasczyk2022pynguin} cả về tính dễ đọc lẫn structural coverage~\cite{lemieux2023codamosa,schafer2024testpilot,pizzorno2025coverup}.
+Unit test là tuyến phòng thủ đầu tiên và tiết kiệm chi phí nhất trước regression bug trong quy trình CI/CD. Tuy nhiên, việc viết và bảo trì thủ công các test suite chất lượng cao tiêu tốn nhiều nhân lực, dễ bỏ sót nhánh biên và tương tác liên mô-đun. Large Language Model (LLM) đã làm thay đổi căn bản bài toán sinh kiểm thử tự động, vượt qua các công cụ SBST truyền thống như Pynguin~\cite{lukasczyk2022pynguin} cả về tính dễ đọc lẫn structural coverage~\cite{lemieux2023codamosa,schafer2024testpilot,pizzorno2025coverup}.
 
 Dẫu vậy, khi áp dụng LLM vào \emph{dự án Python đa tệp thực tế}, hệ thống vẫn vấp phải ba thách thức gắn kết chặt chẽ:
 \begin{enumerate}
-    \item \textbf{Ngữ cảnh liên tệp đối lập với phình to token:} Phần lớn nghiên cứu trước tập trung vào hàm đơn lẻ hoặc lớp Java độc lập~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. Trong gói Python đa tệp, kiểu động, \texttt{relative import} và chuỗi re-export qua \texttt{\_\_init\_\_.py} khiến LLM thường xuyên phát sinh lỗi \texttt{ImportError} và cascade error khi thiếu định nghĩa liên tệp~\cite{wang2026multifiletest}; ngược lại, nạp toàn bộ tệp làm tăng mạnh chi phí token và nhiễu ngữ cảnh.
-    \item \textbf{Coverage illusion và equivalent mutant:} CoverUp~\cite{pizzorno2025coverup} hay SymPrompt~\cite{ryan2024symprompt} tối ưu line/branch coverage, nhưng độ phủ 100\% vẫn có thể chỉ đạt 4\% Mutation Score~\cite{wang2026mutgen,alahmad2026classevalpython}. Tích hợp mutation testing giúp củng cố \emph{assertion}~\cite{dakhel2024mutap,straubinger2025mutation}, nhưng lại làm nảy sinh các \emph{equivalent mutant} mà không test case hợp lệ nào tiêu diệt được. Khác với C/C++ có Trivial Compiler Equivalence (TCE)~\cite{papadakis2015tce}, Python thông dịch không có tầng tối ưu mã máy để loại bỏ chúng.
-    \item \textbf{Chi phí LLM tiên tiến quá cao:} Vòng lặp sinh--chạy--sửa và kill mutant tiêu tốn nhiều lượt gọi mô hình~\cite{straubinger2025mutation,chang2026advertest}, trong khi các mô hình SLM mã nguồn mở như \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} có thể chạy cục bộ với chi phí API gần bằng 0.
+    \item \textbf{Ngữ cảnh liên tệp đối lập với phình to token:} Phần lớn nghiên cứu trước tập trung vào hàm đơn lẻ hoặc lớp Java độc lập~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. Trong gói Python đa tệp, kiểu động, \texttt{relative import} và chuỗi re-export qua \texttt{\_\_init\_\_.py} khiến LLM thường xuyên phát sinh \texttt{ImportError} và cascade error khi thiếu định nghĩa liên tệp~\cite{wang2026multifiletest}; ngược lại, nạp toàn bộ tệp làm tăng mạnh chi phí token và nhiễu ngữ cảnh.
+    \item \textbf{Coverage illusion và equivalent mutant:} CoverUp~\cite{pizzorno2025coverup} hay SymPrompt~\cite{ryan2024symprompt} tối ưu line/branch coverage, nhưng độ phủ 100\% vẫn có thể chỉ đạt 4\% Mutation Score~\cite{wang2026mutgen,alahmad2026classevalpython}. Tích hợp mutation testing giúp củng cố \emph{assertion}~\cite{dakhel2024mutap,straubinger2025mutation}, nhưng lại làm nảy sinh các \emph{equivalent mutant} không thể tiêu diệt. Khác với C/C++ có TCE~\cite{papadakis2015tce}, Python thông dịch không có tầng tối ưu mã máy để loại bỏ chúng.
+    \item \textbf{Chi phí và độ trễ LLM tiên tiến:} Vòng lặp sinh--chạy--sửa và kill mutant tiêu tốn nhiều lượt gọi mô hình tuần tự~\cite{straubinger2025mutation,chang2026advertest}, trong khi SLM mã nguồn mở như \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} có thể chạy cục bộ với chi phí API bằng 0.
 \end{enumerate}
 
-Listing~\ref{lst:motivating_vi} minh họa cả ba rào cản trên cùng một gói định giá đa tệp Python: hàm \texttt{final\_price} phụ thuộc vào \texttt{apply\_discount} được re-export qua \texttt{billing/\_\_init\_\_.py} đồng thời ghi log \texttt{logger.debug}. Nếu thiếu C1, mô hình sẽ bỏ sót điều kiện biên \texttt{rate > 0.5}; chỉ tối ưu độ phủ dễ bỏ qua biên \texttt{amount <= 0}; còn nếu không lọc equivalent mutant chuỗi log ở C2, bộ định tuyến C3 sẽ gây false escalation sang LLM đắt tiền.
+Listing~\ref{lst:motivating_vi} minh họa cả ba rào cản trên một gói định giá đa tệp: \texttt{final\_price} phụ thuộc vào \texttt{apply\_discount} được re-export qua \texttt{billing/\_\_init\_\_.py} đồng thời ghi log \texttt{logger.debug}. Thiếu C1 khiến mô hình bỏ sót điều kiện \texttt{rate > 0.5}; chỉ tối ưu độ phủ bỏ sót biên \texttt{amount <= 0}; còn thiếu bộ lọc C2 khiến cascaded routing C3 gây false escalation lên LLM đắt tiền.
 
 \begin{lstlisting}[style=pycode,label=lst:motivating_vi,caption={Ví dụ gói Python đa tệp thể hiện phụ thuộc re-export liên tệp và equivalent mutant trên chuỗi debug log.}]
 # billing/rules.py
@@ -187,7 +187,7 @@ def final_price(amount: float, rate: float) -> float:
     return apply_discount(amount, rate)
 \end{lstlisting}
 
-Để giải quyết đồng thời ba nút thắt trên, chúng tôi đề xuất \tool{} với ba đóng góp chính: \textbf{C1} (AST slicing và call graph liên tệp theo ngân sách token, đồng thời tính chỉ số \texttt{cross\_\allowbreak file\_\allowbreak complexity}), \textbf{C2} (bộ lọc equivalent mutant hai tầng AST + SLM đặt độ chính xác lên hàng đầu), và \textbf{C3} (cascaded routing SLM$\rightarrow$LLM dẫn hướng thực thi theo $(k, m, T)$ kèm bộ bảo vệ ngân sách USD). Chúng tôi trả lời bốn câu hỏi nghiên cứu: \textbf{RQ1} (Hiệu quả \& phát hiện lỗi thật), \textbf{RQ2} (Hiệu quả chi phí \& biên Pareto), \textbf{RQ3} (Phân tích thành phần \& độ nhạy), và \textbf{RQ4} (Phân tích nguyên nhân lỗi).
+Để giải quyết đồng thời các nút thắt trên, \tool{} tích hợp bốn đóng góp hiệp đồng: \textbf{C1} (context slicing AST \& call graph liên tệp theo ngân sách token và chỉ số \texttt{cross\_\allowbreak file\_\allowbreak complexity}), \textbf{C2} (bộ lọc equivalent mutant hai tầng với 6 kiểm tra tĩnh AST/bytecode, 4 Hard Non-Equivalent Veto Guards và bộ phân loại SLM \emph{counterexample-first} ở $\theta_{\text{conf}} = 0,85$), \textbf{C3} (cascaded routing SLM$\rightarrow$LLM dẫn hướng thực thi theo $(k, m, T)$ kèm trần USD và tùy chọn Tri-Zone XGBoost Platt calibration), và \textbf{bộ máy thực thi song song} ($W{=}6$, cache dùng chung, batch mutant killing $B{=}3$ và adaptive early stopping). Chúng tôi trả lời bốn câu hỏi nghiên cứu: \textbf{RQ1} (Hiệu quả \& lỗi thật BugsInPy), \textbf{RQ2} (Hiệu quả chi phí, độ trễ \& biên Pareto), \textbf{RQ3} (Ablation thống nhất, Tri-Zone \& audit C2), và \textbf{RQ4} (Độ bền vững \& chất lượng test smell).
 
 % ==============================================================================
 % II. Phương pháp tiếp cận
@@ -195,13 +195,13 @@ def final_price(amount: float, rate: float) -> float:
 \section{Phương pháp tiếp cận}
 \label{sec:approach_vi}
 
-Hệ thống \tool{} vận hành theo kiến trúc mô-đun hai pha cho từng hàm/lớp mục tiêu $s$ trong repository $R$ (Hình~\ref{fig:arch_vi}): Pha~A sinh và sửa lỗi kiểm thử dựa trên branch coverage \texttt{coverage.py}; Pha~B chạy \texttt{mutmut} trên các dòng đã phủ, lọc equivalent mutant bằng C2 và tiêu diệt các surviving mutant dưới sự điều phối của C3. Thuật toán~\ref{alg:pymutroute_vi} tóm tắt chu trình xử lý trọn vẹn cho một symbol mục tiêu.
+Hệ thống \tool{} lập chỉ mục toàn bộ symbol của repository $R$, loại trùng lặp mục tiêu và phân phối các symbol độc lập lên nhóm worker có giới hạn ($W{=}6$, Hình~\ref{fig:arch_vi}). Với mỗi symbol $s$, hệ thống thực hiện context slicing (C1), chạy Pha~A (sinh, sửa và adaptive early stopping theo \texttt{coverage.py}) rồi Pha~B (batch mutant killing $B{=}3$ trên \texttt{mutmut} đã lọc bằng C2), điều phối mọi lượt gọi qua bộ định tuyến C3 kèm bảo vệ ngân sách USD (Thuật toán~\ref{alg:pymutroute_vi}).
 
 \begin{figure*}[!t]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=6mm and 7mm,
+  node distance=6mm and 6.5mm,
   font=\sffamily\scriptsize,
   box/.style={draw=navyaccent!75, rounded corners=3pt, fill=boxbg, align=center, minimum height=10.5mm, inner sep=4pt},
   core/.style={draw=navyaccent, thick, rounded corners=3pt, fill=hdrbg, align=center, minimum height=11.5mm, inner sep=4pt},
@@ -210,27 +210,27 @@ Hệ thống \tool{} vận hành theo kiến trúc mô-đun hai pha cho từng h
   arr/.style={->, >=Stealth, thick, draw=navyaccent!85}
 ]
   \node[box, minimum width=24mm] (repo) {\textbf{Repository đa tệp}\\Python AST +\\Call graph};
-  \node[core, right=of repo, minimum width=34mm] (c1) {\textbf{C1: context slicer}\\Phân giải import/re-export\\Ngân sách $B_{\text{ctx}}$, độ phức tạp $\sigma$};
-  \node[box, right=of c1, minimum width=30mm] (phaseA) {\textbf{Pha A: Sinh \& Sửa}\\Line/branch coverage\\(\texttt{pytest} + \texttt{coverage.py})};
-  \node[core, right=of phaseA, minimum width=37mm] (c2) {\textbf{Pha B + Bộ lọc C2}\\\texttt{mutmut} (dòng đã phủ)\\Tầng 1 (AST) $\rightarrow$ Tầng 2 (SLM)};
-  \node[box, right=of c2, minimum width=26mm] (out) {\textbf{Bộ test đã xác minh}\\Pass 100\% +\\Log JSONL};
+  \node[core, right=of repo, minimum width=33mm] (c1) {\textbf{C1: Context Slicer}\\Phân giải import/re-export\\Ngân sách $B_{\text{ctx}}$, điểm $\sigma$};
+  \node[box, right=of c1, minimum width=31mm] (phaseA) {\textbf{Pha A ($W{=}6$)}\\Sinh, sửa \& early stop\\(\texttt{pytest} + \texttt{coverage.py})};
+  \node[core, right=of phaseA, minimum width=39mm] (c2) {\textbf{Pha B ($B{=}3$) + C2}\\S1 (6 AST/TCE + 4 Veto)\\$\rightarrow$ S2 (CE-first SLM, $0,85$)};
+  \node[box, right=of c2, minimum width=24mm] (out) {\textbf{Test suite sạch}\\Pass 100\% +\\Log JSONL};
 
-  \node[core, below=14mm of phaseA, xshift=14mm, minimum width=54mm] (c3) {\textbf{C3: Bộ cascaded routing \& Bảo vệ ngân sách}\\Kích hoạt: $f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Trần $c < C_{\max}$};
-  \node[tier1, left=10mm of c3, minimum width=36mm] (slm) {\textbf{Tầng 1: SLM 7B cục bộ}\\\texttt{Qwen2.5-Coder-7B}\\(\$0,00 API, \texttt{temp=0.2/0.0})};
-  \node[tier2, right=10mm of c3, minimum width=36mm] (llm) {\textbf{Tầng 2: LLM tiên tiến}\\\texttt{deepseek-v4-pro}\\Chỉ gọi khi escalate};
+  \node[core, below=13.5mm of phaseA, xshift=16mm, minimum width=56mm] (c3) {\textbf{C3: Cascaded Routing (+ tùy chọn Tri-Zone) \& Trần USD}\\Kích hoạt: $f_{\text{fail}}\ge k \;\lor\; r_{\text{mut}}\ge m \;\lor\; \sigma\ge T$ \;|\; Trần $c < C_{\max}$};
+  \node[tier1, left=10mm of c3, minimum width=35mm] (slm) {\textbf{Tầng 1: SLM 7B cục bộ}\\\texttt{Qwen2.5-Coder-7B}\\(\$0,00 API, \texttt{temp=0.2/0.0})};
+  \node[tier2, right=10mm of c3, minimum width=35mm] (llm) {\textbf{Tầng 2: LLM tiên tiến}\\\texttt{deepseek-v4-pro}\\Chỉ gọi khi escalation};
 
   \draw[arr] (repo) -- (c1);
   \draw[arr] (c1) -- (phaseA);
   \draw[arr] (phaseA) -- (c2);
   \draw[arr] (c2) -- (out);
-  \draw[arr] (c1.south) -- ++(0,-4.8mm) -| node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$} ([xshift=-20mm]c3.north);
+  \draw[arr] (c1.south) -- ++(0,-4.6mm) -| node[pos=0.25, fill=white, inner sep=1pt, font=\sffamily\tiny] {$\sigma$, đặc trưng} ([xshift=-21mm]c3.north);
   \draw[arr, <->] (phaseA.south) -- (phaseA.south |- c3.north);
-  \draw[arr, <->] (c2.south) -- ++(0,-4.8mm) -| ([xshift=18mm]c3.north);
+  \draw[arr, <->] (c2.south) -- ++(0,-4.6mm) -| ([xshift=19mm]c3.north);
   \draw[arr, <->] (c3.west) -- (slm.east);
   \draw[arr, <->] (c3.east) -- (llm.west);
 \end{tikzpicture}%
 }
-\caption{Kiến trúc hiệp đồng đầu--cuối của \tool{} kết hợp cross-file slicing C1, Pha~A tối ưu độ phủ, Pha~B kill mutant có bộ lọc hai tầng C2 và cascaded routing SLM$\rightarrow$LLM C3.}
+\caption{Kiến trúc hiệp đồng đầu--cuối của \tool{} kết hợp context slicing C1, Pha~A song song ($W{=}6$) có early stopping, Pha~B batch mutant killing ($B{=}3$) kèm bộ lọc C2 (AST/TCE + Hard Veto + SLM \emph{counterexample-first}) và cascaded routing C3.}
 \label{fig:arch_vi}
 \end{figure*}
 
@@ -239,43 +239,43 @@ Hệ thống \tool{} vận hành theo kiến trúc mô-đun hai pha cho từng h
 \label{alg:pymutroute_vi}
 \scriptsize
 \begin{algorithmic}[1]
-\Require Symbol $s$, repository $R$, ngân sách $B_{\text{ctx}}$, ngưỡng $(k, m, T)$, trần $C_{\max}$
+\Require Symbol $s$, repository $R$, ngân sách $B_{\text{ctx}}$, kích thước lô $B$, ngưỡng $(k, m, T)$, trần $C_{\max}$
 \Ensure Test suite tốt nhất $t^\star$ và chi phí $c$
 \State $\mathcal{X} \gets \Call{SliceContext}{R, s, B_{\text{ctx}}}$; $\sigma \gets \mathcal{X}.\text{cross\_file\_complexity}$ \Comment{\textbf{C1}}
-\State $t^\star \gets \varnothing$, $f_{\text{fail}} \gets 0$
-\For{$r \gets 0$ \textbf{to} $R_{\max} - 1$} \Comment{\textbf{Pha A: Sinh \& sửa theo độ phủ}}
+\State $t^\star \gets \varnothing$, $f_{\text{fail}} \gets 0$, $\text{stale} \gets 0$
+\For{$r \gets 0$ \textbf{to} $R_{\max} - 1$} \Comment{\textbf{Pha A: Sinh, sửa \& early stop}}
     \If{$C_{\max} > 0 \land c \ge C_{\max}$} \textbf{break} \EndIf
     \State $d \gets \Call{Route}{\text{state}(f_{\text{fail}}, 0, \sigma, c), k, m, T, C_{\max}}$ \Comment{\textbf{C3}}
     \State $t \gets \Call{GenerateOrRepair}{d.\text{tier}, \mathcal{X}, t^\star, \text{last\_err}}$; cập nhật $c$
     \State $\text{res} \gets \Call{RunSandbox}{R, t}$
-    \If{$\text{res.passed}$} cập nhật $t^\star$; $f_{\text{fail}} \gets 0$; thoát nếu đủ $\tau_{\text{cov}}$
+    \If{$\text{res.passed}$} cập nhật $t^\star$; $f_{\text{fail}} \gets 0$; thoát nếu đủ $\tau_{\text{cov}}$ hoặc $\text{stale} \ge p_{\text{cov}}$
     \Else\ $f_{\text{fail}} \gets f_{\text{fail}} + 1$
     \EndIf
 \EndFor
-\If{$t^\star \neq \varnothing$} \Comment{\textbf{Pha B: Đột biến + Bộ lọc C2 + Kill mutant}}
-    \State $M_{\text{surv}} \gets \Call{RunMutmut}{R, t^\star, \text{covered\_only}=\text{True}} \cap \text{span}(s)$
-    \State Lọc $M_{\text{act}} \subseteq M_{\text{surv}}$ qua AST Tầng~1 (\$0) rồi SLM Tầng~2 ($T=0$) \Comment{\textbf{C2}}
-    \ForAll{$\mu \in M_{\text{act}}$}
-        \State $r_{\text{mut}} \gets 0$; thử tối đa $\max(2, m+1)$ lượt định tuyến qua C3
-        \State Cập nhật $t^\star \gets t'$ nếu pass, diệt $\mu$ và không tụt độ phủ
+\If{$t^\star \neq \varnothing$} \Comment{\textbf{Pha B: C2 + Batch mutant killing}}
+    \State $M_{\text{surv}} \gets \Call{RunMutmutSession}{R, t^\star, \text{covered\_only}=\text{True}} \cap \text{span}(s)$
+    \State Với $\mu \in M_{\text{surv}}$: giữ ngay nếu dính Hard Veto; ngược lại lọc AST/TCE rồi SLM ($\theta{=}0,85$) \Comment{\textbf{C2}}
+    \ForAll{$\mathcal{B} \in \Call{GroupBatches}{M_{\text{act}}, B}$} \Comment{$B{=}3$}
+        \State Dừng nếu đạt mục tiêu MS hoặc chạm ngưỡng lô không kill được mutant
+        \State Gọi qua C3; nhận $t'$ nếu pass, kill $\ge 1$ mutant trong $\mathcal{B}$, không tụt độ phủ
     \EndFor
 \EndIf
 \State \Return $t^\star, c$
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{C1: context slicing AST \& Call graph liên tệp}
-\texttt{RepoSymbolIndex} và \texttt{CallGraphSlicer} quét toàn bộ tệp Python (hỗ trợ cả bố cục phẳng lẫn \texttt{src/}), phân giải các relative import (mức $\ell > 0$), truy vết re-export qua \texttt{\_\_init\_\_.py} kèm tập đã thăm nhằm tránh vòng lặp, và mở rộng BFS tối đa 2 bước gọi hàm. Với bộ ước lượng token $\widehat{\text{tok}}(x) = \max(1, \lfloor |x| / 4 \rfloor)$ và ngân sách $B_{\text{ctx}} = 4.096$ token, ngữ cảnh được đóng gói theo thứ tự ưu tiên: (1)~mã mục tiêu $s$, (2)~câu lệnh \texttt{import} liên quan, và (3)~hàm được gọi ($\le 12$ dòng giữ nguyên văn; dài hơn rút gọn còn chữ ký, docstring và \texttt{...}). Trước khi cắt bớt, C1 tính độ phức tạp liên tệp:
+\subsection{C1: Context Slicing AST \& Call Graph Liên Tệp}
+\texttt{RepoSymbolIndex} và \texttt{CallGraphSlicer} quét toàn bộ tệp Python (hỗ trợ cả bố cục phẳng lẫn \texttt{src/}), phân giải các \texttt{relative import} ($\ell > 0$), truy vết re-export qua \texttt{\_\_init\_\_.py} kèm tập đã thăm nhằm tránh vòng lặp, và mở rộng BFS tối đa 2 bước gọi hàm. Với bộ ước lượng $\widehat{\text{tok}}(x) = \max(1, \lfloor |x| / 4 \rfloor)$ và $B_{\text{ctx}} = 4.096$ token, ngữ cảnh được đóng gói theo thứ tự ưu tiên: (1)~mã mục tiêu $s$, (2)~\texttt{import} liên quan, và (3)~hàm được gọi ($\le 12$ dòng giữ nguyên văn; dài hơn rút gọn còn chữ ký, docstring và \texttt{...}). Trước khi cắt bớt, C1 tính:
 \begin{equation}
 \text{cross\_file\_complexity}(s) = \left|\mathcal{C}_{\text{cross}}(s)\right| + \left|\mathcal{E}_{\text{ext}}(s)\right|,
 \end{equation}
-trong đó $\mathcal{C}_{\text{cross}}(s)$ là tập hàm được gọi nằm ở tệp khác và $\mathcal{E}_{\text{ext}}(s)$ là các phụ thuộc ngoài hoặc thư viện chuẩn có I/O hay yếu tố ngẫu nhiên.
+trong đó $\mathcal{C}_{\text{cross}}(s)$ là tập hàm được gọi ở tệp khác và $\mathcal{E}_{\text{ext}}(s)$ là các phụ thuộc ngoài hoặc thư viện chuẩn có I/O hay yếu tố ngẫu nhiên.
 
-\subsection{C2: Bộ lọc equivalent mutant hai tầng}
-Chúng tôi tách bạch cơ chế hạ tầng \texttt{mutate\_\allowbreak only\_\allowbreak covered\_\allowbreak lines = true} khỏi bài toán lọc ngữ nghĩa. \textbf{Tầng~1} (\texttt{AstEquivalenceFilter}, \$0 chi phí) áp dụng 5 luật chuẩn hóa AST bảo toàn kiểu dữ liệu Python: (1)~\texttt{docstring\_\allowbreak or\_\allowbreak comment\_\allowbreak only}; (2)~\texttt{type\_\allowbreak annotation\_\allowbreak only}; (3)~\texttt{dead\_\allowbreak code\_\allowbreak branch} (mã sau lệnh \texttt{return}/\allowbreak\texttt{raise} hoặc trong nhánh \texttt{if TYPE\_CHECKING:}); (4)~\texttt{logging\_\allowbreak or\_\allowbreak debug\_\allowbreak string} (\texttt{logger.debug}); và (5)~\texttt{algebraic\_\allowbreak identity} an toàn kiểu Python (như \texttt{x + 0} $\leftrightarrow$ \texttt{x - 0} với số nguyên, \texttt{range(0, n)} $\leftrightarrow$ \texttt{range(n)}; chủ đích loại trừ \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} vì phép chia \texttt{/} ép \texttt{int} thành \texttt{float}). Chỉ các đột biến chưa khớp Tầng~1 mới chuyển sang \textbf{Tầng~2} để SLM phân loại tại \texttt{temperature = 0,0} và chỉ lọc khi \texttt{equivalent == true} với độ tin cậy $\ge 0,70$.
+\subsection{C2: Bộ Lọc Equivalent Mutant Hai Tầng với Hard Veto Guards}
+Tách bạch khỏi cờ hạ tầng \texttt{mutate\_\allowbreak only\_\allowbreak covered\_\allowbreak lines = true}, \textbf{Tầng~1} (\texttt{AstEquivalenceFilter}, \$0) trước tiên chạy 4 \textbf{Hard Non-Equivalent Veto Guards} (\texttt{raise} message, tham số mặc định, khóa/chuỗi từ điển, hoán đổi \texttt{None}) để đánh dấu ngay là \emph{killable}, sau đó mới kiểm tra 6 luật tĩnh bảo toàn kiểu: (1)~\texttt{docstring\_\allowbreak or\_\allowbreak comment\_\allowbreak only}; (2)~\texttt{type\_\allowbreak annotation\_\allowbreak only}; (3)~\texttt{dead\_\allowbreak code\_\allowbreak branch}; (4)~\texttt{logging\_\allowbreak or\_\allowbreak debug\_\allowbreak string} (\texttt{logger.debug}); (5)~\texttt{algebraic\_\allowbreak identity} an toàn kiểu Python (loại trừ \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} do \texttt{/} ép kiểu sang \texttt{float}); và (6)~\texttt{bytecode\_tce} đối chiếu trực tiếp bytecode CPython. \textbf{Tầng~2} (\texttt{SlmEquivalenceFilter}) gọi SLM cục bộ tại \texttt{temperature = 0,0} theo prompt \emph{counterexample-first} (yêu cầu tìm phản ví dụ phân biệt trước khi kết luận) và chỉ lọc khi \texttt{equivalent == true}, không có phản ví dụ và độ tin cậy hữu hạn $\ge 0,85$. Mọi phán quyết được lưu cache an toàn đa luồng qua \texttt{CachedEquivalenceFilter}.
 
-\subsection{C3: Định tuyến SLM\texorpdfstring{$\rightarrow$}{->}LLM và Bảo vệ Ngân sách}
-Ở mỗi lượt, hàm định tuyến thuần $\pi(\text{state})$ nhận trạng thái $(f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$ và giữ yêu cầu ở Tầng~1 (\texttt{SLM}) trừ khi kích hoạt theo thứ tự ưu tiên sau:
+\subsection{C3: Cascaded Routing SLM\texorpdfstring{$\rightarrow$}{->}LLM và Engine Thực Thi}
+Hàm định tuyến thuần $\pi(\text{state})$ nhận $(f_{\text{fail}}, r_{\text{mut}}, \sigma, c)$ và giữ yêu cầu ở Tầng~1 (\texttt{SLM}) trừ khi kích hoạt escalation:
 {\small
 \begin{equation}
 \label{eq:routing_vi}
@@ -288,10 +288,7 @@ Chúng tôi tách bạch cơ chế hạ tầng \texttt{mutate\_\allowbreak only\
 \end{cases}
 \end{equation}
 }%
-với ngưỡng mặc định $(k, m, T) = (2, 1, 5)$. Bộ bảo vệ ngân sách tự động hạ cấp hoặc dừng an toàn khi chi phí lũy kế chạm trần USD $C_{\max}$.
-
-\subsection{Nâng cấp PyMutRoute v2.0: Song song hóa, Batch Killing, C2 v2 và Tri-Zone}
-Phiên bản \texttt{v0.2.0} bảo toàn cốt lõi hiệp đồng C1--C2--C3 và bổ sung bốn nâng cấp mô-đun: (1)~\textbf{Thực thi song song cấp symbol \& cache:} \texttt{ThreadPoolExecutor} giới hạn ($W{=}6$) kèm semaphore theo tầng khớp \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6}, kết nối HTTP keep-alive và \texttt{CachedEquivalenceFilter}; (2)~\textbf{batch mutant killing \& Adaptive early stopping:} batch mutant killing ($B{=}3$), xác minh trực tiếp \texttt{MUTANT\_\allowbreak UNDER\_\allowbreak TEST}, loại ứng viên trùng hoặc coverage regression trước \texttt{mutmut} và early stop Pha A/B khi bão hòa; (3)~\textbf{Gia cố C2 v2:} bổ sung Rule~6 TCE, bốn \textbf{Hard Non-Equivalent Veto Guards} (\texttt{raise}, tham số mặc định, khóa/chuỗi, hoán đổi \texttt{None}), prompt \emph{counterexample-first} tại Tầng~2 và nâng ngưỡng tin cậy lên $0,85$; (4)~\textbf{Tri-Zone Predictive Router (LOFO lồng nhau):} mô hình XGBoost Platt calibration trên 14 đặc trưng AST với hai ngưỡng $(\tau_{\text{low}}, \tau_{\text{high}}) = (0,85;\; 0,92)$ không rò rỉ dữ liệu.
+với mặc định $(k, m, T) = (2, 1, 5)$ kèm bộ bảo vệ ngân sách USD $C_{\max}$. Ngoài ra, tùy chọn \texttt{PredictiveRouterPolicy} (Tri-Zone XGBoost Platt calibration, 14 đặc trưng AST tĩnh, ngưỡng $(\tau_{\text{low}}, \tau_{\text{high}}) = (0,85;\; 0,92)$ huấn luyện theo LOFO lồng nhau) cho phép bỏ qua draft Vòng~0 ở các symbol rất khó. Ở tầng thực thi, \tool{} kết hợp: (1)~song song hóa cấp symbol ($W{=}6$) với semaphore theo tầng khớp \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6} và cache dùng chung; (2)~\texttt{MutationSession} cô lập với \texttt{PYTHONHASHSEED=0} và xác minh trực tiếp \texttt{MUTANT\_\allowbreak UNDER\_\allowbreak TEST}; (3)~batch mutant killing ($B{=}3$); và (4)~adaptive early stopping ở Pha~A/B.
 
 % ==============================================================================
 % III. Thiết lập thực nghiệm
@@ -300,9 +297,9 @@ Phiên bản \texttt{v0.2.0} bảo toàn cốt lõi hiệp đồng C1--C2--C3 v�
 \label{sec:setup_vi}
 
 \begin{enumerate}
-    \item \textbf{MultiFileTest (ProjectTest) Python~\cite{wang2026multifiletest}:} Toàn bộ 20 repository đa tệp (122 tệp, 13.092 LOC), chạy đủ 5 phương pháp (\texttt{Pynguin 0.48.0}, \texttt{CoverUp v0.6.3}, \texttt{Pure-SLM}, \texttt{Pure-LLM}, \texttt{\tool{} Full}) qua 3 seed $\{42, 1337, 2026\}$ (300 lượt v1.0; 1.056 lượt symbol cho mỗi cấu hình \tool{}). Nhằm loại trừ thiên lệch họ dự án (\texttt{rlcard} 9/20, \texttt{stock}/\texttt{structly} 5/20), chúng tôi báo cáo song song theo cả 20 dự án lẫn \textbf{7 họ dự án độc lập}.
-    \item \textbf{BugsInPy~\cite{widyasari2020bugsinpy}:} 26 lỗi thực tế đã kiểm chứng thuộc 6 dự án (\texttt{PySnooper}, \texttt{black}, \texttt{httpie}, \texttt{thefuck}, \texttt{tqdm}, \texttt{youtube-dl}) theo giao thức regression testing (sinh test trên bản \texttt{fixed}, đạt trên \texttt{fixed} và thất bại trên \texttt{buggy}).
-    \item \textbf{Chiến dịch v2.0 (150 lượt chạy sạch):} Toàn bộ \textbf{120 lượt chính} (\texttt{v2\_full} và \texttt{v2\_pure\_llm} sạch trên 20 dự án $\times$ 3 seed) cùng \textbf{30 lượt ablation Gói~2} (6 dự án lõi, \texttt{seed=42}) chạy trên cùng hạ tầng \textbf{Google Colab L4} (12~vCPU, 24\,GB VRAM, \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6}, $W{=}6$, $B{=}3$), 0 lần thử lại và 0 \texttt{not\_checked} khi chấm trong Docker \texttt{--network=none}. Chi phí USD quy đổi đồng nhất theo biểu giá nội bộ \texttt{deepseek-v4-pro} (\$0,27/\$1,10 mỗi 1M token; cổng ngoài \texttt{1gw.gwai.cloud} $\approx 2,97\times$). Kiểm định dùng Wilcoxon hai phía có hiệu chỉnh Holm--Bonferroni ($p_{\text{adj}}$) và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$.
+    \item \textbf{MultiFileTest (ProjectTest) Python~\cite{wang2026multifiletest}:} Toàn bộ 20 repository đa tệp (122 tệp, 13.092 LOC), chạy đủ 5 phương pháp (\texttt{Pynguin 0.48.0}, \texttt{CoverUp v0.6.3}, \texttt{Pure-SLM}, \texttt{Pure-LLM}, \texttt{\tool{} Full}) qua 3 seed $\{42, 1337, 2026\}$ (300 lượt; 1.056 lượt symbol). Báo cáo song song trên 20 dự án ($n{=}60$), \textbf{7 họ dự án độc lập} ($n{=}7$), và tập đối xứng \textbf{19 dự án ngoài \texttt{doudizhu}} ($n{=}57$).
+    \item \textbf{BugsInPy~\cite{widyasari2020bugsinpy}:} 26 bug thực tế đã kiểm chứng thuộc 6 dự án (\texttt{PySnooper}, \texttt{black}, \texttt{httpie}, \texttt{thefuck}, \texttt{tqdm}, \texttt{youtube-dl}) theo giao thức regression testing (sinh test trên \texttt{fixed}, đạt trên \texttt{fixed} và thất bại trên \texttt{buggy}).
+    \item \textbf{Hạ tầng \& Kiểm định:} \tool{} và Pure-LLM chạy trên \textbf{Google Colab L4} (12~vCPU, 24\,GB VRAM, \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6}, $W{=}6$, $B{=}3$) kèm \texttt{Qwen2.5-Coder-7B-Instruct} và \texttt{deepseek-v4-pro} (\$0,27/\$1,10 mỗi 1M token; cổng ngoài \texttt{1gw.gwai.cloud} $\approx 2,97\times$). Mọi bộ test (gồm 18 run ablation thành phần) được chấm đồng nhất trong Docker \texttt{--network=none} (\texttt{pymutroute-bench:py311}, \texttt{mutmut 3.8.1}). Kiểm định cặp dùng Wilcoxon hai phía có hiệu chỉnh Holm--Bonferroni ($m{=}4$ baseline, $p_{\text{adj}}$) và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$.
 \end{enumerate}
 
 % ==============================================================================
@@ -312,102 +309,114 @@ Phiên bản \texttt{v0.2.0} bảo toàn cốt lõi hiệp đồng C1--C2--C3 v�
 \label{sec:results_vi}
 
 \subsection{RQ1: Hiệu quả sinh kiểm thử và phát hiện lỗi thực tế}
-Bảng~\ref{tab:rq1_mft_vi} tổng hợp kết quả 300 lượt chạy MultiFileTest và Bảng~\ref{tab:rq1_stats_vi} trình bày kiểm định thống kê cặp. Trên toàn bộ 20 dự án, \tool{} đạt Mutation Score cao nhất (\textbf{71,06\% $\pm$ 20,35\%} MS\textsubscript{all} và \textbf{79,80\% $\pm$ 17,70\%} MS\textsubscript{cov}; vượt CoverUp \textbf{+13,45 đpt} và Pure-LLM \textbf{+2,24 đpt}). Khi gom theo 7 họ độc lập, \tool{} dẫn đầu mọi chỉ số phát hiện lỗi: \textbf{98,88\%} pass rate, \textbf{73,68\%} MS\textsubscript{all} (vượt CoverUp \textbf{+20,98 đpt}, $\hat{A}_{12}=0,755$ mức \emph{lớn}) và \textbf{82,33\%} MS\textsubscript{cov}. Trên 26 lỗi BugsInPy (Bảng~\ref{tab:rq1_bugs_vi}), \tool{} phát hiện \textbf{15/26 lỗi (57,7\%)} với chi phí \$0,2451 so với chỉ \textbf{2/26 (7,7\%)} của CoverUp (do 16/26 lượt CoverUp chạm ngưỡng chờ 300\,s hoặc lỗi quyền container Python 3.8).
+Bảng~\ref{tab:rq1_mft_vi} trình bày kết quả đa seed trên cả ba phạm vi đánh giá, còn Bảng~\ref{tab:rq1_stats_vi} liệt kê kiểm định Wilcoxon có hiệu chỉnh Holm--Bonferroni ($m{=}4$). Trên toàn bộ 20 dự án, \tool{} vượt trội hoàn toàn Pynguin ($+62,83$ đpt MS\textsubscript{all}, $p_{\text{adj}} < 0,001$) và Pure-SLM ($+67,01$ đpt, $p_{\text{adj}} < 0,001$). So với CoverUp, \tool{} nâng MS\textsubscript{all} trung bình thêm \textbf{+13,99 đpt} ($71,60\%$ so với $57,61\%$; $p_{\text{adj}} = 0,105$; ở mức 60 lượt $p_{\text{adj}} = 0,023$), MS\textsubscript{cov} thêm \textbf{+14,36 đpt} ($83,63\%$ so với $69,27\%$), và \textbf{+20,08 đpt} theo 7 họ độc lập ($72,78\%$ so với $52,70\%$, $\hat{A}_{12} = 0,796$ mức \emph{lớn}) với phương sai thấp hơn hẳn (15,11\% so với 31,74\%), đồng thời chạy \textbf{nhanh hơn 29,79\%} ($p_{\text{adj}} = 0,0385$). Trên 19 dự án ngoài \texttt{doudizhu}, \tool{} đạt \textbf{99,72\%} pass rate, \textbf{90,34\%} line coverage, \textbf{74,32\%} MS\textsubscript{all} và \textbf{86,45\%} MS\textsubscript{cov} với \textbf{0/57} lỗi harness \texttt{mutmut}. So với Pure-LLM, \tool{} giữ tương đương line coverage ($-3,54$ đpt, $p_{\text{adj}} = 0,117$ \emph{ns}) và đánh đổi $-8,24$ đpt MS\textsubscript{all} để tiết kiệm \textbf{24,89\%} chi phí API.
 
 \begin{table*}[!t]
 \centering
-\caption{Hiệu quả RQ1 đa seed ($N=3$) trên MultiFileTest (20 dự án và 7 họ độc lập).}
+\caption{Hiệu quả RQ1 đa seed ($N=3$) trên MultiFileTest (20 dự án, 7 họ độc lập và 19 dự án ngoài \texttt{doudizhu}).}
 \label{tab:rq1_mft_vi}
 \footnotesize
-\setlength{\tabcolsep}{7pt}
+\setlength{\tabcolsep}{6.0pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
 \rowcolor{hdrbg}
 \textbf{Phương pháp} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{MS\textsubscript{cov} (\%)} \\
 \midrule
-\multicolumn{6}{@{}l}{\emph{Toàn bộ 20 dự án MultiFileTest ($N=3$ seed, 300 lượt)}} \\
+\multicolumn{6}{@{}l}{\emph{Toàn bộ 20 dự án MultiFileTest ($n=60$ lượt/phương pháp)}} \\
 Pynguin (0.48.0)        & 46,11$\pm$25,80 & 56,34$\pm$29,88 & 41,82$\pm$32,21 &  8,77$\pm$13,47 & 18,70$\pm$20,06 \\
 Pure-SLM (\texttt{7B})  & 73,33$\pm$33,51 & 21,76$\pm$12,92 &  9,16$\pm$14,89 &  4,59$\pm$3,90  & 45,71$\pm$24,87 \\
 CoverUp (v0.6.3)        & \textbf{98,02$\pm$7,44} & 86,11$\pm$14,80 & 78,94$\pm$20,73 & 57,61$\pm$31,74 & 69,27$\pm$31,95 \\
-Pure-LLM                & 94,92$\pm$16,29 & \textbf{91,27$\pm$17,87} & \textbf{86,90$\pm$17,91} & 68,82$\pm$28,56 & 73,81$\pm$28,46 \\
-\textbf{\tool{} (Full)} & 96,57$\pm$14,89 & 89,04$\pm$16,48 & 82,27$\pm$19,08 & \textbf{71,06$\pm$20,35} & \textbf{79,80$\pm$17,70} \\
+Pure-LLM                & 94,82$\pm$22,32 & \textbf{90,64$\pm$22,09} & \textbf{85,75$\pm$23,57} & \textbf{79,85$\pm$20,94} & \textbf{86,70$\pm$20,76} \\
+\textbf{\tool{} (Full)} & 96,40$\pm$14,88 & 87,10$\pm$17,05 & 80,29$\pm$18,89 & 71,60$\pm$15,11 & 83,63$\pm$13,43 \\
 \midrule
-\multicolumn{6}{@{}l}{\emph{Tổng hợp theo 7 họ dự án độc lập ($N=3$ seed)}} \\
+\multicolumn{6}{@{}l}{\emph{Tổng hợp theo 7 họ dự án độc lập ($n=7$)}} \\
 Pynguin (0.48.0)        & 29,14$\pm$25,73 & 52,61$\pm$36,40 & 43,55$\pm$35,53 &  8,70$\pm$15,37 & 13,80$\pm$20,37 \\
 Pure-SLM (\texttt{7B})  & 59,63$\pm$25,92 & 20,31$\pm$12,57 & 11,87$\pm$12,81 &  5,91$\pm$4,54  & 38,96$\pm$19,17 \\
 CoverUp (v0.6.3)        & 95,10$\pm$12,54 & 84,53$\pm$13,41 & 79,79$\pm$13,15 & 52,70$\pm$27,60 & 63,41$\pm$31,05 \\
-Pure-LLM                & 97,96$\pm$3,49  & \textbf{92,07$\pm$11,46} & \textbf{87,34$\pm$14,24} & 66,87$\pm$17,07 & 74,57$\pm$14,75 \\
-\textbf{\tool{} (Full)} & \textbf{98,88$\pm$2,85} & 91,50$\pm$7,54  & 85,51$\pm$10,30 & \textbf{73,68$\pm$11,74} & \textbf{82,33$\pm$7,54} \\
+Pure-LLM                & 98,32$\pm$4,27  & \textbf{94,68$\pm$6,18}  & \textbf{91,33$\pm$9,25}  & \textbf{82,72$\pm$5,87}  & \textbf{88,06$\pm$5,56} \\
+\textbf{\tool{} (Full)} & \textbf{98,85$\pm$3,00} & 89,48$\pm$8,08  & 82,50$\pm$9,76  & 72,78$\pm$7,61  & 84,09$\pm$6,20 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Tập đối xứng 19 dự án ngoài \texttt{doudizhu} ($n=57$ lượt/phương pháp)}} \\
+Pynguin (0.48.0)        & 48,53$\pm$24,04 & 59,31$\pm$27,51 & 44,02$\pm$31,51 &  9,23$\pm$13,67 & 19,68$\pm$20,11 \\
+Pure-SLM (\texttt{7B})  & 77,19$\pm$29,51 & 22,90$\pm$12,18 &  9,65$\pm$15,14 &  4,83$\pm$3,85  & 48,12$\pm$23,04 \\
+CoverUp (v0.6.3)        & 98,13$\pm$7,63  & 88,18$\pm$11,85 & 81,78$\pm$16,84 & 59,55$\pm$31,37 & 69,53$\pm$32,80 \\
+Pure-LLM                & \textbf{99,81$\pm$0,54} & \textbf{95,41$\pm$5,88}  & \textbf{90,27$\pm$12,51} & \textbf{84,05$\pm$9,48}  & \textbf{91,26$\pm$3,93} \\
+\textbf{\tool{} (Full)} & 99,72$\pm$1,06  & 90,34$\pm$9,21  & 83,44$\pm$12,90 & 74,32$\pm$9,23  & 86,45$\pm$4,64 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{table*}[!t]
 \centering
-\caption{Kiểm định thống kê Wilcoxon và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$ của \tool{} (\texttt{full}) qua $N=3$ seed ($p_{\text{adj}}$ = Holm--Bonferroni).}
+\caption{Kiểm định Wilcoxon hai phía (Holm--Bonferroni $m=4$) và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$ của \tool{} (Full).}
 \label{tab:rq1_stats_vi}
 \footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}llrrrr@{}}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lllrrr@{}}
 \toprule
 \rowcolor{hdrbg}
 \textbf{So sánh với} & \textbf{Chỉ số} & \textbf{Phạm vi} & \textbf{$\Delta$} & \textbf{$p$ ($p_{\text{adj}}$)} & \textbf{$\hat{A}_{12}$ (Mức độ)} \\
 \midrule
-Pynguin   & MS\textsubscript{all} & 20 / 7 & +62,29 / +64,98 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 0,990 / 1,000 (Lớn) \\
-Pure-SLM  & MS\textsubscript{all} & 20 / 7 & +66,47 / +67,77 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 1,000 / 1,000 (Lớn) \\
-CoverUp   & MS\textsubscript{all} & 20 / 7 & +13,45 / +20,98 & 0,154 (0,307) / 0,219 (0,438)       & 0,615 (Nhỏ) / 0,755 (Lớn) \\
-Pure-LLM  & Line Cov              & 20 / 7 & -2,23 / -0,57   & 0,029 (0,058) / 0,688 (0,750)       & 0,355 (TB) / 0,388 (Nhỏ) \\
-Pure-LLM  & Chi phí (USD)         & 20 / 7 & -0,022 / -0,024 & $<$0,001 ($<$0,001) / 0,016 (0,062) & 0,363 (Nhỏ) / 0,306 (TB) \\
+Pynguin   & MS\textsubscript{all} & 20 proj / 7 họ & +62,83 / +64,08 & $<$0,001 ($<$0,001) / 0,016 (0,063) & 0,993 (L) / 1,000 (L) \\
+Pure-SLM  & MS\textsubscript{all} & 20 proj / 7 họ & +67,01 / +66,87 & $<$0,001 ($<$0,001) / 0,016 (0,063) & 1,000 (L) / 1,000 (L) \\
+CoverUp   & MS\textsubscript{all} & 20 proj / 7 họ & \textbf{+13,99 / +20,08} & 0,105 (0,105) / 0,078 (0,078) & 0,553 (N) / \textbf{0,796 (L)} \\
+CoverUp   & Thời gian (s)         & 20 proj / 60 run & \textbf{$-$155,44} ($-$29,79\%) & 0,021 (\textbf{0,038}) / $<$0,001 ($<$0,001) & 0,360 (M) / 0,366 (S) \\
+Pure-LLM  & MS\textsubscript{all} & 20 proj / 7 họ & $-$8,24 / $-$9,94 & 0,019 (0,038) / 0,016 (0,063) & 0,225 (L) / 0,163 (L) \\
+Pure-LLM  & Line Cov              & 20 proj / 7 họ & $-$3,54 / $-$5,20 & 0,058 (0,117) / 0,016 (0,063) & 0,291 (M) / 0,265 (L) \\
+Pure-LLM  & Chi phí (USD)         & 20 proj / 7 họ & \textbf{$-$0,0145 ($-$24,89\%)} & $<$0,001 (\textbf{$<$0,001}) / 0,016 (0,063) & \textbf{0,333 (M)} / \textbf{0,286 (L)} \\
+Pure-LLM  & Thời gian (s)         & 20 proj / 60 run & +51,99 (+16,54\%) & 0,011 (0,032) / $<$0,001 ($<$0,001) & 0,568 (S) / 0,580 (S) \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
+Trên 26 lỗi thực tế BugsInPy (Bảng~\ref{tab:rq1_bugs_vi}), \tool{} phát hiện \textbf{13/26 lỗi (50,0\%)} với tổng chi phí \$0,1938 (68 SLM + 88 LLM, 43,6\% lượt SLM, 82,5 phút chạy tuần tự qua venv py3.8/py3.11) so với chỉ \textbf{2/26 (7,7\%)} của CoverUp (\$0,1417)---\textbf{cao gấp 6,5 lần}, bao gồm \textbf{3/3} trên \texttt{httpie}, \textbf{3/6} trên \texttt{tqdm} và \textbf{3/6} trên \texttt{youtube-dl}. Có 24/26 bug chỉ chạy Pha~A do giới hạn Python~3.8 của \texttt{mutmut 3.8.1} (20 bug) hoặc tệp đơn khối $>2.900$ LOC của \texttt{youtube-dl} (4 bug); chỉ \texttt{youtube-dl\#4} và \texttt{\#43} chạy đủ Pha~A+B.
+
 \begin{table*}[!t]
 \centering
-\caption{Phát hiện lỗi thực tế trên 26 bug BugsInPy đã kiểm chứng.}
+\caption{Phát hiện lỗi thực tế trên 26 bug BugsInPy đã kiểm chứng (giao thức regression testing).}
 \label{tab:rq1_bugs_vi}
 \footnotesize
-\setlength{\tabcolsep}{7pt}
+\setlength{\tabcolsep}{5.8pt}
 \begin{tabular}{@{}lcccl@{}}
 \toprule
 \rowcolor{hdrbg}
 \textbf{Dự án} & \textbf{Số bug} & \textbf{\tool{} (Full)} & \textbf{CoverUp (v0.6.3)} & \textbf{Nguyên nhân bỏ sót chính} \\
 \midrule
-\texttt{PySnooper}  & 1  & 1 / 1 & 1 / 1 & --- / --- \\
-\texttt{black}      & 6  & 4 / 6 & 0 / 6 & Oracle yếu Pha A (2) / timeout + lỗi quyền (6) \\
-\texttt{httpie}     & 3  & 2 / 3 & 0 / 3 & Pha A py3.8 (1) / timeout (3) \\
-\texttt{thefuck}    & 4  & 2 / 4 & 0 / 4 & Pha A py3.8 (2) / timeout + môi trường (4) \\
-\texttt{tqdm}       & 6  & 4 / 6 & 1 / 6 & Pha A py3.8 (2) / timeout + TypeError (5) \\
-\texttt{youtube-dl} & 6  & 2 / 6 & 0 / 6 & monolithic file quá ngưỡng (3) / timeout (6) \\
+\texttt{PySnooper}  & 1  & 1 / 1 (100,0\%) & 1 / 1 (100,0\%) & --- / --- \\
+\texttt{tqdm}       & 6  & 3 / 6 (50,0\%)  & 1 / 6 (16,7\%)  & Pha A py3.8 (3) / timeout + TypeError (5) \\
+\texttt{youtube-dl} & 6  & 3 / 6 (50,0\%)  & 0 / 6 (0,0\%)   & Tệp $>$2,9k LOC (2), Pha A+B (1) / timeout + quyền (6) \\
+\texttt{thefuck}    & 4  & 1 / 4 (25,0\%)  & 0 / 4 (0,0\%)   & Pha A py3.8 (3) / timeout (4) \\
+\texttt{httpie}     & 3  & \textbf{3 / 3 (100,0\%)} & 0 / 3 (0,0\%) & --- / timeout (3) \\
+\texttt{black}      & 6  & 2 / 6 (33,3\%)  & 0 / 6 (0,0\%)   & Oracle yếu / 0 pass py3.8 (4) / timeout + quyền (6) \\
 \midrule
-\textbf{Tổng}       & \textbf{26} & \textbf{15 / 26 (57,7\%)} & \textbf{2 / 26 (7,7\%)} & Chi phí: \$0,2451 so với \$0,1417 \\
+\textbf{Tổng}       & \textbf{26} & \textbf{13 / 26 (50,0\%)} & \textbf{2 / 26 (7,7\%)} & \textbf{Chi phí:} \$0,1938 (68 SLM / 88 LLM) so với \$0,1417 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{rqbox}
-\textbf{Trả lời RQ1:} Qua 300 lượt chạy MultiFileTest, \tool{} đạt pass rate \textbf{96,57\%}, line coverage \textbf{89,04\%} và Mutation Score cao nhất (\textbf{71,06\% / 79,80\%} all/cov; \textbf{73,68\%} trên 7 họ độc lập, $\hat{A}_{12}=0,755$ trước CoverUp). Trên 26 lỗi BugsInPy, hệ thống phát hiện \textbf{57,7\%} so với \textbf{7,7\%} của CoverUp.
+\textbf{Trả lời RQ1:} Qua 60 lượt MultiFileTest/phương pháp, \tool{} đạt \textbf{96,40\%} pass rate (\textbf{99,72\%} ngoài \texttt{doudizhu}), \textbf{87,10\%} line coverage, \textbf{71,60\%} MS\textsubscript{all} và \textbf{83,63\%} MS\textsubscript{cov}---vượt CoverUp \textbf{+13,99 đpt} (\textbf{+20,08 đpt} theo 7 họ, $\hat{A}_{12}=0,796$). Trên 26 bug BugsInPy, \tool{} phát hiện \textbf{50,0\%} so với \textbf{7,7\%} của CoverUp (gấp 6,5 lần).
 \end{rqbox}
 
-\subsection{RQ2: Hiệu quả chi phí và Biên tối ưu Pareto}
-Định tuyến C3 giảm chi phí API Tầng~2 trung bình mỗi đợt 20 dự án từ \textbf{\$1,7488} (Pure-LLM: \$0,01336/100\,LOC) xuống \textbf{\$1,3112} (\$0,01002/100\,LOC)---tiết kiệm \textbf{25,02\%} có ý nghĩa thống kê ($p_{\text{adj}} < 0,001$; \textbf{33,2\%} theo 7 họ độc lập, rẻ hơn trên 20/20 dự án). Trên 1.056 lượt symbol qua 3 seed, \tool{} gọi SLM 5.197 lần và LLM 2.663 lần (\textbf{66,12\%} tổng lượt gọi chạy cục bộ miễn phí), xử lý dứt điểm 76 symbol chỉ bằng SLM. Trong Bảng~\ref{tab:rq2_pareto_vi} và Hình~\ref{fig:pareto_vi}, \textbf{Pynguin}, \textbf{CoverUp} và \textbf{\tool{} (Full)} lập thành biên tối ưu Pareto, còn \textbf{Pure-LLM} dominated hoàn toàn.
+\subsection{RQ2: Hiệu quả chi phí, Độ trễ và Biên tối ưu Pareto}
+Nhờ giải quyết các lượt sinh/sửa đơn giản trên SLM cục bộ, \tool{} chuyển \textbf{57,56\%} tổng số lượt gọi sang Tầng~1 (\textbf{2.656 SLM / 1.958 LLM}, 1.028 lần escalation; 56,92\% trung bình 7 họ). Tổng chi phí 60 lượt giảm từ \textbf{\$3,4963} (Pure-LLM: \$0,00890/100\,LOC) xuống \textbf{\$2,6260} (\$0,00669/100\,LOC)---tiết kiệm \textbf{24,89\%} ($p_{\text{adj}} = 9,54 \times 10^{-5}$; \textbf{$-28,85\%$} trên 7/7 họ độc lập). Đặc biệt, \tool{} vừa rẻ hơn CoverUp \textbf{10,29\%}, vừa nhanh hơn \textbf{29,79\%} (\textbf{6,11} so với $8,70$\,phút/repo, $p_{\text{adj}} = 0,0385$), qua đó dominate hoàn toàn CoverUp trên biên Pareto (Bảng~\ref{tab:rq2_pareto_vi}, Hình~\ref{fig:pareto_vi}) và dẫn đầu hiệu suất chi phí trên cả ba phạm vi (\textbf{16,36} toàn tập, \textbf{21,71} theo 7 họ, \textbf{17,07} ngoài \texttt{doudizhu}).
 
 \begin{table*}[!t]
 \centering
-\caption{Chi phí, độ trễ (trung bình mỗi đợt 20 dự án) và Biên tối ưu Pareto.}
+\caption{Chi phí, độ trễ và biên tối ưu Pareto (20 dự án, $N=3$ seed, 60 lượt/phương pháp).}
 \label{tab:rq2_pareto_vi}
 \footnotesize
-\setlength{\tabcolsep}{7pt}
-\begin{tabular}{@{}lrrrrrc@{}}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lrrrrrrrc@{}}
 \toprule
 \rowcolor{hdrbg}
-\textbf{Phương pháp} & \textbf{SLM / LLM} & \textbf{SLM\%} & \textbf{Chi phí (\$)} & \textbf{\$/100\,LOC} & \textbf{Thời gian (s)} & \textbf{Pareto} \\
+\textbf{Phương pháp ($n=60$)} & \textbf{SLM / LLM} & \textbf{SLM\%} & \textbf{60-Run (\$)} & \textbf{\$/100\,LOC} & \textbf{MS/1\textcent} & \textbf{T.gian (p)} & \textbf{Tr.vị (p)} & \textbf{Pareto} \\
 \midrule
-Pynguin (0.48)         & 0 / 0           & 0,0\%   & 0,0000 & 0,00000 & 5.769  & Tối ưu \\
-Pure-SLM (\texttt{7B}) & 1.615,7 / 0     & 100,0\% & 0,0000 & 0,00000 & 44.326 & Dominated \\
-CoverUp (v0.6.3)       & 0 / 1.965,0     & 0,0\%   & 0,9758 & 0,00745 & 10.437 & Tối ưu \\
-\textbf{\tool{} (Full)} & 1.732,3 / 887,7 & \textbf{66,1\%} & \textbf{1,3112} & \textbf{0,01002} & 75.868 & \textbf{Tối ưu} \\
-Pure-LLM               & 405,0 / 883,7   & 31,4\%  & 1,7488 & 0,01336 & 43.031 & Dominated \\
+Pynguin (0.48.0)        & 0 / 0         & 0,0\%   & 0,0000 & 0,00000 & ---   & \textbf{4,81} & 3,74 & Tối ưu \\
+Pure-SLM (\texttt{7B})  & 4.847 / 0     & 100,0\% & 0,0000 & 0,00000 & ---   & 36,94 & 34,01 & Dominated \\
+CoverUp (v0.6.3)        & 0 / 5.895     & 0,0\%   & 2,9273 & 0,00745 & 11,81 & 8,70  & 6,83 & Dominated \\
+\textbf{\tool{} (Full)} & 2.656 / 1.958 & \textbf{57,6\%} & \textbf{2,6260} & \textbf{0,00669} & \textbf{16,36} & 6,11 & 5,33 & \textbf{Tối ưu} \\
+Pure-LLM                & 0 / 2.012     & 0,0\%   & 3,4963 & 0,00890 & 13,70 & 5,24  & 4,97 & Tối ưu \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -418,249 +427,190 @@ Pure-LLM               & 405,0 / 883,7   & 31,4\%  & 1,7488 & 0,01336 & 43.031 &
 \begin{axis}[
   width=0.95\columnwidth,
   height=4.3cm,
-  xlabel={Chi phí API Tầng~2 trung bình mỗi đợt 20 dự án (USD)},
+  xlabel={Chi phí API Tầng~2 tổng 60 lượt (USD)},
   ylabel={Mutation Score TB MS\textsubscript{all} (\%)},
-  xmin=-0.15, xmax=2.14,
-  ymin=-6, ymax=90,
+  xmin=-0.18, xmax=4.05,
+  ymin=-6, ymax=98,
   grid=both,
   grid style={gray!20},
   tick label style={font=\scriptsize},
   label style={font=\footnotesize},
 ]
-  \addplot[dashed, thick, color=navyaccent] coordinates {(0.0, 8.77) (0.9758, 57.61) (1.3112, 71.06)};
-  \addplot[only marks, mark=*, mark size=2.8pt, color=navyaccent] coordinates {
-    (0.0, 8.77)
-    (0.9758, 57.61)
-    (1.3112, 71.06)
+  \addplot[dashed, thick, color=navyaccent] coordinates {(0.0, 8.77) (2.6260, 71.60) (3.4963, 79.85)};
+  \addplot[only marks, mark=*, mark size=3.0pt, color=navyaccent] coordinates {
+    (0.0, 8.77) (2.6260, 71.60) (3.4963, 79.85)
   };
-  \addplot[only marks, mark=triangle*, mark size=3pt, color=red!75!black] coordinates {
-    (0.0, 4.59)
-    (1.7488, 68.82)
+  \addplot[only marks, mark=triangle*, mark size=3.0pt, color=red!75!black] coordinates {
+    (0.0, 4.59) (2.9273, 57.61)
   };
-  \draw[thin, navyaccent!60] (axis cs:0.0,8.77) -- (axis cs:0.34,14.5);
-  \node[anchor=west, font=\scriptsize] at (axis cs:0.36,14.5) {Pynguin (\$0,00; 8,8\%)};
-  \draw[thin, red!60] (axis cs:0.0,4.59) -- (axis cs:0.34,1.5);
-  \node[anchor=west, font=\scriptsize, text=red!75!black] at (axis cs:0.36,1.5) {Pure-SLM (Dominated)};
-  \draw[thin, navyaccent!60] (axis cs:0.9758,57.61) -- (axis cs:0.86,61.0);
-  \node[anchor=east, align=center, font=\scriptsize] at (axis cs:0.85,62.5) {CoverUp\\(\$0,98; 57,6\%)};
-  \node[anchor=south, font=\scriptsize\bfseries, text=navyaccent] at (axis cs:1.30,76.5) {\tool{} Full (\$1,31; 71,1\%)};
-  \draw[thin, red!60] (axis cs:1.7488,68.82) -- (axis cs:1.74,51.0);
-  \node[anchor=north east, align=center, font=\scriptsize, text=red!75!black] at (axis cs:2.08,50.5) {Pure-LLM\\(\$1,75; 68,8\%; Dominated)};
+  \draw[thin, navyaccent!60] (axis cs:0.0,8.77) -- (axis cs:0.55,16.5);
+  \node[anchor=west, font=\tiny\bfseries] at (axis cs:0.57,17.0) {Pynguin (\$0,00; 8,8\%)};
+  \draw[thin, red!60] (axis cs:0.0,4.59) -- (axis cs:0.55,1.5);
+  \node[anchor=west, font=\tiny, text=red!75!black] at (axis cs:0.57,1.5) {Pure-SLM (Dominated)};
+  \draw[thin, red!60] (axis cs:2.9273,57.61) -- (axis cs:2.62,43.0);
+  \node[anchor=north, align=center, font=\tiny, text=red!75!black] at (axis cs:2.65,42.5) {CoverUp (\$2,93; 57,6\%;\\Dominated, 8,70\,p)};
+  \draw[thin, navyaccent!60] (axis cs:2.6260,71.60) -- (axis cs:2.18,74.5);
+  \node[anchor=east, align=right, font=\tiny\bfseries, text=navyaccent] at (axis cs:2.16,74.5) {\tool{} Full\\(\$2,63; 71,6\%; 6,11\,p)};
+  \draw[thin, navyaccent!60] (axis cs:3.4963,79.85) -- (axis cs:3.55,70.5);
+  \node[anchor=north, align=center, font=\tiny\bfseries, text=navyaccent] at (axis cs:3.42,69.8) {Pure-LLM\\(\$3,50; 79,9\%;\\5,24\,p)};
 \end{axis}
 \end{tikzpicture}
-\caption{Biên tối ưu Pareto giữa Chi phí API và Mutation Score qua 300 lượt chạy MultiFileTest.}
+\caption{Biên tối ưu Pareto giữa Chi phí API và MS\textsubscript{all} (60 lượt/phương pháp). \tool{} dominate CoverUp cả về chất lượng, chi phí và tốc độ.}
 \label{fig:pareto_vi}
 \end{figure}
 
-\begin{rqbox}
-\textbf{Trả lời RQ2:} Cascaded routing cắt giảm \textbf{25,02\%} chi phí API so với Pure-LLM trên 20 dự án (\$1,3112 so với \$1,7488; $p_{\text{adj}} < 0,001$) và \textbf{33,2\%} theo họ độc lập, chuyển \textbf{66,12\%} lượt gọi sang SLM cục bộ miễn phí và Pareto-dominate Pure-LLM.
-\end{rqbox}
-
-\subsection{RQ3: Ablation thành phần, Độ nhạy \& Bộ lọc C2}
-Trên 6 dự án tiêu biểu Đợt~1 (84 symbol/biến thể, Bảng~\ref{tab:rq3_ablation_vi}), khi tắt context slicing (\emph{w/o C1}), chi phí API tăng \textbf{+24,6\%} (\$0,3543 so với \$0,2843) và thời gian chạy vọt tăng \textbf{+83,1\%} (24.895\,s so với 13.595\,s); riêng \texttt{keras\_\allowbreak preprocessing} rớt 10,00 đpt line coverage ($92,29\% \rightarrow 82,29\%$). Khi tắt Tầng~1 AST (\emph{w/o C2-Stage1}), thời gian chạy tăng \textbf{+68,6\%} (22.920\,s) do mọi ứng viên phải qua SLM; khi tắt Tầng~2 SLM (\emph{w/o C2-Stage2}), số equivalent mutant lọc được giảm \textbf{-86,4\%} ($22 \rightarrow 3$). Quét 6 điểm theo trục quanh $(k=2, m=1, T=5)$ (Hình~\ref{fig:sensitivity_vi}) xác nhận cấu hình mặc định đạt tốc độ nhanh nhất (\textbf{3.090,7\,s}, 77,63\% MS\textsubscript{all}, \$0,0716), trong khi $m=2$ chậm hơn +47,1\% (4.546\,s) và $T=3$ đẩy chi phí tăng +27,2\% (\$0,0911). Trên 180 mutant gán nhãn bởi hai rater (Bảng~\ref{tab:c2_prf_vi}, $\kappa = 0,2462$ toàn phần / $0,4773$ definitive), C2 đạt \textbf{Accuracy = 91,11\%}, \textbf{Recall = 77,78\%} và \textbf{Precision = 33,33\%} (7/14 FP rơi vào chuỗi thông báo trong lệnh \texttt{raise}).
-
-\begin{table*}[!t]
-\centering
-\caption{Kiểm chứng thành phần \emph{live} RQ3 trên 6 dự án Đợt~1 (84 symbol/cấu hình, Seed~42).}
-\label{tab:rq3_ablation_vi}
-\footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-\rowcolor{hdrbg}
-\textbf{Cấu hình} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{Eq.\ Lọc} & \textbf{SLM / LLM} & \textbf{Chi phí (\$)} & \textbf{Thời gian (s)} \\
-\midrule
-\textbf{\tool{} (Full)} & 99,85 & 93,64 & 77,47 & 22 & 522 / 236 & \textbf{0,2843} & \textbf{13.595,1} \\
-\emph{w/o C1}             & 99,91 & 93,73 & 80,51 & 29 & 530 / 247 & 0,3543 (+24,6\%) & 24.895,4 (+83,1\%) \\
-\emph{w/o C2-Stage1}      & 100,00 & 95,38 & 81,15 & 27 & 543 / 223 & 0,2590 (-8,9\%)  & 22.919,8 (+68,6\%) \\
-\emph{w/o C2-Stage2}      & 100,00 & 93,61 & 78,86 & 3 (-86,4\%) & 289 / 227 & 0,2765 (-2,7\%) & 17.923,3 (+31,8\%) \\
-Pure-LLM                  & 100,00 & 98,28 & 75,72 & 23 & 119 / 222 & 0,4048 (+42,4\%) & 8.673,4 \\
-Pure-SLM                  & 83,33  & 30,21 & 13,67 & 2  & 562 / 0   & 0,0000 & 9.790,6 \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{table}[!t]
-\centering
-\caption{Độ chính xác C2 trên 180 mẫu chuẩn ($\kappa = 0,2462 / 0,4773$).}
-\label{tab:c2_prf_vi}
-\scriptsize
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-\rowcolor{hdrbg}
-\textbf{Cấu hình} & \textbf{TP / FP / TN / FN} & \textbf{P / R / F1 / Acc (\%)} & \textbf{Cohen's $\kappa$} \\
-\midrule
-C2 S1+2 & 7 / 14 / 157 / 2 & 33,3 / 77,8 / 46,7 / 91,1 & 0,246 / 0,477 \\
-\bottomrule
-\end{tabular}
-\end{table}
+Ở tầng CPU cộng dồn ($n{=}60$), \tool{} nén $1.570,5$\,s công việc xuống $366,4$\,s thực tế (\textbf{4,29$\times$} tăng tốc song song; Pure-LLM: $1.104,7 \rightarrow 314,4$\,s, $3,51\times$). Hình~\ref{fig:timing_vi} cho thấy \texttt{phase\_a\_slm\_s} chiếm tỷ trọng lớn nhất (\textbf{36,73\%}), kế đến \texttt{phase\_a\_llm\_s} (26,99\%), \texttt{phase\_b\_llm\_s} (9,99\%), \texttt{mutmut\_init\_s} (8,89\%), \texttt{phase\_a\_pytest\_s} (8,31\%), \texttt{mutmut\_exec\_s} (5,01\%) và C2+khác (4,07\%; riêng C2 chỉ 2,08\%).
 
 \begin{figure}[!t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  ybar,
-  bar width=9pt,
-  width=0.95\columnwidth,
-  height=4.0cm,
-  enlarge x limits=0.14,
-  ylabel={MS\textsubscript{all} TB (\%) / Thời gian ($\times 100$\,s)},
-  symbolic x coords={(1.1.5),(2.1.5)*,(3.1.5),(2.2.5),(2.1.3),(2.1.8)},
-  xtick={(1.1.5),(2.1.5)*,(3.1.5),(2.2.5),(2.1.3),(2.1.8)},
-  xticklabels={$k{=}1$,Mặc định,$k{=}3$,$m{=}2$,$T{=}3$,$T{=}8$},
-  ymin=0, ymax=104,
-  grid=major,
-  grid style={gray!20},
-  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\scriptsize, draw=none},
+  xbar stacked,
+  bar width=14pt,
+  width=0.90\columnwidth,
+  height=3.45cm,
+  xmin=0, xmax=100,
+  enlarge y limits=0.45,
+  xtick pos=bottom,
+  xlabel={Tỷ trọng thời gian CPU cộng dồn trung bình (\%)},
+  symbolic y coords={purellm,full},
+  ytick={purellm,full},
+  yticklabels={Pure-LLM,\tool{}},
+  legend style={at={(0.5,1.06)}, anchor=south, legend columns=4, font=\tiny, draw=none},
   tick label style={font=\scriptsize},
   label style={font=\footnotesize},
 ]
-  \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
-    ((1.1.5),81.62) ((2.1.5)*,77.63) ((3.1.5),74.09) ((2.2.5),79.27) ((2.1.3),77.91) ((2.1.8),52.33)
-  };
-  \addplot[fill=orange!75, draw=orange!80!black] coordinates {
-    ((1.1.5),36.25) ((2.1.5)*,30.91) ((3.1.5),34.03) ((2.2.5),45.46) ((2.1.3),38.46) ((2.1.8),37.72)
-  };
-  \legend{MS\textsubscript{all} TB (\%), Tổng thời gian ($\times 100$\,s)}
+  \addplot[fill=teal!75] coordinates {(0.0,purellm) (36.73,full)};
+  \addplot[fill=navyaccent!80] coordinates {(63.91,purellm) (26.99,full)};
+  \addplot[fill=orange!80] coordinates {(11.77,purellm) (9.99,full)};
+  \addplot[fill=purple!60] coordinates {(12.89,purellm) (8.89,full)};
+  \addplot[fill=cyan!60!black] coordinates {(6.29,purellm) (8.31,full)};
+  \addplot[fill=red!65] coordinates {(3.91,purellm) (5.01,full)};
+  \addplot[fill=gray!60] coordinates {(1.22,purellm) (4.07,full)};
+  \legend{PA-SLM,PA-LLM,PB-LLM,MM-Init,PA-pytest,MM-Exec,C2+Khác}
 \end{axis}
 \end{tikzpicture}
-\caption{Quét độ nhạy 6 điểm theo trục quanh $(k=2, m=1, T=5)$ trên \texttt{slugify}, \texttt{blackjack} và \texttt{svm}.}
-\label{fig:sensitivity_vi}
+\caption{Cơ cấu thời gian CPU cộng dồn qua 60 lượt/phương pháp (\tool{}: $1.570,5 \rightarrow 366,4$\,s thực tế, $4,29\times$).}
+\label{fig:timing_vi}
 \end{figure}
 
-\subsection{RQ4 \& Mở rộng trực tuyến P4.8 / P4.9}
-Phân tích RQ4 chỉ ra bốn nhóm nút thắt chính: phụ thuộc đường dẫn dữ liệu tương đối trên \texttt{doudizhu}, gãy trampoline \texttt{mutmut} trên merged test suite (4/60 ở \tool{}, thấp hơn 9/60 ở Pure-LLM và 10/60 ở CoverUp), các lớp ràng buộc \texttt{metaclass}/\texttt{descriptor} (4,36\% symbol chưa đạt), và yêu cầu Python $\ge 3.10$ của \texttt{mutmut 3.8.1} trên BugsInPy.
+\begin{rqbox}
+\textbf{Trả lời RQ2:} \tool{} chuyển \textbf{57,56\%} lượt gọi sang SLM cục bộ, tiết kiệm \textbf{24,89\%} chi phí API so với Pure-LLM ($p_{\text{adj}} = 9,54 \times 10^{-5}$; \textbf{$-28,85\%$} theo 7 họ) và \textbf{10,29\%} so với CoverUp, chạy \textbf{nhanh hơn CoverUp 29,79\%} và dẫn đầu hiệu suất chi phí (\textbf{16,36~MS/1\textcent}).
+\end{rqbox}
 
-\begin{table}[!t]
-\centering
-\caption{Audit test smell AST qua toàn bộ 300 bộ test MultiFileTest.}
-\label{tab:smells_summary_vi}
-\scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-\rowcolor{hdrbg}
-\textbf{Phương pháp} & \textbf{Tests} & \textbf{Smells} & \textbf{Smells/Test} & \textbf{Top 2 (MN / AR)} \\
-\midrule
-Pynguin (0.48)         & 1.528 & 2.362 & 1,5458 & 1.584 / 561 \\
-CoverUp (v0.6.3)       & 3.137 & 4.615 & 1,4712 & 1.770 / 1.753 \\
-Pure-SLM (\texttt{7B}) & 773   & 499   & 0,6455 & 247 / 136 \\
-Pure-LLM               & 9.909 & 9.922 & 1,0013 & 3.418 / 3.726 \\
-\textbf{\tool{} (Full)} & 6.750 & 6.920 & \textbf{1,0252} & 3.005 / 2.319 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Ở hai mở rộng P4.8 và P4.9: (1)~Kiểm chứng chéo LOFO-CV 7 họ trên 1.056 symbol cho thấy bộ định tuyến XGBoost đạt \textbf{95,36\% độ chính xác} (PR-AUC \textbf{0,9798}); khi chạy trực tuyến trên 6 dự án, \texttt{PredictiveRouterPolicy} cắt giảm \textbf{76,2\%} số lượt gọi SLM ($522 \rightarrow 124$) và giảm \textbf{20,6\%} tổng thời gian thực thi ($13.595\text{\,s} \rightarrow 10.799\text{\,s}$), giữ vững 100\% pass rate và nâng MS trên 3/4 dự án sạch \texttt{mutmut} (\texttt{slugify}: 88,43\%, \texttt{blackjack}: 94,29\%, \texttt{svm}: 81,48\%) với đánh đổi tăng chi phí LLM (\$0,4168 so với \$0,2843) do bỏ qua draft Vòng 0. (2)~Audit AST trên 300 bộ test P4.1 ghi nhận mật độ test smell của \tool{} là \textbf{1,0252 smell/test} (Bảng~\ref{tab:smells_summary_vi}, thấp hơn \textbf{30,3\%} so với CoverUp và 33,7\% so với Pynguin, 0 \emph{Mystery Guest}); chạy trực tuyến \texttt{TestSmellRefactorer} dưới \texttt{RegressionGate} bằng SLM cục bộ (\$0,0000 API) giúp giảm thực tế \textbf{7,89\%} tổng số test smell ($621 \rightarrow 572$ trên 9/31 tệp được Gate chấp nhận) mà vẫn bảo toàn \textbf{100\% pass rate và line coverage trên cả 6 dự án}, đồng thời giữ nguyên hoặc cải thiện nhẹ Mutation Score (\texttt{blackjack} MS\textsubscript{all}: $90,76\% \rightarrow 91,30\%$).
-
-\subsection{PyMutRoute v2.0: Tăng tốc 10,35\texorpdfstring{$\times$}{x}, Ablation Tốc độ, Tri-Zone LOFO và Audit C2 v2}
-\label{sec:v2_results_vi}
-
-Bảng~\ref{tab:v2_main_vi} tổng hợp \textbf{120 lượt chạy sạch v2.0} (20 dự án MultiFileTest $\times$ 3 seed trên Colab L4, 0 lần thử lại, 0 \texttt{not\_checked}) đối chiếu với toàn bộ các cấu hình v1.0. \texttt{v2\_full} cắt giảm thời gian trung bình \textbf{90,34\% (10,35$\times$}: $63,22 \rightarrow \mathbf{6,11}$\,phút/repo, trung vị $5,33$\,phút; $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12}=0,000$), tiết kiệm \textbf{24,89\%} tổng chi phí API so với \texttt{v2\_pure\_llm} (\$2,6260 so với \$3,4963; $p_{\text{adj}} = 9,54 \times 10^{-5}$; $n{=}60$: $p_{\text{adj}} = 2,0 \times 10^{-8}$) và \textbf{33,24\%} so với \texttt{v1\_full}, đồng thời dẫn đầu hiệu suất chi phí (\textbf{16,36 MS/1\textcent}). Ở phân tích độ nhạy đối xứng trên 19 dự án sạch ngoài \texttt{doudizhu} ($n{=}57$/phương pháp), \texttt{v2\_full} đạt \textbf{74,32\%} MS\textsubscript{all} và \textbf{17,07 MS/1\textcent} ($-23,66\%$ chi phí so với \texttt{v2\_pure\_llm}: \textbf{84,05\%} MS\textsubscript{all}, \textbf{14,73 MS/1\textcent}). Ở tầng CPU cộng dồn ($n{=}60$), \texttt{v2\_full} nén $1.570,5$\,s xuống $366,4$\,s thực tế (\textbf{4,29$\times$} tăng tốc song song hiệu dụng), trong đó \texttt{phase\_a\_slm\_s} chiếm tỷ trọng lớn nhất (\textbf{36,73\%}), kế đến \texttt{phase\_a\_llm\_s} (\textbf{26,99\%}), \texttt{phase\_b\_llm\_s} (\textbf{9,99\%}), \texttt{mutmut\_init\_s} (\textbf{8,89\%}), \texttt{phase\_a\_pytest\_s} (\textbf{8,31\%}), \texttt{mutmut\_exec\_s} (\textbf{5,01\%}) và \texttt{c2\_filter\_s} (\textbf{2,08\%}).
+\subsection{RQ3: Ablation thống nhất, Tri-Zone và Audit bộ lọc C2}
+Bảng~\ref{tab:rq3_ablation_vi} và Hình~\ref{fig:ablation_vi} hợp nhất toàn bộ 10 biến thể ablation trên \emph{cùng} phần cứng Colab L4 (6 dự án lõi, 84 symbol, \texttt{seed=42}, 66 lượt chấm Docker \texttt{--network=none}). Cấu hình đầy đủ \tool{} đạt chi phí thấp nhất (\textbf{\$0,1780}) và hiệu suất chi phí cao nhất (\textbf{25,76~MS/1\textcent}). Khi tắt \textbf{C1} (\emph{w/o C1}), số symbol pass sụt từ \textbf{81/84 xuống 68/84}, line coverage giảm \textbf{$-7,79$ đpt}, MS\textsubscript{all} giảm \textbf{$-6,52$ đpt} và chi phí tăng vọt \textbf{+55,0\%} (\$0,2759). Tắt \textbf{C2-S1/Veto} khiến lượt SLM tăng \textbf{+37,9\%} ($235 \rightarrow 324$), chi phí tăng \textbf{+40,5\%} và thời gian tăng \textbf{+17,7\%} (hiệu chỉnh retry: +11,0\%). Tắt \textbf{C2-S2} đẩy chi phí tăng \textbf{+55,0\%} và thời gian tăng \textbf{+13,2\%} (hiệu chỉnh retry: +6,6\%; bản thô MS\textsubscript{all} 64,24\% do 1 dòng \texttt{import keras} thừa làm gián đoạn collect trên \texttt{keras\_preprocessing}, nhạy cảm 12 tệp đạt 75,96\%). Ở tầng engine, tắt \textbf{song song hóa/cache} chậm \textbf{+219,6\% (3,20$\times$)}, tắt \textbf{batch killing} chậm \textbf{+30,1\%} (+16,1\% chi phí), tắt \textbf{early stopping} chậm \textbf{+26,5\%} (+36,6\% chi phí), còn \texttt{no\_persistent} trung tính ($-6,7\%$). Với \textbf{Tri-Zone XGBoost} (LOFO lồng nhau 1.056 symbol: ROC-AUC \textbf{0,7103}, PR-AUC \textbf{0,9620}, ngưỡng $(0,85;\; 0,92)$), lượt SLM giảm \textbf{-57,9\%}, chi phí rẻ hơn Pure-LLM \textbf{10,1\%}, và trên 5/6 dự án trừ outlier \texttt{slugify} đạt \textbf{83,48\% MS\textsubscript{all}} (sát Pure-LLM 84,20\%).
 
 \begin{table*}[!t]
 \centering
-\caption{Kết quả chính PyMutRoute v2.0 (120 lượt Colab L4 sạch) so với v1.0 (60 lượt/phương pháp) và kiểm định Holm--Bonferroni ($n=20$ dự án).}
-\label{tab:v2_main_vi}
+\caption{Ablation thống nhất cùng phần cứng Colab L4 (6 dự án lõi, 84 symbol, \texttt{seed=42}, Docker \texttt{--network=none}).}
+\label{tab:rq3_ablation_vi}
 \footnotesize
-\setlength{\tabcolsep}{4.2pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
 \toprule
 \rowcolor{hdrbg}
-\textbf{Phương pháp ($n=60$)} & \textbf{Pass (\%)} & \textbf{Line (\%)} & \textbf{Branch (\%)} & \textbf{MS\textsubscript{all} (\%)} & \textbf{MS\textsubscript{cov} (\%)} & \textbf{Tổng chi (\$)} & \textbf{MS/1\textcent} & \textbf{T.gian (phút)} \\
+\textbf{Nhóm} & \textbf{Cấu hình} & \textbf{Pass} & \textbf{Line} & \textbf{MS\textsubscript{all}} & \textbf{MS\textsubscript{cov}} & \textbf{SLM/LLM} & \textbf{Chi (\$)} & \textbf{$\Delta$Chi} & \textbf{T.gian (p)} & \textbf{MS/1\textcent} \\
 \midrule
-\textbf{\texttt{v2\_full}}      & 96,40 & 87,10 & 80,29 & 71,60 & 83,63 & \textbf{2,6260} & \textbf{16,36} & \textbf{6,11} \\
-\quad \emph{bỏ \texttt{doudizhu} (19 dự án, $n{=}57$)} & 99,72 & 90,34 & 83,44 & 74,32 & 86,45 & 2,4823 & 17,07 & 6,16 \\
-\texttt{v2\_pure\_llm}          & 94,82 & 90,64 & 85,75 & \textbf{79,85} & \textbf{86,70} & 3,4963 & 13,70 & \textbf{5,24} \\
-\quad \emph{bỏ \texttt{doudizhu} (19 dự án, $n{=}57$)} & 99,81 & 95,41 & 90,27 & 84,05 & 91,26 & 3,2518 & 14,73 & 5,30 \\
-\texttt{v1\_full}               & 96,57 & 89,04 & 82,27 & 71,06 & 79,80 & 3,9335 & 10,84 & 63,22 \\
-\texttt{v1\_llm\_only}          & 94,92 & \textbf{91,27} & \textbf{86,89} & 68,82 & 73,81 & 5,2463 & 7,87  & 35,86 \\
-\texttt{v1\_coverup}            & \textbf{98,02} & 86,11 & 78,94 & 57,61 & 69,27 & 2,9273 & 11,81 & 8,70 \\
-\texttt{v1\_slm\_only}          & 73,33 & 21,76 & 9,16  & 4,59  & 45,71 & 0,0000 & ---   & 36,94 \\
-\texttt{v1\_pynguin}            & 46,11 & 56,34 & 41,82 & 8,77  & 18,70 & 0,0000 & ---   & 4,81 \\
+Chuẩn      & \textbf{\tool{} (Full)}              & 100,0 & 93,06 & 76,43 & 85,05 & 235/158 & \textbf{0,1780} & 0,0\%   & 31,31 & \textbf{25,76} \\
 \midrule
-\multicolumn{9}{@{}p{0.98\textwidth}@{}}{\raggedright \emph{Kiểm định chính (\texttt{v2\_full}, $n=20$):} vs.\ \texttt{v1\_full}: Thời gian $-90,34\%$ \& Chi phí $-33,24\%$ ($p_{\text{adj}}{=}7,64{\times}10^{-6}$); vs.\ \texttt{v2\_pure\_llm}: Chi phí $-24,89\%$ ($p_{\text{adj}}{=}9,54{\times}10^{-5}$), MS\textsubscript{all} $-8,25$\,đpt ($p_{\text{adj}}{=}0,0769$ ns).} \\
+Thành phần & \emph{w/o C1} (tắt slicing)          & 100,0 & \textbf{85,27} & \textbf{69,91} & 82,59 & 225/189 & 0,2759 & \textbf{+55,0\%} & 32,62 & 15,20 \\
+Thành phần & \emph{w/o C2-S1} (tắt AST/Veto)$^\dagger$ & 100,0 & 93,94 & 77,20 & 84,34 & 324/161 & 0,2501 & \textbf{+40,5\%} & 36,86 & 18,52 \\
+Thành phần & \emph{w/o C2-S2} (thô, tắt SLM)$^{\dagger\ddagger}$ & 83,3  & 79,06 & 64,24 & 69,79 & 187/172 & 0,2760 & \textbf{+55,0\%} & 35,43 & 13,96 \\
+Thành phần & \quad \emph{nhạy 12 tệp (bỏ \texttt{keras})} & 100,0 & 94,54 & 75,96 & 83,28 & 187/172 & 0,2760 & +55,0\% & 35,43 & 16,51 \\
+\midrule
+Engine     & \emph{w/o Parallel} ($W{=}1$, tắt cache) & 100,0 & 92,83 & 75,39 & 85,06 & 220/168 & 0,1899 & +6,7\%  & \textbf{100,06} & 23,82 \\
+Engine     & \emph{w/o Batch} ($B{=}1$)           & 100,0 & 95,14 & 77,25 & 83,12 & 235/185 & 0,2066 & +16,1\% & \textbf{40,74}  & 22,43 \\
+Engine     & \emph{w/o Early Stop}              & 100,0 & 93,78 & 79,79 & 87,38 & 214/196 & 0,2432 & \textbf{+36,6\%} & \textbf{39,60}  & 19,69 \\
+Engine     & \emph{w/o Persistent}              & 100,0 & 95,57 & 77,97 & 83,03 & 239/160 & 0,1899 & +6,6\%  & 29,23 & 24,64 \\
+\midrule
+Định tuyến & Pure-LLM                             & 100,0 & 95,23 & \textbf{84,52} & \textbf{90,14} & 0/159   & 0,2685 & +50,8\% & \textbf{29,04} & 18,89 \\
+Định tuyến & Tri-Zone Predictive (cả 6)           & 100,0 & 88,10 & 72,34 & 85,73 & \textbf{99}/153  & 0,2413 & +35,6\% & 30,77 & 17,99 \\
+Định tuyến & \quad \emph{bỏ \texttt{slugify} (5/6)} & 100,0 & 94,89 & \textbf{83,48} & 89,81 & 96/146  & 0,2307 & +42,2\% & 28,81 & 18,09 \\
 \bottomrule
+\multicolumn{11}{@{}p{0.97\textwidth}@{}}{\scriptsize\raggedright $^\dagger$Có 1 run dính 2 lượt retry LLM thoáng qua: thời gian hiệu chỉnh còn 34,77\,p (+11,0\%, trừ 125,2\,s trên \texttt{fuzzywuzzy}) ở \emph{w/o C2-S1} và 33,37\,p (+6,6\%, trừ 123,6\,s trên \texttt{stock2}) ở \emph{w/o C2-S2}. $^\ddagger$1 dòng \texttt{import keras} thừa trong \texttt{test\_keras\_preprocessing\_get\_keras\_submodule.py} chặn collect Docker (0/1); bỏ riêng tệp này đạt 106/106 pass, 92,86\% line, 85,54\% branch, 70,30\% MS\textsubscript{all}, 80,96\% MS\textsubscript{cov} (\texttt{not\_checked=0}).} \\
 \end{tabular}
 \end{table*}
-
-\begin{table*}[!t]
-\centering
-\caption{Ablation tốc độ Gói~2 trên cùng phần cứng Colab L4 và Tri-Zone LOFO (6 dự án lõi, \texttt{seed=42}, 30/30 lượt sạch).}
-\label{tab:v2_ablation_vi}
-\footnotesize
-\setlength{\tabcolsep}{4.0pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-\rowcolor{hdrbg}
-\textbf{Cấu hình} & \textbf{T.gian (phút)} & \textbf{$\Delta$ T.gian} & \textbf{MS\textsubscript{all} (\%)} & \textbf{MS\textsubscript{cov} (\%)} & \textbf{Line (\%)} & \textbf{SLM / LLM} & \textbf{Chi phí (\$)} & \textbf{$\Delta$ vs.\ \texttt{pure\_llm}} \\
-\midrule
-\textbf{\texttt{v2\_full}}                   & 31,31 & 0,0\%     & 76,43 & 85,05 & 93,06 & 235 / 158 & \textbf{0,1780} & \textbf{-33,7\%} \\
-\texttt{pure\_llm}                           & 29,04 & -7,2\%    & \textbf{84,52} & \textbf{90,14} & 95,23 & 0 / 159   & 0,2685 & 0,0\% \\
-\texttt{v2\_predictive\_trizone} (6 dự án)   & 30,77 & -1,7\%    & 72,34 & 85,73 & 88,10 & \textbf{99} / 153 & 0,2413 & -10,1\% \\
-\quad \emph{bỏ \texttt{slugify} ($5/6$)}     & 28,81 & +4,3\%    & \textbf{83,48} & 89,81 & 94,89 & 96 / 146  & 0,2307 & -8,5\% \\
-\texttt{no\_persistent}                      & \textbf{29,23} & -6,7\% & 77,97 & 83,03 & \textbf{95,57} & 239 / 160 & 0,1899 & -29,3\% \\
-\texttt{no\_batch} ($B{=}1$)                 & 40,74 & \textbf{+30,1\%} & 77,25 & 83,12 & 95,14 & 235 / 185 & 0,2066 & -23,0\% \\
-\texttt{no\_early\_stop}                     & 39,60 & \textbf{+26,5\%} & 79,79 & 87,38 & 93,78 & 214 / 196 & 0,2432 & -9,4\% \\
-\texttt{no\_parallel} ($W{=}1$, tắt cache)   & \textbf{100,06} & \textbf{+219,6\%} & 75,39 & 85,06 & 92,83 & 220 / 168 & 0,1899 & -29,3\% \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-Để tách riêng đóng góp phần mềm trên \emph{cùng} phần cứng Colab L4, Bảng~\ref{tab:v2_ablation_vi} và Hình~\ref{fig:v2_ablation_vi} báo cáo \textbf{30 lượt chạy sạch Gói~2} (6 dự án lõi, \texttt{seed=42}). Tắt song song hóa và cache (\texttt{no\_parallel}, $W{=}1$) làm thời gian vọt tăng \textbf{+219,6\% (3,20$\times$ chậm hơn}: $31,31 \rightarrow 100,06$\,phút); tắt batch killing (\texttt{no\_batch}, $B{=}1$) chậm \textbf{+30,1\%} (\texttt{mutmut\_exec\_s} tăng $3,24\times$) và đắt \textbf{+16,1\%}; tắt adaptive early stopping (\texttt{no\_early\_stop}) chậm \textbf{+26,5\%} (\texttt{phase\_b\_llm\_s} $+75,0\%$) và đắt \textbf{+36,6\%} đổi lấy $+3,36$\,đpt MS\textsubscript{all}; còn \texttt{no\_persistent} trung tính trên \texttt{mutmut 3.8} ($-6,7\%$). Bộ định tuyến \texttt{v2\_predictive\_trizone} (XGBoost Platt calibration theo LOFO lồng nhau, ROC-AUC \textbf{0,7103}, PR-AUC \textbf{0,9620}, ngưỡng $(0,85;\; 0,92)$) giảm \textbf{-57,9\%} lượt SLM, cắt \textbf{-78,8\%} \texttt{phase\_a\_slm\_s}, rẻ hơn \texttt{pure\_llm} \textbf{10,1\%} và đạt \textbf{83,48\% MS\textsubscript{all}} trên 5/6 dự án trừ outlier \texttt{slugify} ($16,67\%$).
 
 \begin{figure}[!t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
   xbar,
-  bar width=8pt,
+  bar width=6.5pt,
   width=0.84\columnwidth,
-  height=3.8cm,
+  height=4.6cm,
   xmin=0, xmax=122,
-  enlarge y limits=0.12,
+  enlarge y limits=0.09,
   xtick pos=bottom,
-  xlabel={Tổng thời gian chạy 6 dự án (phút)},
-  symbolic y coords={noparallel,nobatch,noearlystop,vfull,trizone,nopersistent,purellm},
-  ytick={noparallel,nobatch,noearlystop,vfull,trizone,nopersistent,purellm},
-  yticklabels={\texttt{no\_parallel},\texttt{no\_batch},\texttt{no\_early\_stop},\texttt{v2\_full},\texttt{trizone},\texttt{no\_persistent},\texttt{pure\_llm}},
+  xlabel={Tổng thời gian chạy 6 dự án lõi (phút)},
+  symbolic y coords={noparallel,nobatch,noearlystop,woc2s1,woc2s2,woc1,full,trizone,nopersistent,purellm},
+  ytick={noparallel,nobatch,noearlystop,woc2s1,woc2s2,woc1,full,trizone,nopersistent,purellm},
+  yticklabels={\emph{w/o Parallel},\emph{w/o Batch},\emph{w/o Early Stop},\emph{w/o C2-S1}$^\dagger$,\emph{w/o C2-S2}$^\dagger$,\emph{w/o C1},\tool{},Tri-Zone,\emph{w/o Persistent},Pure-LLM},
   nodes near coords,
   nodes near coords style={font=\tiny, /pgf/number format/.cd, fixed, fixed zerofill, precision=2, use comma},
   grid=major,
   grid style={gray!20},
-  tick label style={font=\scriptsize},
+  tick label style={font=\tiny},
   label style={font=\footnotesize},
 ]
   \addplot[fill=navyaccent!75, draw=navyaccent] coordinates {
-    (100.06,noparallel) (40.74,nobatch) (39.60,noearlystop) (31.31,vfull)
-    (30.77,trizone) (29.23,nopersistent) (29.04,purellm)
+    (100.06,noparallel) (40.74,nobatch) (39.60,noearlystop)
+    (36.86,woc2s1) (35.43,woc2s2) (32.62,woc1)
+    (31.31,full) (30.77,trizone) (29.23,nopersistent) (29.04,purellm)
   };
 \end{axis}
 \end{tikzpicture}
-\caption{Ablation tốc độ Gói~2 trên cùng Colab L4 (6 dự án lõi, \texttt{seed=42}): tắt song song hóa và cache làm chậm $3,20\times$ ($+219,6\%$).}
-\label{fig:v2_ablation_vi}
+\caption{Tổng thời gian chạy cùng phần cứng Colab L4 của 10 biến thể ablation (6 dự án lõi, \texttt{seed=42}). $^\dagger$Tổng thô gồm 2 retry LLM ($\approx 2,1$\,p/mỗi biến thể).}
+\label{fig:ablation_vi}
 \end{figure}
 
-Bảng~\ref{tab:v2_c2_audit_vi} audit hiệu quả C2 v2 theo ba lớp: (1)~trên tập vàng 180 mutant v1.0 (Rater-1), \textbf{Hard Non-Equivalent Veto Guards} kích hoạt ở \textbf{86/180 (47,8\%)} mutant với \textbf{0/9} equivalent mutant thật bị loại nhầm (\textbf{0/22} ở tập trực tuyến), khử \textbf{9/14 FP} ở mức dòng (Precision \textbf{33,33\% $\rightarrow$ 58,33\%}, F1 $46,67\% \rightarrow 66,67\%$, Acc $91,11\% \rightarrow 96,11\%$) và \textbf{10/14 FP} khi đủ AST cho \texttt{raise} đa dòng (\textbf{Precision 63,64\%}, F1 \textbf{70,00\%}, Acc \textbf{96,67\%}); (2)~trên 60 lượt \texttt{v2\_full} trực tuyến (27.546 mutant), Tầng~2 giảm \textbf{-79,4\%} mẫu duy nhất ở \texttt{seed\_42} ($798 \rightarrow 164$; tổng 549 lượt), bác bỏ \textbf{419/549 (76,3\%)} bằng counterexample rõ ràng và đạt \textbf{0/549 positive Tầng~2}; và (3)~trên \textbf{blind audit một rater (\texttt{rater1}, đủ ngữ cảnh)} cho toàn bộ \textbf{164 mẫu \texttt{seed\_42} trực tuyến} (113 \texttt{killable} [68,90\%], \textbf{22} \texttt{equivalent} [13,41\%], \textbf{29} \texttt{unsure} [17,68\%] chủ yếu do wrapper function đa tệp), tập definitive $n{=}135$ đạt \textbf{TP/FP/TN/FN = 0/0/113/22}: \textbf{Specificity 100,00\%}, \textbf{NPV/Accuracy 83,70\%}, \textbf{Recall 0,00\%} (16,30\% FN), \textbf{Precision N/A} (0/0). Trong 22 FN, \textbf{18/22 (81,8\%)} do SLM 7B tự tạo counterexample sai lệch và \textbf{4/22 (18,2\%)} do suy luận cú pháp bề mặt.
+Bảng~\ref{tab:c2_audit_vi} kiểm toán bộ lọc C2 qua ba lớp: (1)~trên benchmark 180 mutant ngoại tuyến (hai rater, $\kappa = 0,2462 / 0,4773$), \textbf{Hard Non-Equivalent Veto Guards} kích hoạt ở 86/180 (47,8\%) mẫu với \textbf{0/9 equivalent mutant thật bị loại nhầm}, khử 9/14 FP mức dòng (Precision \textbf{33,33\% $\rightarrow$ 58,33\%}, F1 66,67\%, Acc 96,11\%) và 10/14 FP khi đủ AST \texttt{raise} (\textbf{Precision 63,64\%}, F1 \textbf{70,00\%}); (2)~trực tuyến qua 60 lượt (27.546 mutant), Tầng~1 lọc xác định 7 mutant, Tầng~2 xử lý 549 lượt (419 bác bỏ bằng \emph{counterexample}, 3 lỗi parse) và sinh \textbf{0/549 FP}; và (3)~trên \textbf{blind audit một rater} cho toàn bộ 164 mẫu Tầng~2 \texttt{seed\_42} (113 killable, 22 equivalent, 29 \texttt{unsure}), tập definitive ($n{=}135$) đạt \textbf{Specificity 100,00\%} (113/113), \textbf{NPV/Acc 83,70\%}, \textbf{Precision N/A} (0/0), với \textbf{18/22 FN} do hallucination phản ví dụ của SLM 7B và \textbf{4/22} do suy luận cú pháp bề mặt.
 
 \begin{table}[!t]
 \centering
-\caption{Audit C2 v2 counterfactual (180 mẫu vàng), trực tuyến (60 lượt) và blind audit một rater (164 mẫu).}
-\label{tab:v2_c2_audit_vi}
+\caption{Audit C2: Ablation ngoại tuyến (180 mẫu vàng), trực tuyến (60 lượt) và blind audit (164 mẫu trực tuyến).}
+\label{tab:c2_audit_vi}
 \scriptsize
-\setlength{\tabcolsep}{1.7pt}
+\setlength{\tabcolsep}{1.0pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \rowcolor{hdrbg}
 \textbf{Cấu hình C2} & \textbf{TP/FP/TN/FN} & \textbf{P / R (\%)} & \textbf{F1 / Acc (\%)} & \textbf{Ghi chú} \\
 \midrule
-v1.0 ($\ge 0,70$)        & 7/14/157/2 & 33,3 / 77,8 & 46,7 / 91,1 & Chưa veto \\
-v2.0 Veto (dòng)         & 7/5/166/2  & \textbf{58,3} / 77,8 & 66,7 / 96,1 & Khử 9/14 FP \\
-v2.0 Veto (đủ AST)       & 7/4/167/2  & \textbf{63,6} / 77,8 & \textbf{70,0} / \textbf{96,7} & Khử 10/14 FP \\
+Không veto ($\theta{=}0,70$) & 7/14/157/2 & 33,3 / 77,8 & 46,7 / 91,1 & 7/14 FP \texttt{raise} \\
+Hard Veto (dòng, $0,85$)     & 7/5/166/2  & \textbf{58,3} / 77,8 & 66,7 / 96,1 & Khử 9/14 FP \\
+Hard Veto (AST, $0,85$)      & 7/4/167/2  & \textbf{63,6} / 77,8 & \textbf{70,0} / \textbf{96,7} & Khử 10/14 FP \\
 \midrule
-v2.0 Live (27.546)       & ---/0/---/--- & \multicolumn{3}{l@{}}{7 S1; 549 S2 (419 CE-rej, 0 S2 pos)} \\
-v2.0 Blind (135 def.)       & 0/0/113/22 & N/A / 0,0 & 0,0 / 83,7 & 100\% Sp.; 18/22 CE \\
+Live 60 lượt (27.546)        & ---/0/---/--- & \multicolumn{3}{l@{}}{7 S1; 549 S2 (419 CE-rej, 0 S2 pos)} \\
+Live blind (135 def.)        & 0/0/113/22 & N/A / 0,0 & 0,0 / 83,7 & 100\% Sp.; 18/22 CE \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{rqbox}
+\textbf{Trả lời RQ3:} Trên cùng phần cứng L4, \tool{} đạt hiệu suất chi phí cao nhất (\textbf{25,76~MS/1\textcent}). Tắt \textbf{C1} làm giảm nặng nhất cả chất lượng lẫn chi phí ($-6,52$ đpt MS\textsubscript{all}, +55,0\% chi phí); tắt \textbf{C2-S1/Veto} hay \textbf{C2-S2} tăng chi phí +40,5\%/+55,0\%; tắt \textbf{song song hóa}, \textbf{batching}, \textbf{early stopping} chậm thêm +219,6\%, +30,1\% và +26,5\%.
+\end{rqbox}
+
+\subsection{RQ4: Độ bền vững và Kiểm toán test smell AST}
+Ngoài \texttt{doudizhu} (lỗi đường dẫn tương đối \texttt{././jsondata/card\_type.json} làm gãy 2/3 seed \tool{} và 3/3 seed Pure-LLM), cả \tool{} lẫn Pure-LLM đều đạt \textbf{0/57 lỗi harness \texttt{mutmut}} (so với \textbf{11/57} ở CoverUp). \tool{} giải quyết \textbf{1.004/1.056 symbol (95,08\%)}, các lỗi sót tập trung ở \texttt{metaclass}/\texttt{descriptor} (\texttt{structly}, \texttt{stock*}) và logic trạng thái game (\texttt{gin\_rummy}). Bảng~\ref{tab:smells_summary_vi} tổng hợp kiểm toán 7 loại test smell AST trên toàn bộ 300 bộ test: \tool{} đạt \textbf{1,0446 smell/test} (6.818 smell / 6.527 test case, \textbf{0} \emph{Mystery Guest}), giảm \textbf{29,0\%} so với CoverUp (1,4712) và \textbf{32,4\%} so với Pynguin (1,5458), tương đương Pure-LLM (0,9351).
+
+\begin{table}[!t]
+\centering
+\caption{Audit test smell AST trên 300 bộ test MultiFileTest (60 bộ/phương pháp; 0 \emph{Mystery Guest}).}
+\label{tab:smells_summary_vi}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{hdrbg}
+\textbf{Phương pháp ($n=60$)} & \textbf{Tests} & \textbf{Smells} & \textbf{Smells/Test} & \textbf{Top 2 (MN / AR)} \\
+\midrule
+Pynguin (0.48.0)        & 1.528 & 2.362 & 1,5458 & 1.584 / 561 \\
+CoverUp (v0.6.3)        & 3.137 & 4.615 & 1,4712 & 1.770 / 1.753 \\
+Pure-SLM (\texttt{7B})  & 773   & 499   & 0,6455 & 247 / 136 \\
+Pure-LLM                & 9.367 & 8.759 & \textbf{0,9351} & 2.899 / 3.436 \\
+\textbf{\tool{} (Full)} & 6.527 & 6.818 & 1,0446 & 2.993 / 2.253 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -671,30 +621,32 @@ v2.0 Blind (135 def.)       & 0/0/113/22 & N/A / 0,0 & 0,0 / 83,7 & 100\% Sp.; 1
 \section{Đe dọa tính hợp lệ và Đối sánh công trình}
 \label{sec:threats_vi}
 
-\begin{table*}[!t]
+\begin{table}[!t]
 \centering
 \caption{So sánh định tính \tool{} với các hệ thống sinh test, mutation testing và định tuyến mô hình gần nhất (cập nhật 12/2026).}
 \label{tab:sota_vi}
-\footnotesize
+\scriptsize
+\setlength{\tabcolsep}{1.7pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \rowcolor{hdrbg}
-\textbf{Hệ thống} & \textbf{Python đa tệp} & \textbf{Mutation testing} & \textbf{Lọc Eq. Mutant} & \textbf{Định tuyến SLM--LLM} \\
+\textbf{Hệ thống} & \textbf{Py đa tệp} & \textbf{Mutation} & \textbf{Lọc Eq.} & \textbf{SLM--LLM} \\
 \midrule
 Pynguin~\cite{lukasczyk2022pynguin}        & Một phần & --- & --- & --- \\
 CoverUp~\cite{pizzorno2025coverup}         & \checkmark & --- & --- & --- \\
 MuTAP~\cite{dakhel2024mutap}               & --- & \checkmark & --- & --- \\
-Straubinger et al.~\cite{straubinger2025mutation} & Một phần & \checkmark & Một phần (khảo sát) & --- \\
+Straubinger~\cite{straubinger2025mutation} & Một phần & \checkmark & Một phần & --- \\
 MutGen~\cite{wang2026mutgen}               & (Java) & \checkmark & --- & --- \\
-AdverTest~\cite{chang2026advertest}        & (Java / Python v3) & \checkmark (Đối kháng T--M) & --- & --- \\
+AdverTest~\cite{chang2026advertest}        & (Java/Py) & \checkmark$^\star$ & --- & --- \\
 Meta ACH~\cite{foster2025ach}              & (Kotlin) & \checkmark & LLM & --- \\
-SWE-Router~\cite{son2026swerouter}         & (Sửa issue) & --- & --- & Học giám sát \\
-\textbf{\tool{}}                           & \textbf{\checkmark (C1)} & \textbf{\checkmark (Pha B + Batch)} & \textbf{\checkmark (C2: AST+Veto+SLM)} & \textbf{\checkmark (C3 + Tri-Zone)} \\
+SWE-Router~\cite{son2026swerouter}         & (Issue) & --- & --- & Giám sát \\
+\textbf{\tool{}}                           & \textbf{\checkmark (C1)} & \textbf{\checkmark (Pha B)} & \textbf{\checkmark (C2)} & \textbf{\checkmark (C3)} \\
 \bottomrule
+\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\tiny\raggedright $^\star$Đối kháng T--M; C2: AST+Veto+SLM; C3: Cascade+Tri-Zone; Pha B kèm batch $B{=}3$.} \\
 \end{tabular}
-\end{table*}
+\end{table}
 
-Tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature = 0,2} (sinh test) và $0,0$ (C2 Tầng~2), lặp qua $N=3$ seed độc lập và lưu vết băm SHA-256 đầy đủ trong \texttt{llm\_calls.jsonl}. Thiên lệch đồng nhất benchmark MultiFileTest (9/20 dự án cùng nguồn \texttt{rlcard}) được khử bằng báo cáo theo 7 họ độc lập và bộ 26 lỗi BugsInPy khác biệt. Với v2.0, bốn đe dọa bổ sung được ghi nhận minh bạch: (i)~v1.0 chạy trên T4 còn v2.0 chạy trên L4 (12~vCPU) nên đóng góp phần mềm được cô lập riêng qua 30 lượt ablation Gói~2 trên \emph{cùng} L4 ($3,20\times$ từ song song hóa); (ii)~lỗi đọc đường dẫn tương đối \texttt{././jsondata/\allowbreak card\_type.json} trong \texttt{doudizhu/utils.py} (và ghi đè \texttt{sys.modules}) gây $0\%$ ở cả \texttt{v2\_full} (2/3 seed) lẫn \texttt{v2\_pure\_llm} (3/3 seed)---chúng tôi giữ nguyên 60/60 lượt ở trung bình chính và báo cáo đối xứng trên 19 dự án sạch ($n{=}57$: \texttt{v2\_full} $74,32\%$ MS\textsubscript{all}, $17,07$ MS/1\textcent; \texttt{v2\_pure\_llm} $84,05\%$ MS\textsubscript{all}, $14,73$ MS/1\textcent; $-23,66\%$ chi phí); (iii)~\texttt{slugify} ($16,67\%$) là outlier Pha~A của Tri-Zone; và (iv)~blind audit một rater trên toàn bộ 164 mẫu Tầng~2 \texttt{seed\_42} (\texttt{experiments/labels/\allowbreak v2\_blind\_\allowbreak rater1.csv}) xác nhận \textbf{Specificity 100,00\%} (113/113), \textbf{NPV/Acc 83,70\%}, \textbf{22/135 (16,30\%) FN} (18/22 do hallucinated counterexample của SLM 7B) và 29/164 \texttt{unsure}; do chỉ có một rater và Tầng~2 không sinh dương tính nên $\kappa$ mới và Precision thực tế chưa xác định. Bảng~\ref{tab:sota_vi} đối sánh \tool{} với các công trình gần nhất (cập nhật 12/2026: gồm tổng quan 178 bài của Chu et al.~\cite{chu2026llmutgsurvey}, run-free reward model RM-RF~\cite{bruches2026rmrf}, và điều phối SLM--LLM theo rủi ro RADA~\cite{yang2026rada}; DOI Meta ACH đã xác minh chính thức qua CrossRef \texttt{10.1145/3696630.3728544}).
+Chúng tôi ghi nhận minh bạch các giới hạn sau: (i)~tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature = 0,2} / $0,0$ và $N=3$ seed trên benchmark chính, còn 10 biến thể ablation RQ3 chạy đơn seed (\texttt{seed=42}) nên các chênh lệch nhỏ $\pm 1$--$2$ đpt cần diễn giải thận trọng; (ii)~hai run ablation thành phần có 2 retry LLM (đã báo cáo cả thời gian thô và hiệu chỉnh), và 1 dòng \texttt{import keras} thừa trong \emph{w/o C2-S2}/\texttt{keras\_preprocessing} được báo cáo cả số thô 0,00\% lẫn độ nhạy 12 tệp; (iii)~\tool{}/Pure-LLM chạy trên GPU L4 còn CoverUp/Pynguin chạy trên CPU Docker (trong khi toàn bộ 10 ablation RQ3 chạy trên cùng host L4); (iv)~trên BugsInPy, giới hạn Python~3.8 của \texttt{mutmut 3.8.1} hạn chế Pha~B ở 2/26 bug; và (v)~blind audit C2 trực tuyến trên 164 mẫu được thực hiện bởi một rater (chưa tính $\kappa$ mới do 0 positive Tầng~2). Bảng~\ref{tab:sota_vi} đối sánh \tool{} với các công trình gần nhất (gồm tổng quan 178 bài của Chu et al.~\cite{chu2026llmutgsurvey}, RM-RF~\cite{bruches2026rmrf}, và RADA~\cite{yang2026rada}).
 
 % ==============================================================================
 % VI. Kết luận và Lời cảm ơn
@@ -702,14 +654,15 @@ Tính ngẫu nhiên của LLM được kiểm soát bằng \texttt{temperature =
 \section{Kết luận và Tài nguyên mở}
 \label{sec:conclusion_vi}
 
-\tool{} chứng minh kiến trúc hiệp đồng C1--C2--C3 mang lại ưu thế toàn diện cho sinh unit test Python đa tệp: ở bản v1.0 (300 lượt MultiFileTest), hệ thống đạt Mutation Score cao nhất (\textbf{71,06\%} MS\textsubscript{all}; \textbf{73,68\%} theo 7 họ), giảm \textbf{25,02\%} chi phí API so với Pure-LLM và phát hiện \textbf{57,7\%} lỗi thực tế BugsInPy (gấp 7,5 lần CoverUp). Ở bản \textbf{v2.0 (\texttt{v0.2.0})}, song song hóa có giới hạn ($W{=}6$), batch killing ($B{=}3$), adaptive early stopping, Hard Veto C2 v2 và Tri-Zone XGBoost giảm thời gian thực thi \textbf{90,34\% (10,35$\times$}: $63,22 \rightarrow \mathbf{6,11}$\,phút/repo, $p_{\text{adj}} = 7,64 \times 10^{-6}$), tiết kiệm \textbf{24,89\%} chi phí so với \texttt{v2\_pure\_llm} ($p_{\text{adj}} = 9,54 \times 10^{-5}$), dẫn đầu hiệu suất chi phí (\textbf{16,36 MS/1\textcent}), nâng counterfactual Precision C2 từ \textbf{33,33\%} lên \textbf{58,33\%} (\textbf{63,64\%} khi đủ AST, 0 FN mới) và đạt \textbf{0/549} FP Tầng~2 thực tế trên 27.546 mutant. Toàn bộ mã nguồn (\texttt{pymutroute v0.2.0}, 278 unit test ngoại tuyến), bảng/biểu đồ \texttt{v2\_*}, bảng ngữ cảnh \texttt{v2\_mutants\_\allowbreak sample\_\allowbreak 164\_\allowbreak context.csv} và gói tái lập kiểm chứng bằng SHA-256 (\texttt{results/MANIFEST.sha256}, 58/58 artifact v1.0) được công bố mở kèm đề án.
+\tool{} tích hợp đồng bộ context slicing liên tệp (C1), bộ lọc equivalent mutant hai tầng có Hard Veto Guards và SLM \emph{counterexample-first} (C2), cascaded routing SLM$\rightarrow$LLM kèm tùy chọn Tri-Zone XGBoost (C3), và bộ máy thực thi song song ($W{=}6$, batch $B{=}3$, adaptive early stopping). Trên 300 lượt MultiFileTest, \tool{} đạt hiệu suất chi phí đứng đầu ở cả ba phạm vi (\textbf{16,36~MS\textsubscript{all}\%/\$0,01} toàn tập, \textbf{21,71} theo 7 họ, \textbf{17,07} ngoài \texttt{doudizhu}), tiết kiệm \textbf{24,89\%} chi phí API so với Pure-LLM ($p_{\text{adj}} = 9,54 \times 10^{-5}$; 7/7 họ rẻ hơn ở $-28,85\%$), vượt CoverUp \textbf{+13,99 đpt} MS\textsubscript{all} (\textbf{+20,08 đpt} theo họ) đồng thời nhanh hơn \textbf{29,79\%}, và phát hiện \textbf{13/26 lỗi BugsInPy (50,0\%)} so với \textbf{2/26 (7,7\%)} của CoverUp. Ablation cùng phần cứng (66 lượt) xác nhận đóng góp của C1, C2, song song hóa ($3,20\times$), batching và early stopping; kiểm toán C2 xác nhận \textbf{58,33\%/63,64\%} Precision ngoại tuyến (0 equivalent mutant bị veto) và \textbf{100,00\% Specificity} trực tuyến; mật độ test smell đạt \textbf{1,0446 smell/test} (0 \emph{Mystery Guest}). Toàn bộ mã nguồn (\texttt{pymutroute}, 280 unit test ngoại tuyến), bảng/hình tự động, sheet 164 mẫu blind audit và hướng dẫn tái lập (\texttt{REPRODUCE.md}) được phát hành mở.
 
 \Needspace{4\baselineskip}
 \section*{Lời cảm ơn}
 Tác giả xin gửi lời cảm ơn chân thành tới quý Thầy, Cô giảng viên và cố vấn học thuật tại FPT School of Business and Technology, FPT University, Vietnam đã tận tình góp ý và hỗ trợ học thuật trong suốt quá trình nghiên cứu. Tác giả cũng trân trọng cảm ơn các cộng đồng mã nguồn mở đứng sau MultiFileTest, BugsInPy, Pynguin, CoverUp, \texttt{mutmut} và \texttt{Qwen2.5-Coder} đã cung cấp các benchmark, baseline tool và mô hình nền tảng cho nghiên cứu thực nghiệm này.
 
 \FloatBarrier
-\IEEEtriggeratref{16}
+\clearpage
+\IEEEtriggeratref{11}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
