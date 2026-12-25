@@ -84,7 +84,7 @@ flowchart LR
   1. CLI `pymutroute` (`init`, `run`, `report` HTML/JSON/MD, `estimate-cost`)
   2. Composite GitHub Action (tự chạy trên Pull Request có chốt Budget Guard)
   3. Web Dashboard Streamlit 4 tab (`app.py` + `data.py`)
-- **Kiểm chứng chất lượng phần mềm:** Đóng gói wheel sạch `.whl`, 100% sạch `ruff`, `mypy --strict`, kiểm chứng repo (`scripts/verify_repo.py`), bộ kiểm thử tự động `pytest` xanh (`273` test) và gói tái lập có mã băm `results/MANIFEST.sha256` (`58` tạo tác).
+- **Kiểm chứng chất lượng phần mềm:** Đóng gói wheel sạch `.whl`, 100% sạch `ruff`, `mypy --strict`, kiểm chứng repo (`scripts/verify_repo.py`), bộ kiểm thử tự động `pytest` xanh (`275` test) và gói tái lập có mã băm `results/MANIFEST.sha256` (`58` tạo tác).
 
 <!-- Speaker notes (~1.5m): Về phần mềm KTPM (Chương 2 & 4), hệ thống có tài liệu SRS, UML đầy đủ, tách lớp rõ ràng, đạt độ phủ lõi >90% và đóng gói cài đặt thực tế, không chỉ là script thực nghiệm rời rạc. -->
 
@@ -235,6 +235,7 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
 - **Nhanh hơn `10,35×`** so với v1.0 (`63,22 → 6,11` phút/repo, **−90,34%**, $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12} = 0,000$ *large*), chi phí **−33,24%**, MS_all giữ nguyên (`+0,55 đpt`, không ý nghĩa).
 - **Rẻ hơn `v2_pure_llm` 24,89%** ($p_{\text{adj}} = 9,54 \times 10^{-5}$) và **dẫn đầu hiệu suất chi phí `16,36 MS/1¢`**; đánh đổi: chậm hơn `52 s`/repo và MS_all thấp hơn `8,25 đpt` (không ý nghĩa ở `n=20`, có ý nghĩa ở `n=60`).
 - Phân rã CPU: `1.570,5 s` CPU → `366,4 s` thực (**`4,29×`** song song hiệu dụng); `phase_a_slm` chiếm `36,73%`.
+- **Độ nhạy đối xứng `19` dự án (`n=57`, ngoài `doudizhu` lỗi `./jsondata/`):** `v2_full` mất `2/3` seed, `v2_pure_llm` mất `3/3` seed (giữ nguyên ở `60/60`); ngoài `doudizhu`: `v2_full` `74,32%` / `17,07 MS/1¢` vs. `v2_pure_llm` `84,05%` / `14,73 MS/1¢` (**−23,66% chi phí**).
 
 <!-- Speaker notes (~1m): Trình bày trung thực: v2_full không thắng pure_llm về MS, nhưng là điểm cân bằng chi phí–chất lượng tốt nhất và đã xóa bỏ hoàn toàn hạn chế thời gian của v1.0. -->
 
@@ -269,7 +270,7 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
 
 - Hard Veto kích hoạt `86/180` mutant, **không chặn nhầm `0/9` mutant tương đương thật** → không phát sinh FN mới, cắt `9–10/14` FP.
 - **Thực tế `v2_full` (`27.546` mutant):** Tầng 1 lọc `7`; Tầng 2 gọi `549` lần (−79,4% so với `798` ở v1) và **`0/549` kết luận tương đương** → không có FP Tầng 2.
-- Minh bạch: đây là đánh giá phản chứng trên nhãn v1.0 sẵn có; tệp `v2_mutants_sample_164_context.csv` **chưa gán nhãn**, sẵn sàng cho 2 người chấm độc lập nếu Hội đồng yêu cầu.
+- Minh bạch: đây là đánh giá phản chứng trên nhãn v1.0 sẵn có; đã xuất bộ phiếu mù `v2_blind_rater{1,2}.csv` kèm `LABELING_GUIDE_V2.md` để 2 người chấm độc lập gán nhãn mới (`164` mẫu, chưa gán nhãn).
 
 <!-- Speaker notes (~45s): Không có nhãn người chấm nào được tạo mới; con số Precision v2 là phản chứng trên đúng 180 mutant đã gán nhãn của v1.0. -->
 
@@ -278,7 +279,7 @@ Mục tiêu v2.0: xử lý hạn chế lớn nhất của v1.0 là **thời gian
 ## 16. Kết luận, Hạn chế & Hướng phát triển
 
 - **Đóng góp đã hoàn thiện & kiểm chứng:**
-  - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.2.0** (`38` tệp nguồn, `273` test, CLI/Action/Dashboard, gói tái lập SHA-256 `58/58`).
+  - Kiến trúc cộng hưởng **C1–C2–C3** và sản phẩm **PyMutRoute v0.2.0** (`38` tệp nguồn, `275` test, CLI/Action/Dashboard, gói tái lập SHA-256 `58/58`).
   - Toàn bộ **300 lượt MultiFileTest**: **#1 về Mutation Score (71,06% / 73,68% 7 họ)**, **giảm 25,02% chi phí** vs. Pure-LLM ($p_{\text{adj}}<0,001$), **gấp 7,5 lần CoverUp trên BugsInPy (57,7% vs. 7,7%)**.
   - Hoàn tất chạy *live* **P4.4** (ablation + 6 điểm axial), **P4.8** (`-20,6%` wall-clock, `95,36%` LOFO-CV), và **P4.9** (`1,0252` smell/test; giảm thêm `-7,89%` live ở `$0` API với `0` hồi quy); tổng kinh phí **\$14,9636 / \$50,00**.
   - **v2.0 (150 lượt sạch):** nhanh hơn **`10,35×`** (`63,22 → 6,11` phút/repo), rẻ hơn `v2_pure_llm` **24,89%**, dẫn đầu **`16,36 MS/1¢`**; Precision C2 phản chứng **`33,33% → 58,33%/63,64%`**, `0/549` FP Tầng 2 thực tế.

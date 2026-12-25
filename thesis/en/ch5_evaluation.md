@@ -237,8 +237,9 @@ Directly addressing v1.0 latency (`63.22` min/repo) and Stage-2 false positives,
 | Method ($n=60$) | Pass (%) | Line (%) | Branch (%) | MS_all (%) | MS_cov (%) | Cost (USD) | MS/1¢ | Mean Time (min) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`v2_full`** | 96.40 | 87.10 | 80.29 | 71.60 | 83.63 | **\$2.6260** | **16.36** | **6.11** |
-| `v2_full` (excl. `doudizhu 0%`, $n=58$) | 99.73 | 90.10 | 83.06 | 74.07 | 86.51 | \$2.5343 | 16.95 | 6.16 |
+| *— excl. `doudizhu` (19 repos, $n=57$)* | 99.72 | 90.34 | 83.44 | 74.32 | 86.45 | \$2.4823 | 17.07 | 6.16 |
 | `v2_pure_llm` | 94.82 | 90.64 | 85.75 | **79.85** | **86.70** | \$3.4963 | 13.70 | **5.24** |
+| *— excl. `doudizhu` (19 repos, $n=57$)* | 99.81 | 95.41 | 90.27 | 84.05 | 91.26 | \$3.2518 | 14.73 | 5.30 |
 | `v1_full` | 96.57 | 89.04 | 82.27 | 71.06 | 79.80 | \$3.9335 | 10.84 | 63.22 |
 | `v1_llm_only` | 94.92 | **91.27** | **86.89** | 68.82 | 73.81 | \$5.2463 | 7.87 | 35.86 |
 | `v1_coverup` | **98.02** | 86.11 | 78.94 | 57.61 | 69.27 | \$2.9273 | 11.81 | 8.70 |
@@ -247,6 +248,7 @@ Directly addressing v1.0 latency (`63.22` min/repo) and Stage-2 false positives,
 
 - **10.35× Speedup and #1 Cost Efficiency:** `v2_full` slashes runtime by **-90.34%** vs. `v1_full` (`63.22 → 6.11` min/repo, median `5.33` min; $p_{\text{adj}} = 7.64 \times 10^{-6}$, $\hat{A}_{12} = 0.000$ *large*), runs **82.97% faster** and **49.95% cheaper** than `v1_llm_only` (both $p_{\text{adj}} = 7.64 \times 10^{-6}$), and runs **29.79% faster** than `v1_coverup` ($p_{\text{adj}} = 0.0215$) with **+13.99 pp** higher MS_all ($p_{\text{adj}} = 0.3162$).
 - **`v2_full` vs. `v2_pure_llm`:** `v2_full` cuts total 60-run API spend by **-24.89%** (`\$2.6260` vs. `\$3.4963`; $n=20$: $p_{\text{adj}} = 9.54 \times 10^{-5}$, $\hat{A}_{12} = 0.333$ *medium*; $n=60$: $p_{\text{adj}} = 2.0 \times 10^{-8}$) and leads `MS/1¢` (**16.36**), trading `+52.0s` (`+16.54%`, $p_{\text{adj}} = 0.0214$) and `-8.25 pp` MS_all ($p_{\text{adj}} = 0.0769$ *ns* at $n=20$; $p_{\text{adj}} = 2.66 \times 10^{-5}$ at $n=60$; MS_cov `-3.07 pp`, $p_{\text{adj}} = 0.0126$).
+- **Symmetric 19-Repository Sensitivity (`n=57`, excl. `doudizhu`):** `doudizhu/utils.py`'s import-time `././jsondata/card_type.json` read (and top-level `sys.modules` shadowing) caused `0%` collection errors on `2/3` `v2_full` seeds and `3/3` `v2_pure_llm` seeds. Retaining all `60/60` runs in primary averages while reporting the symmetric 19-repo subset yields `74.32%` MS_all / `17.07 MS/1¢` for `v2_full` vs. `84.05%` / `14.73 MS/1¢` for `v2_pure_llm` (**-23.66%** API cost).
 
 ### 5.8.2. Per-Phase Additive CPU Time Breakdown (`n=60` Runs/Method)
 

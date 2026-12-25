@@ -119,7 +119,7 @@ def build_v2_rq1_summary(
     v1_rows: Sequence[dict[str, str]],
     out_csv: Path,
 ) -> list[dict[str, str | int | float]]:
-    """Build 7-method v2+v1 summary table plus ``v2_full_excl_doudizhu_0`` note row."""
+    """Build 7-method v2+v1 summary table plus doudizhu sensitivity rows."""
     summary_rows: list[dict[str, str | int | float]] = []
     v2_full_rows = [r for r in v2_rows if r["method"] == "v2_full"]
     v2_pure_rows = [r for r in v2_rows if r["method"] == "pure_llm"]
@@ -138,6 +138,14 @@ def build_v2_rq1_summary(
     ]
     if excl_rows:
         summary_rows.append(_summarize_group("v2_full_excl_doudizhu_0", excl_rows))
+
+    full_19_rows = [r for r in v2_full_rows if r["project"] != "doudizhu"]
+    if full_19_rows:
+        summary_rows.append(_summarize_group("v2_full_excl_doudizhu_19", full_19_rows))
+
+    pure_19_rows = [r for r in v2_pure_rows if r["project"] != "doudizhu"]
+    if pure_19_rows:
+        summary_rows.append(_summarize_group("v2_pure_llm_excl_doudizhu_19", pure_19_rows))
 
     fields = [
         "method",

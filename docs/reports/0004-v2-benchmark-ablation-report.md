@@ -11,12 +11,12 @@
 | Chỉ số | v1.0 (`300/300` thực đo) | Mục tiêu v2.0 | Thực đo v2.0 (`150/150` sạch) | Đánh giá |
 | :--- | ---: | ---: | ---: | :--- |
 | Thời gian thực thi TB/repo | `63,22 phút` (`Pure-LLM`: `35,86 phút`) | `31–35 phút` (`-45%` đến `-50%`) | **`6,11 phút`** (`-90,34%`, `10,35×`) | **Vượt xa mục tiêu** |
-| Mutation Score (`MS_all`) | `71,06%` | `≥ 71%` | **`71,60%`** (`74,07%` excl. `doudizhu 0%`; `MS_cov = 83,63%`) | **Đạt** |
-| Line / Branch Coverage | `89,04%` / `82,27%` | `≥ 89%` / `≥ 82%` | `87,10%` / `80,29%` (`90,10%` / `83,06%` excl. `doudizhu 0%`) | **Đạt khi loại lỗi benchmark** |
-| Tiết kiệm chi phí API | `-25,02%` vs `v1_llm_only` | `≥ 25%` vs Pure-LLM | **`-24,89%`** vs `v2_pure_llm`; **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` | **Đạt (p_adj = 9,54e-5)** |
+| Mutation Score (`MS_all`) | `71,06%` | `≥ 71%` | **`71,60%`** (đối xứng 19 repo `n=57`: `74,32%` vs `v2_pure_llm` `84,05%`; `MS_cov = 83,63%`) | **Đạt** |
+| Line / Branch Coverage | `89,04%` / `82,27%` | `≥ 89%` / `≥ 82%` | `87,10%` / `80,29%` (đối xứng 19 repo `n=57`: `90,34%` / `83,44%` vs `95,41%` / `90,27%`) | **Đạt khi loại lỗi benchmark** |
+| Tiết kiệm chi phí API | `-25,02%` vs `v1_llm_only` | `≥ 25%` vs Pure-LLM | **`-24,89%`** vs `v2_pure_llm` (`n=57`: `-23,66%`); **`-33,24%`** vs `v1_full`; **`-49,95%`** vs `v1_llm_only` | **Đạt (p_adj = 9,54e-5)** |
 | Ý nghĩa thống kê (Holm–Bonferroni) | `MS_all` vs CoverUp NS | `p_adj < 0,05` | Thời gian & chi phí vs `v1_full`: **`p_adj = 7,64e-6`**; chi phí vs `v2_pure_llm`: **`p_adj = 9,54e-5`** | **Đạt** |
-| C2 Filter Precision / `κ` | `33,33%`, `κ = 0,2462` | `≥ 70%`, `κ ≥ 0,60` | *(chưa gán nhãn lại — việc còn lại `V2.2.3`)* | Chờ bước tiếp |
-| Tái lập & Toàn vẹn | `MANIFEST` lỗi `52/60` | `100%` xanh | `make verify` (`271` tests) & `MANIFEST.sha256` `58/58` verified | **Đạt** |
+| C2 Filter Precision / `κ` | `33,33%`, `κ = 0,2462` | `≥ 70%`, `κ ≥ 0,60` | Phản chứng Rater-1: **`58,33%`** (theo dòng) / **`63,64%`** (`raise` nhiều dòng), `0` FN mới; thực tế `0/549` FP Tầng 2. Đã xuất bộ phiếu mù `v2_blind_rater{1,2}.csv` chờ chấm kép | Đang chấm kép |
+| Tái lập & Toàn vẹn | `MANIFEST` lỗi `52/60` | `100%` xanh | `make verify` (`275` tests) & `MANIFEST.sha256` `58/58` verified | **Đạt** |
 
 ---
 
@@ -68,10 +68,10 @@ Toàn bộ pha sinh test được chạy trên cùng phần cứng **Google Cola
 
 ## 4. Hạn chế trung thực & Kế hoạch hoàn thiện cuối (`V2.2.3`, `V2.6`)
 
-1. **Bộ lọc C2 (`V2.2.3`):** Cần tổ chức gán nhãn lại `180–200` mutant có đầy đủ ngữ cảnh cho cả 2 rater nhằm kiểm chứng nâng Precision từ `33,33%` lên `≥ 70%` và `κ ≥ 0,60`.
+1. **Bộ lọc C2 (`V2.2.3`):** Kiểm toán phản chứng Rater-1 nâng Precision lên `58,33%` / `63,64%` (`0` FN mới) và thực tế ghi nhận `0/549` FP Tầng 2. Đã xuất bộ phiếu mù không lộ dự đoán SLM (`experiments/labels/v2_blind_rater{1,2}.csv`) cùng `LABELING_GUIDE_V2.md` để 2 người chấm độc lập đo `κ` (lưu ý tập 164 mẫu toàn âm tính đo `κ`/NPV/FN rate; `Precision` = `0/0` không xác định trên tập toàn âm tính).
 2. **Đánh đổi Cascaded vs Pure-LLM:** Trong cùng v2.0, `v2_full` thắng rõ về chi phí (`-24,9%`, `p_adj = 9,54e-5`) và hiệu suất chi phí (`16,36` vs `13,70`), nhưng thấp hơn về `MS_all` thô (`71,60%` vs `79,85%`). `v2_predictive_trizone` giải quyết phần lớn khoảng cách chất lượng trên `5/6` dự án (`83,48%`), đồng thời là minh chứng thực nghiệm rõ cho bài toán đánh đổi thời gian–chi phí–chất lượng.
-3. **Lỗi benchmark `doudizhu`:** Được giữ nguyên dữ liệu thô và báo cáo kèm kết quả phụ khi loại trừ `doudizhu 0%` (`v2_full`: `MS_all = 74,07%`, `Line = 90,10%`, `Branch = 83,06%`).
-4. **Hoàn thiện nộp bài (`V2.6`):** Cập nhật SOTA (`Straubinger et al.`, `AdverTest`), đồng bộ toàn bộ bảng/biểu đồ v2 vào bản thảo `paper/` và quyển `thesis/`, đóng gói Anonymous Artifact.
+3. **Lỗi benchmark `doudizhu` (PA1+ đối xứng):** Giữ nguyên toàn bộ `60/60` lượt trong trung bình chính; báo cáo độ nhạy đối xứng trên 19 dự án sạch (`n=57`/phương pháp) vì cả `v2_full` (`2/3` seed) lẫn `v2_pure_llm` (`3/3` seed) đều dính lỗi đọc đường dẫn tương đối `././jsondata/card_type.json` của `doudizhu` (`v2_full`: `MS_all = 74,32%`, `Line = 90,34%`, `Branch = 83,44%`, `17,07 MS/1¢` vs `v2_pure_llm`: `84,05%`, `95,41%`, `90,27%`, `14,73 MS/1¢`, tiết kiệm `-23,66%` chi phí).
+4. **Hoàn thiện nộp bài (`V2.6`):** Đã cập nhật SOTA (`Straubinger et al.`, `AdverTest`, Meta ACH DOI), đồng bộ toàn bộ bảng/biểu đồ v2 vào bản thảo `paper/`, quyển `thesis/` và slide bảo vệ; còn đóng gói Anonymous Artifact và `paper/submissions/*`.
 
 ---
 

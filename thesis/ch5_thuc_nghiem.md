@@ -243,8 +243,9 @@ Khắc phục hai nút thắt phát hiện ở bản v1.0 (thời gian chạy tr
 | Phương pháp ($n=60$) | Pass (%) | Line (%) | Branch (%) | MS_all (%) | MS_cov (%) | Chi phí (USD) | MS/1¢ | Time TB (phút) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`v2_full`** | 96,40 | 87,10 | 80,29 | 71,60 | 83,63 | **\$2,6260** | **16,36** | **6,11** |
-| `v2_full` (bỏ `doudizhu 0%`, $n=58$) | 99,73 | 90,10 | 83,06 | 74,07 | 86,51 | \$2,5343 | 16,95 | 6,16 |
+| *— bỏ `doudizhu` (19 dự án, $n=57$)* | 99,72 | 90,34 | 83,44 | 74,32 | 86,45 | \$2,4823 | 17,07 | 6,16 |
 | `v2_pure_llm` | 94,82 | 90,64 | 85,75 | **79,85** | **86,70** | \$3,4963 | 13,70 | **5,24** |
+| *— bỏ `doudizhu` (19 dự án, $n=57$)* | 99,81 | 95,41 | 90,27 | 84,05 | 91,26 | \$3,2518 | 14,73 | 5,30 |
 | `v1_full` | 96,57 | 89,04 | 82,27 | 71,06 | 79,80 | \$3,9335 | 10,84 | 63,22 |
 | `v1_llm_only` | 94,92 | **91,27** | **86,89** | 68,82 | 73,81 | \$5,2463 | 7,87 | 35,86 |
 | `v1_coverup` | **98,02** | 86,11 | 78,94 | 57,61 | 69,27 | \$2,9273 | 11,81 | 8,70 |
@@ -253,6 +254,7 @@ Khắc phục hai nút thắt phát hiện ở bản v1.0 (thời gian chạy tr
 
 - **Tăng tốc vượt mục tiêu và dẫn đầu hiệu suất chi phí:** `v2_full` giảm **90,34%** thời gian thực thi so với `v1_full` (**10,35×**: `63,22 → 6,11` phút/repo, trung vị `5,33` phút; $p_{\text{adj}} = 7,64 \times 10^{-6}$, $\hat{A}_{12} = 0,000$ *large*), giảm **82,97%** thời gian và **49,95%** chi phí so với `v1_llm_only` (cả hai $p_{\text{adj}} = 7,64 \times 10^{-6}$), nhanh hơn `v1_coverup` **29,79%** ($p_{\text{adj}} = 0,0215$) với **+13,99 đpt** MS_all ($p_{\text{adj}} = 0,3162$).
 - **Đối sánh trực diện `v2_full` vs. `v2_pure_llm`:** `v2_full` tiết kiệm **24,89%** tổng chi phí API (`\$2,6260` vs. `\$3,4963`; $n=20$: $p_{\text{adj}} = 9,54 \times 10^{-5}$, $\hat{A}_{12} = 0,333$ *medium*; $n=60$: $p_{\text{adj}} = 2,0 \times 10^{-8}$) và đạt **16,36 MS/1¢** (cao nhất toàn bảng), đổi lấy thời gian chậm hơn `52,0s` (`+16,54%`, $p_{\text{adj}} = 0,0214$) và MS_all thấp hơn `8,25 đpt` ($p_{\text{adj}} = 0,0769$ *ns* ở $n=20$; $p_{\text{adj}} = 2,66 \times 10^{-5}$ ở $n=60$; MS_cov `-3,07 đpt`, $p_{\text{adj}} = 0,0126$).
+- **Độ nhạy đối xứng ngoài `doudizhu` (`n=57`):** Lỗi đọc đường dẫn tương đối `././jsondata/card_type.json` của `doudizhu/utils.py` (kèm ghi đè `sys.modules`) gây lỗi collection `0%` trên `2/3` seed `v2_full` và `3/3` seed `v2_pure_llm`. Khi giữ nguyên `60/60` lượt ở trung bình chính và báo cáo đối xứng trên 19 dự án còn lại, `v2_full` đạt `74,32%` MS_all / `17,07 MS/1¢` so với `v2_pure_llm` `84,05%` / `14,73 MS/1¢` (tiết kiệm **−23,66%** chi phí API).
 
 ### 5.8.2. Phân rã Thời gian CPU theo Từng Pha (`n=60` lượt/phương pháp)
 

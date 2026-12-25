@@ -53,6 +53,19 @@ CONTEXT_CSV_FIELDNAMES: tuple[str, ...] = (
     "slm_reason",
 )
 
+BLIND_CSV_FIELDNAMES: tuple[str, ...] = (
+    "mutant_id",
+    "project",
+    "module",
+    "line",
+    "original",
+    "mutated",
+    "context_snippet",
+    "label",
+    "reason",
+    "rater",
+)
+
 
 @dataclass
 class MutantSample:
@@ -410,6 +423,51 @@ def save_labels_csv(
     return csv_path
 
 
+def _is_blind_csv(csv_path: Path) -> bool:
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        header = next(reader, [])
+    return "predicted_equivalent" not in header
+
+
+def _save_blind_labels_csv(samples: Sequence[MutantSample], csv_path: Path) -> Path:
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=list(BLIND_CSV_FIELDNAMES),
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        for item in samples:
+            writer.writerow(
+                {
+                    "mutant_id": item.mutant_id,
+                    "project": item.project,
+                    "module": item.module,
+                    "line": item.line,
+                    "original": item.original,
+                    "mutated": item.mutated,
+                    "context_snippet": item.context_snippet,
+                    "label": item.label,
+                    "reason": item.reason,
+                    "rater": item.rater,
+                }
+            )
+    return csv_path
+
+
+def export_blind_csv(src_csv: Path, out_csv: Path) -> int:
+    """Export an unlabeled blind CSV hiding model predictions and SLM rationale."""
+    samples = load_labels_csv(src_csv)
+    for item in samples:
+        item.label = ""
+        item.reason = ""
+        item.rater = ""
+    _save_blind_labels_csv(samples, out_csv)
+    return len(samples)
+
+
 def load_labels_csv(csv_path: Path) -> list[MutantSample]:
     """Load mutant samples and annotations from CSV."""
     samples: list[MutantSample] = []
@@ -427,6 +485,7 @@ def interactive_label(
     output_fn: Callable[[str], None] = print,
 ) -> int:
     """Interactive resumable CLI labeling session; returns number of newly labeled mutants."""
+    is_blind = _is_blind_csv(csv_path)
     samples = load_labels_csv(csv_path)
     has_context = any(
         bool(s.context_snippet or s.slm_counterexample or s.slm_reason) for s in samples
@@ -434,6 +493,12 @@ def interactive_label(
     total = len(samples)
     already_done = sum(1 for s in samples if s.label in VALID_LABELS)
     output_fn(f"Loaded {total} mutants ({already_done} already labeled). Rater: {rater}")
+
+    def _persist() -> None:
+        if is_blind:
+            _save_blind_labels_csv(samples, csv_path)
+        else:
+            save_labels_csv(samples, csv_path, include_context=has_context)
 
     newly_labeled = 0
     shortcut_map = {
@@ -462,7 +527,7 @@ def interactive_label(
             raw = input_fn("Label ([e]quivalent / [k]illable / [u]nsure / [s]kip / [q]uit): ")
             choice = raw.strip().lower()
             if choice in {"q", "quit"}:
-                save_labels_csv(samples, csv_path, include_context=has_context)
+                _persist()
                 output_fn(f"Saved progress ({newly_labeled} newly labeled). Exiting.")
                 return newly_labeled
             if choice in {"s", "skip", ""}:
@@ -472,11 +537,11 @@ def interactive_label(
                 item.reason = input_fn("Reason (short note): ").strip()
                 item.rater = rater
                 newly_labeled += 1
-                save_labels_csv(samples, csv_path, include_context=has_context)
+                _persist()
                 break
             output_fn("Invalid choice. Enter e, k, u, s, or q.")
 
-    save_labels_csv(samples, csv_path, include_context=has_context)
+    _persist()
     output_fn(f"Session complete: {newly_labeled} newly labeled mutants saved to {csv_path}.")
     return newly_labeled
 
@@ -497,10 +562,15 @@ def evaluate_labels(
     primary_csv: Path,
     *,
     secondary_csv: Path | None = None,
+    predictions_csv: Path | None = None,
     out_csv: Path | None = None,
 ) -> LabelEvaluation:
     """Compute C2 filter Precision/Recall/F1 against human labels and optional Cohen's kappa."""
     primary = load_labels_csv(primary_csv)
+    pred_map: dict[str, bool] | None = None
+    if predictions_csv is not None:
+        pred_map = {s.mutant_id: s.predicted_equivalent for s in load_labels_csv(predictions_csv)}
+
     n_total = len(primary)
     n_unsure = sum(1 for s in primary if s.label == "unsure")
     n_unlabeled = sum(1 for s in primary if s.label not in VALID_LABELS)
@@ -510,7 +580,15 @@ def evaluate_labels(
         raise ValueError("No definitive ('equivalent' or 'killable') labels found in primary CSV.")
 
     y_true = [s.label for s in definitive]
-    y_pred = ["equivalent" if s.predicted_equivalent else "killable" for s in definitive]
+    if pred_map is not None:
+        missing = [s.mutant_id for s in definitive if s.mutant_id not in pred_map]
+        if missing:
+            raise ValueError(
+                f"Missing {len(missing)} mutant_id(s) in predictions CSV (e.g. {missing[0]})."
+            )
+        y_pred = ["equivalent" if pred_map[s.mutant_id] else "killable" for s in definitive]
+    else:
+        y_pred = ["equivalent" if s.predicted_equivalent else "killable" for s in definitive]
     metrics = classification_metrics(y_true, y_pred, positive_label="equivalent")
 
     kappa_result: CohenKappaResult | None = None
@@ -556,6 +634,7 @@ def evaluate_labels(
                     "cohens_kappa",
                     "kappa_interpretation",
                 ],
+                lineterminator="\n",
             )
             writer.writeheader()
             writer.writerow(
@@ -606,6 +685,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Include context_snippet, slm_counterexample, and slm_reason columns in output CSV.",
     )
 
+    p_blind = subparsers.add_parser(
+        "export-blind",
+        help="Export an unlabeled blind CSV hiding model predictions and SLM rationale.",
+    )
+    p_blind.add_argument("--src", type=Path, required=True)
+    p_blind.add_argument("--out", type=Path, required=True)
+
     p_label = subparsers.add_parser("label", help="Interactively label mutants (resumable).")
     p_label.add_argument("csv_path", type=Path)
     p_label.add_argument("--rater", default="rater1")
@@ -613,6 +699,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_eval = subparsers.add_parser("evaluate", help="Compute P/R/F1 and optional Cohen's kappa.")
     p_eval.add_argument("primary_csv", type=Path)
     p_eval.add_argument("--secondary-csv", type=Path, default=None)
+    p_eval.add_argument(
+        "--predictions-csv",
+        type=Path,
+        default=None,
+        help="Ground prediction sheet (used when primary_csv is a blind rater CSV).",
+    )
     p_eval.add_argument("--out-csv", type=Path, default=None)
 
     args = parser.parse_args(argv)
@@ -627,6 +719,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Sampled {len(sampled)}/{len(all_mutants)} mutants -> {args.out}")
         return 0
 
+    if args.command == "export-blind":
+        count = export_blind_csv(args.src, args.out)
+        print(f"Exported {count} unlabeled blind mutants -> {args.out}")
+        return 0
+
     if args.command == "label":
         interactive_label(args.csv_path, rater=args.rater)
         return 0
@@ -634,6 +731,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     evaluation = evaluate_labels(
         args.primary_csv,
         secondary_csv=args.secondary_csv,
+        predictions_csv=args.predictions_csv,
         out_csv=args.out_csv,
     )
     m = evaluation.c2_metrics
@@ -653,6 +751,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 __all__ = [
+    "BLIND_CSV_FIELDNAMES",
     "CONTEXT_CSV_FIELDNAMES",
     "CSV_FIELDNAMES",
     "VALID_LABELS",
@@ -660,6 +759,7 @@ __all__ = [
     "MutantSample",
     "discover_mutants",
     "evaluate_labels",
+    "export_blind_csv",
     "interactive_label",
     "load_labels_csv",
     "main",

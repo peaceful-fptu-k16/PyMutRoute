@@ -935,3 +935,146 @@ def test_audit_c2_v2_counterfactual_and_live(tmp_path: Path) -> None:
 
     out_csv = write_audit_csv(tmp_path / "audit.csv", cf_rows, live)
     assert out_csv.is_file()
+
+
+def test_build_v2_rq1_summary_symmetric_19_repos(tmp_path: Path) -> None:
+    from experiments.analysis.run_v2_analysis import build_v2_rq1_summary
+
+    def _row(project: str, method: str, line: float, ms_all: float, cost: float) -> dict[str, str]:
+        return {
+            "project": project,
+            "method": method,
+            "seed": "42",
+            "symbols_total": "10",
+            "symbols_passed": "10" if line > 0 else "0",
+            "pass_rate_pct": "100.0" if line > 0 else "0.0",
+            "line_cov_pct": str(line),
+            "branch_cov_pct": str(line),
+            "mut_score_all_pct": str(ms_all),
+            "mut_score_cov_pct": str(ms_all),
+            "eq_filtered": "0",
+            "slm_calls": "5",
+            "llm_calls": "5",
+            "escalations": "2",
+            "cost_usd": str(cost),
+            "elapsed_s": "300.0",
+        }
+
+    v2_rows = [
+        _row("doudizhu", "v2_full", 0.0, 0.0, 0.05),
+        _row("blackjack", "v2_full", 90.0, 80.0, 0.10),
+        _row("doudizhu", "pure_llm", 0.0, 0.0, 0.08),
+        _row("blackjack", "pure_llm", 96.0, 90.0, 0.16),
+    ]
+    rows = build_v2_rq1_summary(v2_rows, [], tmp_path / "v2_rq1_summary.csv")
+    by_method = {str(r["method"]): r for r in rows}
+
+    assert by_method["v2_full"]["n_runs"] == 2
+    assert by_method["v2_full_excl_doudizhu_0"]["n_runs"] == 1
+    assert by_method["v2_full_excl_doudizhu_19"]["n_runs"] == 1
+    assert by_method["v2_full_excl_doudizhu_19"]["ms_all_mean_pct"] == 80.0
+    assert by_method["v2_full_excl_doudizhu_19"]["total_cost_usd"] == 0.1
+    assert by_method["v2_pure_llm_excl_doudizhu_19"]["n_runs"] == 1
+    assert by_method["v2_pure_llm_excl_doudizhu_19"]["ms_all_mean_pct"] == 90.0
+    assert by_method["v2_pure_llm_excl_doudizhu_19"]["total_cost_usd"] == 0.16
+
+
+def test_label_mutants_blind_export_preserve_and_evaluate(tmp_path: Path) -> None:
+    from experiments.labels.label_mutants import (
+        BLIND_CSV_FIELDNAMES,
+        MutantSample,
+        evaluate_labels,
+        export_blind_csv,
+        interactive_label,
+        save_labels_csv,
+    )
+    from experiments.labels.label_mutants import (
+        main as label_main,
+    )
+
+    samples = [
+        MutantSample(
+            mutant_id="m1",
+            project="demo",
+            module="demo/a.py",
+            line=10,
+            original="return x + 1",
+            mutated="return x - 1",
+            stage2_filtered=False,
+            stage2_confidence=0.95,
+            predicted_equivalent=False,
+            label="killable",
+            reason="should be cleared",
+            rater="old",
+            context_snippet="Diff:\n- return x + 1\n+ return x - 1",
+            slm_counterexample="f(1)",
+            slm_reason="secret rationale",
+        ),
+        MutantSample(
+            mutant_id="m2",
+            project="demo",
+            module="demo/a.py",
+            line=20,
+            original="x = a or b",
+            mutated="x = b or a",
+            stage2_filtered=True,
+            stage2_confidence=0.92,
+            predicted_equivalent=True,
+            context_snippet="Diff:\n- x = a or b\n+ x = b or a",
+            slm_reason="secret rationale 2",
+        ),
+    ]
+    pred_csv = tmp_path / "preds.csv"
+    save_labels_csv(samples, pred_csv, include_context=True)
+
+    blind1 = tmp_path / "blind1.csv"
+    blind2 = tmp_path / "blind2.csv"
+    assert label_main(["export-blind", "--src", str(pred_csv), "--out", str(blind1)]) == 0
+    assert export_blind_csv(pred_csv, blind2) == 2
+
+    raw1 = blind1.read_text(encoding="utf-8")
+    assert raw1.splitlines()[0].split(",") == list(BLIND_CSV_FIELDNAMES)
+    assert "predicted_equivalent" not in raw1
+    assert "secret rationale" not in raw1
+    assert "should be cleared" not in raw1
+
+    answers1 = iter(["k", "differs at 1", "e", "equivalent"])
+    assert (
+        interactive_label(
+            blind1,
+            rater="rater1",
+            input_fn=lambda _prompt: next(answers1),
+            output_fn=lambda _msg: None,
+        )
+        == 2
+    )
+    assert blind1.read_text(encoding="utf-8").splitlines()[0].split(",") == list(
+        BLIND_CSV_FIELDNAMES
+    )
+    assert "predicted_equivalent" not in blind1.read_text(encoding="utf-8")
+
+    answers2 = iter(["k", "differs at 1", "e", "equivalent"])
+    assert (
+        interactive_label(
+            blind2,
+            rater="rater2",
+            input_fn=lambda _prompt: next(answers2),
+            output_fn=lambda _msg: None,
+        )
+        == 2
+    )
+
+    out_eval = tmp_path / "eval.csv"
+    ev = evaluate_labels(
+        blind1,
+        secondary_csv=blind2,
+        predictions_csv=pred_csv,
+        out_csv=out_eval,
+    )
+    assert ev.n_evaluated == 2
+    assert ev.c2_metrics.tp == 1
+    assert ev.c2_metrics.tn == 1
+    assert ev.c2_metrics.precision == 1.0
+    assert ev.kappa is not None
+    assert ev.kappa.kappa == 1.0
+    assert out_eval.is_file()
