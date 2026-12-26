@@ -1,6 +1,6 @@
 # Chương 4: Cài đặt, Đóng gói Sản phẩm và Kiểm thử Hệ thống
 
-Chương này trình bày quá trình hiện thực hóa thiết kế từ Chương 2 và thuật toán từ Chương 3 thành sản phẩm phần mềm hoàn chỉnh **PyMutRoute** (từ mốc cơ sở `v0.1.0` đến bản phát hành nâng cấp `v0.2.0`), bao gồm: tổ chức mã nguồn và cài đặt các mô-đun lõi trong `src/pymutroute/`, xây dựng ba giao diện sản phẩm Kỹ thuật phần mềm (CLI, GitHub Action và Web Dashboard), quy trình đóng gói phân phối wheel, cùng báo cáo kiểm thử tự động, kiểm tra kiểu tĩnh và code coverage của chính công cụ.
+Chương này trình bày quá trình hiện thực hóa thiết kế từ Chương 2 và thuật toán từ Chương 3 thành sản phẩm phần mềm hoàn chỉnh **PyMutRoute**, bao gồm: tổ chức mã nguồn và cài đặt các mô-đun lõi trong `src/pymutroute/`, xây dựng ba giao diện sản phẩm Kỹ thuật phần mềm (CLI, GitHub Action và Web Dashboard), quy trình đóng gói phân phối wheel, cùng báo cáo kiểm thử tự động, kiểm tra kiểu tĩnh và code coverage thực đo trên chính công cụ.
 
 ---
 
@@ -8,7 +8,7 @@ Chương này trình bày quá trình hiện thực hóa thiết kế từ Chư�
 
 PyMutRoute được phát triển trên **Python 3.12** (yêu cầu triển khai `Python >= 3.11`) theo chuẩn đóng gói hiện đại `pyproject.toml` với build backend `hatchling==1.33.0`. Nhằm bảo đảm tính gọn nhẹ và dễ tích hợp trên hạ tầng CI/CD không GPU (`NFR-06`), gói lõi chỉ phụ thuộc vào **ba thư viện nhẹ** (`pydantic`, `pyyaml`, `httpx`), cùng các nhóm phụ thuộc tùy chọn tách riêng (`[dashboard]` cho Streamlit và `[dev]` cho `ruff`, `mypy`, `pytest`, `pytest-cov`, `build`).
 
-Ở mốc cơ sở `v0.1.0`, gói `src/pymutroute/` gồm **34 tệp Python** (3.200 câu lệnh thực thi); ở bản phát hành hoàn chỉnh **`v0.2.0`**, mã nguồn mở rộng lên **38 tệp Python** (bổ sung `router/predictive.py` và gói `smells/`), tổ chức tương ứng 1–1 với kiến trúc 4 tầng ở Chương 2:
+Gói `src/pymutroute/` gồm **38 tệp Python** (**4.738 câu lệnh thực thi**), tổ chức tương ứng 1–1 với kiến trúc 4 tầng ở Chương 2:
 
 ```text
 pymutroute/
@@ -27,25 +27,25 @@ pymutroute/
 │   ├── router/                     # C3: CascadedPolicy, SlmOnly, LlmOnly, PredictiveRouter
 │   ├── runner/                     # Sandbox PytestSandboxRunner + coverage.py + SIGKILL
 │   ├── mutation/                   # C2: MutmutEngine, MutationSession, Stage 1 & Stage 2
-│   ├── smells/                     # P4.9: Detector 7 test smell AST + RegressionGate
+│   ├── smells/                     # Detector 7 test smell AST + TestSmellRefactorer + Gate
 │   ├── agent/                      # TestGenAgent (Pha A + Pha B), prompts, code_extract
 │   ├── cli/                        # Giao diện dòng lệnh Typer + Rich và xuất báo cáo
 │   └── dashboard/                  # Web Dashboard Streamlit (tách data.py và app.py)
-└── tests/                          # Bộ unit test tự động (278 test ngoại tuyến ở v0.2.0)
+└── tests/                          # Bộ kiểm thử tự động (280 test ngoại tuyến pass)
 ```
 
 ---
 
 ## 4.2. Cài đặt các mô-đun lõi hệ thống
 
-Các mô-đun lõi được cài đặt tuân thủ chặt chẽ bốn ADR (ADR-0002 đến ADR-0005), với quy mô câu lệnh đo ở mốc cơ sở `v0.1.0` và các phần mở rộng ở `v0.2.0` như sau:
+Các mô-đun lõi được cài đặt tuân thủ chặt chẽ bốn ADR (ADR-0002 đến ADR-0005), phản ánh trực tiếp quy mô câu lệnh đo bằng `pytest-cov`:
 
-1. **Lõi dùng chung (`types.py`, `config.py`, `logging_utils.py` — 269 câu lệnh cơ sở):** `types.py` định nghĩa các cấu trúc dữ liệu bất biến (`Tier`, `ErrorKind`, `Message`, `Completion`, `Symbol`, `CodeContext`, `Mutant`, `FilterVerdict`, `FileCoverage`, `CoverageReport`, `RunResult`, `TaskState`, kèm `TimingBreakdown` ở `v0.2.0`); `config.py` nạp YAML qua `load_config()`, kiểm định ràng buộc miền giá trị bằng Pydantic v2 và tự động ghi đè từ các biến môi trường `PMR_SLM_*`, `PMR_LLM_*` cùng `PMR_PREDICTIVE_MODEL_PATH` nhằm không bao giờ lưu khóa bí mật trong repository; `logging_utils.py` ghi từng lời gọi mô hình theo chế độ *append-only* vào `results/<run_id>/llm_calls.jsonl` kèm mã băm SHA-256 `prompt_hash`, số token, chi phí USD, độ trễ và dấu thời gian UTC.
-2. **Mô-đun C1 (`slicer/` — 524 câu lệnh):** `RepoSymbolIndex` lập chỉ mục toàn bộ mô-đun và ràng buộc `import`, `CallGraphSlicer` phân giải *relative import*, chuỗi *re-export* qua `__init__.py` có chống vòng lặp, đóng gói ngữ cảnh theo ngân sách token và tính `cross_file_complexity` trước khi cắt token budget; `WholeFileSlicer` phục vụ nhánh ablation *w/o C1*.
-3. **Mô-đun Giao tiếp mô hình và Định tuyến C3 (`models/`, `router/` — 312 câu lệnh cơ sở, mở rộng `predictive.py`):** `OpenAICompatClient` giao tiếp chuẩn `/v1/chat/completions` bằng `httpx` với kết nối *keep-alive* (tự động thử lại lỗi 429/5xx, hỗ trợ inject `httpx.MockTransport` cho kiểm thử ngoại tuyến), `pricing.py` quản lý bảng giá token theo mô hình và `FakeModelClient` cho phép kiểm thử trọn vẹn pipeline với chi phí \$0. `CascadedPolicy` hiện thực hóa chính xác bảng chân trị 3 ngưỡng $(k, m, T)$ và Budget Guard (`budget_cap_downgrade`), còn `PredictiveRouterPolicy` bổ sung predictive routing Tri-Zone XGBoost Platt calibration.
-4. **Mô-đun execution sandbox (`runner/` — 160 câu lệnh):** `PytestSandboxRunner` cô lập tiến trình con qua `_sanitize_env()` (lọc sạch khóa API) và `start_new_session=True`, đo line/branch coverage bằng `coverage run --branch`, phân loại lỗi theo `ErrorKind` và hủy cả nhóm tiến trình bằng `SIGKILL` nếu vượt `timeout_s`. Tham số `runner.python_executable` cho phép lõi PyMutRoute (Python 3.12) kiểm thử các dự án đích chạy trên môi trường ảo Python 3.8–3.12 khác nhau.
-5. **Mô-đun Đột biến và Lọc tương đương C2 (`mutation/` — 645 câu lệnh cơ sở, gia cố v2.0):** `MutmutEngine` và `MutationSession` bọc `mutmut 3.8.1` trên dòng đã phủ (`covered_only=True`), cô lập bản sao workspace với `PYTHONHASHSEED=0`, dọn cache cũ và bảo toàn `pyproject.toml` gốc. `AstEquivalenceFilter` cài đặt 5 luật AST bảo toàn kiểu Python ở chi phí \$0 (cùng Luật 6 Bytecode TCE và bốn *Hard Non-Equivalent Veto Guards* ở `v0.2.0`); `SlmEquivalenceFilter` truy vấn SLM tại `temperature=0.0` với bộ phân tích JSON nghiêm ngặt (chuyển sang prompt *counterexample-first* và ngưỡng 0,85 ở `v0.2.0`); `TwoStageEquivalenceFilter` và `CachedEquivalenceFilter` nối hai tầng theo cơ chế short-circuit và chia sẻ cache.
-6. **Mô-đun Agent, Điều phối và test smell (`agent/`, `pipeline.py`, `smells/` — 484 câu lệnh cơ sở, mở rộng `smells/`):** `TestGenAgent` thực thi vòng lặp Pha A và Pha B kèm batch mutant killing (`B=3`), adaptive early stopping và xác minh chống coverage regression; `run_pipeline()` ghép nối các factory theo cấu hình YAML, điều phối luồng song song có giới hạn (`W=6`), bọc `ModelClient` bằng `_LoggingModelClientProxy` và xuất đầy đủ `generated_tests/`, `config.yaml` (đã che `api_key`), `llm_calls.jsonl`, `metrics.json` và `per_symbol.csv`; gói `smells/` phát hiện 7 loại test smell AST và refactoring dưới `RegressionGate` `RegressionGate`.
+1. **Lõi dùng chung (`__init__.py`, `types.py`, `config.py`, `logging_utils.py` — 320 câu lệnh):** `types.py` định nghĩa các cấu trúc dữ liệu bất biến (`Tier`, `ErrorKind`, `Message`, `Completion`, `Symbol`, `CodeContext`, `Mutant`, `FilterVerdict`, `FileCoverage`, `CoverageReport`, `RunResult`, `TaskState`, `TimingBreakdown`); `config.py` nạp YAML qua `load_config()`, kiểm định ràng buộc miền giá trị bằng Pydantic v2 và tự động ghi đè từ các biến môi trường `PMR_SLM_*`, `PMR_LLM_*` cùng `PMR_PREDICTIVE_MODEL_PATH` nhằm không bao giờ lưu khóa bí mật trong repository; `logging_utils.py` ghi từng lời gọi mô hình theo chế độ *append-only* vào `results/<run_id>/llm_calls.jsonl` kèm mã băm SHA-256 `prompt_hash`, số token, chi phí USD, độ trễ và dấu thời gian UTC.
+2. **Mô-đun C1 (`slicer/` — 526 câu lệnh):** `RepoSymbolIndex` lập chỉ mục toàn bộ mô-đun và ràng buộc `import`, `CallGraphSlicer` phân giải *relative import*, chuỗi *re-export* qua `__init__.py` có chống vòng lặp, đóng gói ngữ cảnh theo ngân sách token và tính `cross_file_complexity` trước khi cắt token budget; `WholeFileSlicer` phục vụ nhánh ablation *w/o C1*.
+3. **Mô-đun Giao tiếp mô hình và Định tuyến C3 (`models/`, `router/` — 638 câu lệnh):** `OpenAICompatClient` giao tiếp chuẩn `/v1/chat/completions` bằng `httpx` với kết nối *keep-alive* (tự động thử lại lỗi 429/5xx, hỗ trợ inject `httpx.MockTransport` cho kiểm thử ngoại tuyến), `pricing.py` quản lý bảng giá token theo mô hình và `FakeModelClient` cho phép kiểm thử trọn vẹn pipeline với chi phí \$0. `CascadedPolicy` hiện thực hóa chính xác bảng chân trị 3 ngưỡng $(k, m, T)$ và Budget Guard (`budget_cap_downgrade`), còn `PredictiveRouterPolicy` cung cấp tùy chọn bộ tiền định tuyến *Tri-Zone XGBoost* hiệu chỉnh xác suất Platt (không đọc đĩa trong `decide()`).
+4. **Mô-đun execution sandbox (`runner/` — 164 câu lệnh):** `PytestSandboxRunner` cô lập tiến trình con qua `_sanitize_env()` (lọc sạch khóa API) và `start_new_session=True`, đo line/branch coverage bằng `coverage run --branch`, phân loại lỗi theo `ErrorKind` và hủy cả nhóm tiến trình bằng `SIGKILL` nếu vượt `timeout_s`. Tham số `runner.python_executable` cho phép lõi PyMutRoute (Python 3.12) kiểm thử các dự án đích chạy trên môi trường ảo Python 3.8–3.12 khác nhau.
+5. **Mô-đun Đột biến và Lọc tương đương C2 (`mutation/` — 1.134 câu lệnh):** `MutmutEngine` và `MutationSession` bọc `mutmut 3.8.1` trên dòng đã phủ (`covered_only=True`), cô lập bản sao workspace với `PYTHONHASHSEED=0`, dọn cache cũ, xác minh trực tiếp qua `MUTANT_UNDER_TEST` và bảo toàn `pyproject.toml` gốc. `AstEquivalenceFilter` cài đặt 5 luật AST bảo toàn kiểu Python, Luật 6 Bytecode TCE và bốn *Hard Non-Equivalent Veto Guards* ở chi phí \$0; `SlmEquivalenceFilter` truy vấn SLM tại `temperature=0.0` với prompt *counterexample-first*, bộ phân tích JSON nghiêm ngặt và ngưỡng tin cậy 0,85 (chặn `NaN`/`Infinity`); `TwoStageEquivalenceFilter` và `CachedEquivalenceFilter` nối hai tầng theo cơ chế short-circuit và cache SHA-256 an toàn luồng.
+6. **Mô-đun Agent, Điều phối và Kiểm toán test smell (`agent/`, `pipeline.py`, `smells/` — 1.123 câu lệnh):** `TestGenAgent` thực thi vòng lặp Pha A và Pha B kèm batch mutant killing (`B=3`), adaptive early stopping và xác minh chống coverage regression; `run_pipeline()` ghép nối các factory theo cấu hình YAML, điều phối luồng song song có giới hạn (`W=6`), ghi nhận phân rã thời gian (`TimingBreakdown`, `cpu_sum_elapsed_s`, `network_retries`), bọc `ModelClient` bằng `_LoggingModelClientProxy` và xuất đầy đủ `generated_tests/`, `config.yaml` (đã che `api_key`), `llm_calls.jsonl`, `metrics.json` và `per_symbol.csv`; gói `smells/` phát hiện 7 loại test smell AST và cung cấp `TestSmellRefactorer` kèm `RegressionGate`.
 
 ---
 
@@ -55,8 +55,8 @@ Nhằm đáp ứng yêu cầu ứng dụng thực tiễn của Đề án Thạc 
 
 ### 4.3.1. Giao diện dòng lệnh `pymutroute` (CLI)
 
-Được cài đặt tại `src/pymutroute/cli/app.py` và `report_html.py` bằng thư viện `typer` kết hợp `rich` (403 câu lệnh), cung cấp 4 lệnh con chính:
-- `pymutroute init [path]`: Sinh tệp cấu hình YAML chuẩn kèm chú thích đầy đủ các tham số C1, C2, C3 và ngân sách.
+Được cài đặt tại `src/pymutroute/cli/app.py` và `report_html.py` bằng thư viện `typer` kết hợp `rich` (422 câu lệnh), cung cấp 4 lệnh con chính:
+- `pymutroute init [path]`: Sinh tệp cấu hình YAML chuẩn kèm chú thích đầy đủ các tham số C1, C2, C3, song song hóa và ngân sách.
 - `pymutroute estimate-cost <project_dir>`: Quét tĩnh dự án bằng `RepoSymbolIndex` và C1 `CallGraphSlicer` (chi phí \$0), in bảng ước lượng số symbol, độ dài ngữ cảnh trung bình, tổng token và chi phí dự kiến cho ba kịch bản (*Pure-SLM*, *Cascaded* và *Pure-LLM*) trước khi người dùng gọi API.
 - `pymutroute run <project_dir> --pkg <pkg> [--config] [--mode] [--max-budget] [--no-slicing] [--no-eq-filter] [--output]`: Chạy trọn vẹn pipeline đầu-cuối, hỗ trợ trực tiếp các cờ ablation thành phần cho thực nghiệm và hiển thị bảng tổng hợp KPI ngay trên terminal.
 - `pymutroute report <run_dir> --format {text|json|html|markdown} [--out]`: Đọc thư mục kết quả `results/<run_id>/` và kết xuất báo cáo theo 4 định dạng, trong đó báo cáo HTML độc lập (không phụ thuộc CDN ngoài) phục vụ lưu trữ/chia sẻ và báo cáo Markdown gắn thẻ `<!-- pymutroute-pr-report -->` phục vụ bình luận PR tự động.
@@ -69,7 +69,7 @@ Tệp `action.yml` định nghĩa một *Composite GitHub Action* hoàn chỉnh 
 
 ### 4.3.3. Web Dashboard tương tác bằng Streamlit
 
-Giao diện Web Dashboard được xây dựng theo nguyên tắc **tách biệt hoàn toàn lớp dữ liệu và lớp hiển thị**: toàn bộ logic nạp phiên chạy, tính mức tiết kiệm so với Pure-LLM, thống kê sự kiện escalation và sinh call graph Mermaid nằm trong `src/pymutroute/dashboard/data.py` (255 câu lệnh, đạt độ phủ kiểm thử **97%** và `mypy --strict` sạch), còn `src/pymutroute/dashboard/app.py` (143 câu lệnh) đảm nhiệm kết xuất giao diện Streamlit gồm **4 tab chức năng**:
+Giao diện Web Dashboard được xây dựng theo nguyên tắc **tách biệt hoàn toàn lớp dữ liệu và lớp hiển thị**: toàn bộ logic nạp phiên chạy, tính mức tiết kiệm so với Pure-LLM, thống kê sự kiện escalation và sinh call graph Mermaid nằm trong `src/pymutroute/dashboard/data.py` (260 câu lệnh, đạt độ phủ kiểm thử **97%** và `mypy --strict` sạch), còn `src/pymutroute/dashboard/app.py` (149 câu lệnh) đảm nhiệm kết xuất giao diện Streamlit gồm **4 tab chức năng**:
 1. **Tab 1 — Overview & KPIs:** Hiển thị các chỉ số tổng quan (Pass Rate, Line/Branch Coverage, Mutation Score, số equivalent mutant đã lọc, tỷ lệ SLM tự giải, chi phí thực tế USD và phần trăm tiết kiệm so với kịch bản Pure-LLM).
 2. **Tab 2 — Cost & Routing Analysis:** Biểu đồ phân bổ lượt gọi và token giữa Tầng 1 SLM và Tầng 2 LLM, đối chiếu chi phí thực tế với chi phí giả định khi dùng thuần LLM, và bảng log chi tiết các sự kiện escalation theo từng loại tín hiệu.
 3. **Tab 3 — Per-Symbol & Test Browser:** Bảng lọc từng symbol từ `per_symbol.csv` theo trạng thái (*All / Passed / Failed / Escalated*), xem mã test `generated_tests/test_*.py` có tô sáng cú pháp và tải trực tiếp tệp `.py`.
@@ -79,11 +79,7 @@ Giao diện Web Dashboard được xây dựng theo nguyên tắc **tách biệt
 
 ## 4.4. Đóng gói phân phối và kiểm chứng cài đặt sạch
 
-Gói `pymutroute` được đóng gói theo chuẩn phân phối Python (`wheel` và `sdist`) bằng lệnh `python -m build` với backend `hatchling==1.33.0`, tạo ra hai gói phân phối hợp lệ ở đợt kiểm chứng đóng gói `v0.1.0`:
-- `dist/pymutroute-0.1.0-py3-none-any.whl` (81.114 bytes)
-- `dist/pymutroute-0.1.0.tar.gz` (241.452 bytes)
-
-Để kiểm chứng khả năng cài đặt độc lập (không phụ thuộc môi trường phát triển), gói `.whl` đã được cài đặt trên một môi trường ảo hoàn toàn trống (`/tmp/pmr-wheel-check`) và vượt qua hai kịch bản kiểm thử đầu-cuối:
+Gói `pymutroute` được đóng gói theo chuẩn phân phối Python (`wheel` và `sdist`) bằng lệnh `python -m build` với backend `hatchling==1.33.0`, bảo đảm cài đặt sạch không phụ thuộc môi trường phát triển. Khi cài đặt tệp `.whl` trong một môi trường ảo hoàn toàn trống (`/tmp/pmr-wheel-check`), hệ thống vượt qua hai kịch bản kiểm thử đầu-cuối:
 1. Lệnh `pymutroute --help` thoát với mã `0`, hiển thị đầy đủ 4 lệnh con `init`, `run`, `report` và `estimate-cost`.
 2. Lệnh `pymutroute estimate-cost tests/fixtures/sample_projects/mini_calc` thoát với mã `0`, ghi nhận kết quả thực đo trên dự án mẫu đa tệp `mini_calc`: lập chỉ mục **3 mô-đun** và **6 symbol**, ngữ cảnh trung bình sau slicing C1 đạt **174,3 token**, tổng lượng token ước tính (3 vòng/symbol) là **18.438 token** (`7.638` prompt và `10.800` completion); chi phí ước tính tương ứng đạt **\$0,0000** cho Pure-SLM (`qwen2.5-coder:7b-instruct`), **\$0,0318** cho Cascaded 25% escalate (`qwen2.5-coder:7b-instruct -> gpt-4o`, tiết kiệm 75,0%) và **\$0,1271** cho Pure-LLM (`gpt-4o`).
 
@@ -91,51 +87,53 @@ Gói `pymutroute` được đóng gói theo chuẩn phân phối Python (`wheel`
 
 ## 4.5. Kết quả kiểm thử và đảm bảo chất lượng phần mềm
 
-Toàn bộ chất lượng kỹ thuật của mã nguồn PyMutRoute được kiểm chứng tự động qua cổng chất lượng `make verify` trên môi trường Linux với Python `3.12` ở chi phí API **\$0,00** (sử dụng `FakeModelClient` và fixture cục bộ; báo cáo chi tiết mốc cơ sở `v0.1.0` lưu tại `docs/testing_report.md`).
+Toàn bộ chất lượng kỹ thuật của mã nguồn PyMutRoute được kiểm chứng tự động qua cổng chất lượng `make verify` và `ruff format --check .` trên môi trường Linux với Python `3.12` ở chi phí API **\$0,00** (sử dụng `FakeModelClient`, `httpx.MockTransport` và fixture cục bộ).
 
 ### 4.5.1. Kết quả cổng kiểm tra chất lượng (`make verify`)
 
-Bảng 4.1 tổng hợp 6 hạng mục kiểm chứng tự động tại mốc phát hành cơ sở `v0.1.0`, trước khi test suite tiếp tục được mở rộng lên **278 test case ngoại tuyến** cho bản `v0.2.0`.
+Bảng 4.1 tổng hợp 7 hạng mục kiểm chứng tự động trên mã nguồn hiện hành của hệ thống (**38 tệp nguồn**, **280 test case ngoại tuyến**).
 
-**Bảng 4.1:** Kết quả kiểm tra chất lượng tự động ở mốc cơ sở `v0.1.0`.
+**Bảng 4.1:** Kết quả kiểm tra chất lượng tự động của hệ thống (`make verify` và tái lập).
 
 | Hạng mục kiểm tra | Lệnh thực thi | Kết quả | Chi tiết thực đo |
 | :--- | :--- | :---: | :--- |
 | **Toàn vẹn cấu trúc repository** | `python scripts/verify_repo.py` | **PASS** | `ALL CHECKS PASSED` (đủ cấu trúc gói, kỹ năng, đồng bộ tài liệu). |
-| **Phân tích tĩnh và chuẩn mã** | `python -m ruff check .` | **PASS** | `All checks passed!` (0 lỗi, 0 cảnh báo trên `src/`, `tests/`, `scripts/`). |
-| **Kiểm tra kiểu tĩnh nghiêm ngặt** | `python -m mypy` (`strict = true`) | **PASS** | `Success: no issues found in 34 source files` (38/38 tệp ở `v0.2.0`). |
-| **Kiểm thử tự động (Unit + Integration + CLI + Dashboard)** | `python -m pytest` | **PASS** | Mốc `v0.1.0`: **162 passed**, **1 skipped**, **1 deselected** (60,02s); mở rộng lên **278 passed, 1 deselected** ở `v0.2.0`. |
-| **Code coverage** | `python -m pytest --cov=pymutroute` | **PASS** | **87%** tổng thể (3.200 câu lệnh, 416 chưa phủ); **90,6%** (2.769 / 3.057) cho phần lõi ngoài `dashboard/app.py`. |
-| **Đóng gói và cài đặt sạch (`.whl`)** | `python -m build` + venv trống | **PASS** | Build thành công `.whl` (81.114 B) và `.tar.gz` (241.452 B); chạy sạch CLI trên venv trống. |
+| **Phân tích tĩnh và định dạng mã** | `ruff check .` & `ruff format --check .` | **PASS** | `All checks passed!` (`209 files already formatted`, 0 cảnh báo). |
+| **Kiểm tra kiểu tĩnh nghiêm ngặt** | `python -m mypy` (`strict = true`) | **PASS** | `Success: no issues found in 38 source files`. |
+| **Kiểm thử tự động (Unit + Integration + CLI + Dashboard)** | `python -m pytest` | **PASS** | **280 passed, 1 deselected** (`@pytest.mark.live` tách riêng). |
+| **Code coverage** | `python -m pytest --cov=pymutroute` | **PASS** | **87%** tổng thể (4.738 câu lệnh, 598 chưa phủ); **89,9%** (4.125 / 4.589) ngoài `dashboard/app.py`. |
+| **Xác thực gói tái lập SHA-256** | `build_replication_manifest.py --verify` | **PASS** | `VERIFIED 58 artifacts cleanly.` (tái lập bảng tự động sạch). |
+| **Đóng gói và cài đặt sạch (`.whl`)** | `python -m build` + venv trống | **PASS** | Cài đặt sạch và chạy thông `pymutroute --help` cùng `estimate-cost`. |
 
-*Giải trình các test case không thực thi trong đợt chạy mặc định:* (i) ở mốc `v0.1.0`, `1 skipped` trong `tests/test_mutation.py` là test case tích hợp trực tiếp với binary `mutmut` (được bỏ qua có điều kiện khi môi trường phát triển không cài sẵn `mutmut`, sau này pass trên môi trường đầy đủ của `v0.2.0`); (ii) `1 deselected` trong `tests/test_models.py` mang nhãn `@pytest.mark.live` gọi API thật, được tách riêng mặc định để giữ test suite CI hoàn toàn ngoại tuyến với chi phí \$0.
+*Giải trình ca kiểm thử tách riêng:* `1 deselected` trong `tests/test_models.py` mang nhãn `@pytest.mark.live` gọi API thật, được tách riêng mặc định nhằm giữ test suite CI hoàn toàn ngoại tuyến với chi phí \$0.
 
 ### 4.5.2. Độ phủ kiểm thử theo từng mô-đun (`pytest-cov`)
 
-Bảng 4.2 trình bày chi tiết statement coverage thực đo trên từng nhóm mô-đun của `src/pymutroute/` tại đợt audit độ phủ mốc cơ sở `v0.1.0` (`162 passed` trong 65,06s).
+Bảng 4.2 trình bày chi tiết statement coverage thực đo trên toàn bộ **38 tệp Python** trong `src/pymutroute/` (**280 passed, 1 deselected**).
 
-**Bảng 4.2:** Độ phủ unit test theo nhóm mô-đun ở mốc `v0.1.0`.
+**Bảng 4.2:** Độ phủ unit test theo nhóm mô-đun trên toàn bộ 38 tệp nguồn `src/pymutroute/`.
 
-| Nhóm mô-đun / Tệp nguồn (`src/pymutroute/`) | Số câu lệnh (`Stmts`) | Chưa phủ (`Miss`) | Độ phủ (`Cover`) | Vai trò kiến trúc |
-| :--- | ---: | ---: | ---: | :--- |
-| `__init__.py`, `types.py` | 112 | 0 | **100%** | entry point và data schema bất biến |
-| `config.py`, `logging_utils.py` | 160 | 2 | **99%** | Cấu hình Pydantic v2 và log JSONL |
-| `pipeline.py` | 178 | 19 | **89%** | Điều phối pipeline đầu-cuối |
-| `slicer/` (`__init__`, `base`, `ast_slicer`) | 524 | 67 | **87%** | **C1** — context slicing AST & Call-Graph |
-| `models/` (`__init__`, `base`, `pricing`, `fake`, `openai_compat`) | 224 | 43 | **81%** | Giao tiếp OpenAI-compat, bảng giá (100%), Fake (90%) |
-| `router/` (`__init__`, `base`, `policies`) | 88 | 1 | **99%** | **C3** — Chính sách định tuyến (`policies.py`: 98%) |
-| `runner/` (`__init__`, `base`, `pytest_runner`) | 160 | 15 | **91%** | sandbox `pytest` + `coverage.py` (`pytest_runner.py`: 90%) |
-| `mutation/` (`__init__`, `base`, `engine`, `stage1_rules`, `stage2_slm`) | 645 | 90 | **86%** | **C2** — `MutmutEngine` (84%), Tầng 1 (82%), Tầng 2 (97%) |
-| `agent/` (`__init__`, `code_extract`, `prompts`, `loop`) | 306 | 20 | **93%** | Vòng lặp `TestGenAgent` (95%), `prompts` (95%) |
-| `cli/` (`__init__`, `app`, `report_html`) | 403 | 23 | **94%** | Sản phẩm CLI (`app.py`: 94%, `report_html.py`: 94%) |
-| `dashboard/data.py` và `dashboard/__init__.py` | 257 | 8 | **97%** | Lớp logic phân tích và Mermaid của Dashboard |
-| `dashboard/app.py` | 143 | 128 | **10%** | Lớp kết xuất giao diện Streamlit (yêu cầu runtime UI) |
-| **TỔNG CỘNG (34 tệp nguồn `v0.1.0`)** | **3.200** | **416** | **87%** | **90,6%** (2.769 / 3.057) nếu tách riêng UI `dashboard/app.py` |
+| Nhóm mô-đun / Tệp nguồn (`src/pymutroute/`) | Số tệp | `Stmts` | `Miss` | `Cover` | Vai trò kiến trúc |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `types.py` | 1 | 123 | 0 | **100%** | Lược đồ dữ liệu bất biến (`TimingBreakdown`, `TaskState`, ...) |
+| `__init__.py`, `config.py`, `logging_utils.py` | 3 | 197 | 2 | **99%** | entry point, cấu hình Pydantic v2 và log JSONL SHA-256 |
+| `smells/` (`__init__`, `detector`, `refactor`) | 3 | 305 | 9 | **97%** | Kiểm toán 7 test smell AST (`98%`) & `RegressionGate` (`95%`) |
+| `dashboard/data.py`, `dashboard/__init__.py` | 2 | 262 | 8 | **97%** | Lớp logic phân tích KPI và sinh Mermaid Dashboard |
+| `router/` (`__init__`, `base`, `policies`, `predictive`) | 4 | 296 | 14 | **95%** | **C3** — `policies.py` (`99%`), `predictive.py` Tri-Zone (`94%`) |
+| `cli/` (`__init__`, `app`, `report_html`) | 3 | 422 | 23 | **95%** | Giao diện dòng lệnh Typer/Rich (`95%`), báo cáo HTML (`94%`) |
+| `runner/` (`__init__`, `base`, `pytest_runner`) | 3 | 164 | 16 | **90%** | Execution sandbox `pytest-cov` + `SIGKILL` |
+| `pipeline.py` | 1 | 244 | 26 | **89%** | Điều phối đầu-cuối, song song hóa `W=6` và cache dùng chung |
+| `agent/` (`__init__`, `code_extract`, `prompts`, `loop`) | 4 | 574 | 64 | **89%** | Vòng lặp `TestGenAgent` Pha A/B (`88%`), `prompts` (`94%`) |
+| `slicer/` (`__init__`, `base`, `ast_slicer`) | 3 | 526 | 65 | **88%** | **C1** — Context slicing AST & call graph (`87%`) |
+| `mutation/` (`__init__`, `base`, `engine`, `stage1_rules`, `stage2_slm`) | 5 | 1.134 | 155 | **86%** | **C2** — `engine.py` (`84%`), Tầng 1 (`85%`), Tầng 2 (`94%`) |
+| `models/` (`__init__`, `base`, `pricing`, `fake`, `openai_compat`) | 5 | 342 | 82 | **76%** | `OpenAICompatClient` (`71%`), `FakeClient` (`90%`), `pricing` (`82%`) |
+| `dashboard/app.py` | 1 | 149 | 134 | **10%** | Lớp kết xuất giao diện Streamlit (phụ thuộc runtime UI) |
+| **TỔNG CỘNG** | **38** | **4.738** | **598** | **87%** | **89,9%** (4.125 / 4.589) nếu tách riêng UI `dashboard/app.py` |
 
-Kết quả trên khẳng định độ tin cậy kỹ thuật cao của sản phẩm: tất cả các mô-đun lõi mang tính quyết định khoa học đều vượt xa mục tiêu độ phủ $\ge 70\%$ đề ra tại `NFR-05` (C3 Router đạt 98%–99%, C2 Tầng 2 đạt 97%, lớp dữ liệu Dashboard đạt 97%, vòng lặp agent đạt 95%, CLI đạt 94%, execution sandbox đạt 90%–91%, Pipeline đạt 89% và C1 Slicer đạt 87%), đồng thời hoàn toàn sạch lỗi kiểu tĩnh `mypy --strict` và `ruff`.
+Kết quả khẳng định độ tin cậy kỹ thuật cao của sản phẩm: toàn bộ các mô-đun lõi mang tính quyết định khoa học đều vượt xa mục tiêu độ phủ $\ge 70\%$ đề ra tại `NFR-05` (Gói `smells/` 97%, lớp dữ liệu Dashboard 97%, Router C3 95%, CLI 95%, C2 Tầng 2 94%, Sandbox 90%, Pipeline 89%, Agent 89%, C1 Slicer 88% và C2 `mutation/` 86%), đồng thời sạch 100% lỗi kiểu tĩnh `mypy --strict` và `ruff`.
 
 ---
 
 ## 4.6. Tổng kết Chương 4
 
-Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm **PyMutRoute**: từ mốc cơ sở `v0.1.0` (hoàn thiện 3 giao diện CLI, GitHub Action, Web Dashboard, đóng gói wheel cài đặt sạch, độ phủ 87% tổng thể và 90,6% phần lõi qua 162 test case) đến phiên bản phát hành nâng cấp **`v0.2.0`**. Ở `v0.2.0`, hệ thống mở rộng lên **38 tệp nguồn trong `src/pymutroute/`** với kiểm tra kiểu tĩnh nghiêm ngặt (`mypy --strict` 0 lỗi trên 38/38 tệp, `ruff` 0 lỗi), tích hợp đo lường thời gian chi tiết (`TimingBreakdown`, `cpu_sum_elapsed_s`, `network_retries`, `timing_contaminated`), ghi đè đường dẫn mô hình qua `PMR_PREDICTIVE_MODEL_PATH`, bộ audit C2 v2 (`experiments/scripts/audit_c2_v2.py` và `label_mutants.py --include-context`), Colab notebook Colab L4 (`scripts/colab_v2_runner.ipynb`, `scripts/colab_v2_ablation_runner.ipynb`), mở rộng test suite ngoại tuyến lên **278 ca `pytest` vượt qua (1 deselected)**, và kiểm chứng nguyên vẹn **58/58 artifact** qua `results/MANIFEST.sha256`. Nền tảng kỹ thuật vững chắc này bảo đảm tính tái lập hoàn chỉnh cho toàn bộ chuỗi thực nghiệm v1.0 và v2.0 trình bày trong Chương 5.
+Chương 4 đã trình bày đầy đủ quá trình cài đặt, đóng gói và kiểm thử sản phẩm phần mềm **PyMutRoute** gồm **38 tệp nguồn trong `src/pymutroute/`** (4.738 câu lệnh thực thi), ba giao diện vận hành (CLI, GitHub Action, Web Dashboard Streamlit), gói phân phối cài đặt sạch và quy trình đảm bảo chất lượng tự động. Toàn bộ cổng kiểm chứng (`verify_repo.py`, `ruff check`, `ruff format --check`, `mypy --strict` trên 38/38 tệp, **280 test case `pytest` ngoại tuyến**, độ phủ **87%** tổng thể / **89,9%** phần lõi và xác thực **58/58 artifact** SHA-256) đều vượt qua sạch ở chi phí API \$0. Nền tảng kỹ thuật này bảo đảm tính tái lập hoàn chỉnh cho toàn bộ chuỗi thực nghiệm trình bày trong Chương 5.
