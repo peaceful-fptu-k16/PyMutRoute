@@ -18,15 +18,16 @@
     ItalicFont=ariali.ttf,
     BoldItalicFont=arialbi.ttf
   ]{arial.ttf}%
-  \setmonofont[Path=/winfonts/, Scale=0.82, BoldFont=consolab.ttf]{consola.ttf}%
+  \setmonofont[Path=/winfonts/, Scale=0.78, BoldFont=consolab.ttf]{consola.ttf}%
 }{%
   \setmainfont{Liberation Serif}%
   \setsansfont{Liberation Sans}%
-  \setmonofont[Scale=0.82]{Liberation Mono}%
+  \setmonofont[Scale=0.78]{Liberation Mono}%
 }
 
 \usepackage{microtype}
 \usepackage{xurl}
+\usepackage{ragged2e}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{icomma}
@@ -38,7 +39,6 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{listings}
-\usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{balance}
 \usepackage{flafter}
@@ -59,13 +59,18 @@
 
 \newcommand{\tool}{PyMutRoute}
 \AtBeginDocument{\renewcommand{\scshape}{\upshape}}
-\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
-\emergencystretch=1.5em
+\makeatletter
+\NewCommandCopy{\pmr@origtexttt}{\texttt}
+\DeclareRobustCommand{\texttt}[1]{\pmr@origtexttt{\renewcommand{\_}{\textunderscore\allowbreak}#1}}
+\makeatother
+\newcommand{\code}[1]{\texttt{\nolinkurl{#1}}}
+\def\UrlFont{\ttfamily\small}
+\emergencystretch=1.0em
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
-\brokenpenalty=10000
-\finalhyphendemerits=10000
+\brokenpenalty=4991
+\finalhyphendemerits=5000
 \renewcommand{\topfraction}{0.92}
 \renewcommand{\dbltopfraction}{0.92}
 \renewcommand{\textfraction}{0.06}
@@ -158,8 +163,8 @@ Unit test là tuyến phòng thủ đầu tiên và tiết kiệm chi phí nhấ
 
 Dẫu vậy, khi áp dụng LLM vào \emph{dự án Python đa tệp thực tế}, hệ thống vẫn vấp phải ba thách thức gắn kết chặt chẽ:
 \begin{enumerate}
-    \item \textbf{Ngữ cảnh liên tệp đối lập với phình to token:} Phần lớn nghiên cứu trước tập trung vào hàm đơn lẻ hoặc lớp Java độc lập~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. Trong gói Python đa tệp, kiểu động, \texttt{relative import} và chuỗi re-export qua \texttt{\_\_init\_\_.py} khiến LLM thường xuyên phát sinh \texttt{ImportError} và cascade error khi thiếu định nghĩa liên tệp~\cite{wang2026multifiletest}; ngược lại, nạp toàn bộ tệp làm tăng mạnh chi phí token và nhiễu ngữ cảnh.
-    \item \textbf{Coverage illusion và equivalent mutant:} CoverUp~\cite{pizzorno2025coverup} hay SymPrompt~\cite{ryan2024symprompt} tối ưu line/branch coverage, nhưng độ phủ 100\% vẫn có thể chỉ đạt 4\% Mutation Score~\cite{wang2026mutgen,alahmad2026classevalpython}. Tích hợp mutation testing giúp củng cố \emph{assertion}~\cite{dakhel2024mutap,straubinger2025mutation}, nhưng lại làm nảy sinh các \emph{equivalent mutant} không thể tiêu diệt. Khác với C/C++ có TCE~\cite{papadakis2015tce}, Python thông dịch không có tầng tối ưu mã máy để loại bỏ chúng.
+    \item \textbf{Ngữ cảnh liên tệp đối lập với phình to token:} Phần lớn nghiên cứu trước tập trung vào hàm đơn lẻ hoặc lớp Java độc lập~\cite{dakhel2024mutap,wang2024hits,wang2026mutgen}. Trong gói Python đa tệp, kiểu động, \texttt{relative import} và chuỗi re-export qua \mbox{\texttt{\_\_init\_\_.py}} khiến LLM thường xuyên phát sinh \texttt{ImportError} và cascade error khi thiếu định nghĩa liên tệp~\cite{wang2026multifiletest}; ngược lại, nạp toàn bộ tệp làm phình token và gây nhiễu.
+    \item \textbf{Coverage illusion và equivalent mutant:} CoverUp~\cite{pizzorno2025coverup} hay SymPrompt~\cite{ryan2024symprompt} tối ưu line/branch coverage, nhưng độ phủ 100\% vẫn có thể chỉ đạt 4\% Mutation Score~\cite{wang2026mutgen,alahmad2026classevalpython}. Tích hợp mutation testing giúp củng cố \emph{assertion}~\cite{dakhel2024mutap,straubinger2025mutation}, nhưng lại làm nảy sinh các \emph{equivalent mutant} không thể tiêu diệt. Khác với C/C++ có TCE~\cite{papadakis2015tce}, Python thông dịch không có tối ưu mã máy để loại bỏ tương đương.
     \item \textbf{Chi phí và độ trễ LLM tiên tiến:} Vòng lặp sinh--chạy--sửa và kill mutant tiêu tốn nhiều lượt gọi mô hình tuần tự~\cite{straubinger2025mutation,chang2026advertest}, trong khi SLM mã nguồn mở như \texttt{Qwen2.5-Coder-7B-Instruct}~\cite{hui2024qwen25coder} có thể chạy cục bộ với chi phí API bằng 0.
 \end{enumerate}
 
@@ -271,7 +276,7 @@ Hệ thống \tool{} lập chỉ mục toàn bộ symbol của repository $R$, l
 \end{equation}
 trong đó $\mathcal{C}_{\text{cross}}(s)$ là tập hàm được gọi ở tệp khác và $\mathcal{E}_{\text{ext}}(s)$ là các phụ thuộc ngoài hoặc thư viện chuẩn có I/O hay yếu tố ngẫu nhiên.
 
-\subsection{C2: Bộ Lọc Equivalent Mutant Hai Tầng với Hard Veto Guards}
+\subsection{C2: Lọc Equivalent Mutant Hai Tầng với Hard Veto}
 Tách bạch khỏi cờ hạ tầng \texttt{mutate\_\allowbreak only\_\allowbreak covered\_\allowbreak lines = true}, \textbf{Tầng~1} (\texttt{AstEquivalenceFilter}, \$0) trước tiên chạy 4 \textbf{Hard Non-Equivalent Veto Guards} (\texttt{raise} message, tham số mặc định, khóa/chuỗi từ điển, hoán đổi \texttt{None}) để đánh dấu ngay là \emph{killable}, sau đó mới kiểm tra 6 luật tĩnh bảo toàn kiểu: (1)~\texttt{docstring\_\allowbreak or\_\allowbreak comment\_\allowbreak only}; (2)~\texttt{type\_\allowbreak annotation\_\allowbreak only}; (3)~\texttt{dead\_\allowbreak code\_\allowbreak branch}; (4)~\texttt{logging\_\allowbreak or\_\allowbreak debug\_\allowbreak string} (\texttt{logger.debug}); (5)~\texttt{algebraic\_\allowbreak identity} an toàn kiểu Python (loại trừ \texttt{x * 1} $\leftrightarrow$ \texttt{x / 1} do \texttt{/} ép kiểu sang \texttt{float}); và (6)~\texttt{bytecode\_tce} đối chiếu trực tiếp bytecode CPython. \textbf{Tầng~2} (\texttt{SlmEquivalenceFilter}) gọi SLM cục bộ tại \texttt{temperature = 0,0} theo prompt \emph{counterexample-first} (yêu cầu tìm phản ví dụ phân biệt trước khi kết luận) và chỉ lọc khi \texttt{equivalent == true}, không có phản ví dụ và độ tin cậy hữu hạn $\ge 0,85$. Mọi phán quyết được lưu cache an toàn đa luồng qua \texttt{CachedEquivalenceFilter}.
 
 \subsection{C3: Cascaded Routing SLM\texorpdfstring{$\rightarrow$}{->}LLM và Engine Thực Thi}
@@ -297,9 +302,9 @@ với mặc định $(k, m, T) = (2, 1, 5)$ kèm bộ bảo vệ ngân sách USD
 \label{sec:setup_vi}
 
 \begin{enumerate}
-    \item \textbf{MultiFileTest (ProjectTest) Python~\cite{wang2026multifiletest}:} Toàn bộ 20 repository đa tệp (122 tệp, 13.092 LOC), chạy đủ 5 phương pháp (\texttt{Pynguin 0.48.0}, \texttt{CoverUp v0.6.3}, \texttt{Pure-SLM}, \texttt{Pure-LLM}, \texttt{\tool{} Full}) qua 3 seed $\{42, 1337, 2026\}$ (300 lượt; 1.056 lượt symbol). Báo cáo song song trên 20 dự án ($n{=}60$), \textbf{7 họ dự án độc lập} ($n{=}7$), và tập đối xứng \textbf{19 dự án ngoài \texttt{doudizhu}} ($n{=}57$).
+    \item \textbf{MultiFileTest Python~\cite{wang2026multifiletest}:} Toàn bộ 20 repository đa tệp (ProjectTest: 122 tệp, 13.092 LOC), chạy đủ 5 phương pháp (Pynguin 0.48.0, CoverUp v0.6.3, Pure-SLM, Pure-LLM, \tool{} Full) qua 3 seed $\{42, 1337, 2026\}$ (300 lượt; 1.056 lượt symbol). Báo cáo song song trên 20 dự án ($n{=}60$), \textbf{7 họ dự án độc lập} ($n{=}7$), và 19 dự án ngoài \texttt{doudizhu} ($n{=}57$).
     \item \textbf{BugsInPy~\cite{widyasari2020bugsinpy}:} 26 bug thực tế đã kiểm chứng thuộc 6 dự án (\texttt{PySnooper}, \texttt{black}, \texttt{httpie}, \texttt{thefuck}, \texttt{tqdm}, \texttt{youtube-dl}) theo giao thức regression testing (sinh test trên \texttt{fixed}, đạt trên \texttt{fixed} và thất bại trên \texttt{buggy}).
-    \item \textbf{Hạ tầng \& Kiểm định:} \tool{} và Pure-LLM chạy trên \textbf{Google Colab L4} (12~vCPU, 24\,GB VRAM, \texttt{OLLAMA\_\allowbreak NUM\_\allowbreak PARALLEL=6}, $W{=}6$, $B{=}3$) kèm \texttt{Qwen2.5-Coder-7B-Instruct} và \texttt{deepseek-v4-pro} (\$0,27/\$1,10 mỗi 1M token; cổng ngoài \texttt{1gw.gwai.cloud} $\approx 2,97\times$). Mọi bộ test (gồm 18 run ablation thành phần) được chấm đồng nhất trong Docker \texttt{--network=none} (\texttt{pymutroute-bench:py311}, \texttt{mutmut 3.8.1}). Kiểm định cặp dùng Wilcoxon hai phía có hiệu chỉnh Holm--Bonferroni ($m{=}4$ baseline, $p_{\text{adj}}$) và cỡ hiệu ứng Vargha--Delaney $\hat{A}_{12}$.
+    \item \textbf{Hạ tầng \& Kiểm định:} \tool{} và Pure-LLM chạy trên \textbf{Colab L4} (12~vCPU, 24\,GB VRAM, \texttt{OLLAMA\_NUM\_PARALLEL=6}, $W{=}6$, $B{=}3$) với \texttt{Qwen2.5-\allowbreak Coder-\allowbreak 7B-\allowbreak Instruct} và \texttt{deepseek-\allowbreak v4-\allowbreak pro} (\$0,27/\$1,10 mỗi 1M token; \texttt{1gw.\allowbreak gwai.\allowbreak cloud} $\approx 2,97\times$). Mọi bộ test (18 run ablation thành phần) chấm trong Docker \texttt{--network=\allowbreak none} (\texttt{pymutroute-\allowbreak bench:\allowbreak py311}, \texttt{mutmut 3.8.1}). Kiểm định cặp dùng Wilcoxon hai phía có hiệu chỉnh Holm--Bonferroni ($m{=}4$ baseline, $p_{\text{adj}}$) và cỡ hiệu ứng Vargha--Delaney~$\hat{A}_{12}$.
 \end{enumerate}
 
 % ==============================================================================
@@ -499,7 +504,7 @@ Pure-LLM                & 0 / 2.012     & 0,0\%   & 3,4963 & 0,00890 & 13,70 & 5
 \end{rqbox}
 
 \subsection{RQ3: Ablation thống nhất, Tri-Zone và Audit bộ lọc C2}
-Bảng~\ref{tab:rq3_ablation_vi} và Hình~\ref{fig:ablation_vi} hợp nhất toàn bộ 10 biến thể ablation trên \emph{cùng} phần cứng Colab L4 (6 dự án lõi, 84 symbol, \texttt{seed=42}, 66 lượt chấm Docker \texttt{--network=none}). Cấu hình đầy đủ \tool{} đạt chi phí thấp nhất (\textbf{\$0,1780}) và hiệu suất chi phí cao nhất (\textbf{25,76~MS/1\textcent}). Khi tắt \textbf{C1} (\emph{w/o C1}), số symbol pass sụt từ \textbf{81/84 xuống 68/84}, line coverage giảm \textbf{$-7,79$ đpt}, MS\textsubscript{all} giảm \textbf{$-6,52$ đpt} và chi phí tăng vọt \textbf{+55,0\%} (\$0,2759). Tắt \textbf{C2-S1/Veto} khiến lượt SLM tăng \textbf{+37,9\%} ($235 \rightarrow 324$), chi phí tăng \textbf{+40,5\%} và thời gian tăng \textbf{+17,7\%} (hiệu chỉnh retry: +11,0\%). Tắt \textbf{C2-S2} đẩy chi phí tăng \textbf{+55,0\%} và thời gian tăng \textbf{+13,2\%} (hiệu chỉnh retry: +6,6\%; bản thô MS\textsubscript{all} 64,24\% do 1 dòng \texttt{import keras} thừa làm gián đoạn collect trên \texttt{keras\_preprocessing}, nhạy cảm 12 tệp đạt 75,96\%). Ở tầng engine, tắt \textbf{song song hóa/cache} chậm \textbf{+219,6\% (3,20$\times$)}, tắt \textbf{batch killing} chậm \textbf{+30,1\%} (+16,1\% chi phí), tắt \textbf{early stopping} chậm \textbf{+26,5\%} (+36,6\% chi phí), còn \texttt{no\_persistent} trung tính ($-6,7\%$). Với \textbf{Tri-Zone XGBoost} (LOFO lồng nhau 1.056 symbol: ROC-AUC \textbf{0,7103}, PR-AUC \textbf{0,9620}, ngưỡng $(0,85;\; 0,92)$), lượt SLM giảm \textbf{-57,9\%}, chi phí rẻ hơn Pure-LLM \textbf{10,1\%}, và trên 5/6 dự án trừ outlier \texttt{slugify} đạt \textbf{83,48\% MS\textsubscript{all}} (sát Pure-LLM 84,20\%).
+Bảng~\ref{tab:rq3_ablation_vi} và Hình~\ref{fig:ablation_vi} hợp nhất toàn bộ 10 biến thể ablation trên \emph{cùng} phần cứng Colab L4 (6 dự án lõi, 84 symbol, \texttt{seed=42}, 66 lượt chấm Docker \texttt{--network=\allowbreak none}). Cấu hình đầy đủ \tool{} đạt chi phí thấp nhất (\textbf{\$0,1780}) và hiệu suất chi phí cao nhất (\textbf{25,76~MS/1\textcent}). Khi tắt \textbf{C1} (\emph{w/o C1}), số symbol pass sụt từ \textbf{81/84 xuống 68/84}, line coverage giảm \textbf{$-7,79$ đpt}, MS\textsubscript{all} giảm \textbf{$-6,52$ đpt} và chi phí tăng vọt \textbf{+55,0\%} (\$0,2759). Tắt \textbf{C2-S1/Veto} khiến lượt SLM tăng \textbf{+37,9\%} ($235 \rightarrow 324$), chi phí tăng \textbf{+40,5\%} và thời gian tăng \textbf{+17,7\%} (hiệu chỉnh retry: +11,0\%). Tắt \textbf{C2-S2} đẩy chi phí tăng \textbf{+55,0\%} và thời gian tăng \textbf{+13,2\%} (hiệu chỉnh retry: +6,6\%; bản thô MS\textsubscript{all} 64,24\% do 1 dòng \texttt{import keras} thừa làm gián đoạn collect trên \texttt{keras\_preprocessing}, nhạy cảm 12 tệp đạt 75,96\%). Ở tầng engine, tắt \textbf{song song hóa/cache} chậm \textbf{+219,6\% (3,20$\times$)}, tắt \textbf{batch killing} chậm \textbf{+30,1\%} (+16,1\% chi phí), tắt \textbf{early stopping} chậm \textbf{+26,5\%} (+36,6\% chi phí), còn \texttt{no\_persistent} trung tính ($-6,7\%$). Với \textbf{Tri-Zone XGBoost} (LOFO lồng nhau 1.056 symbol: ROC-AUC \textbf{0,7103}, PR-AUC \textbf{0,9620}, ngưỡng $(0,85;\; 0,92)$), lượt SLM giảm \textbf{-57,9\%}, chi phí rẻ hơn Pure-LLM \textbf{10,1\%}, và trên 5/6 dự án (trừ \texttt{slugify}) đạt \textbf{83,48\% MS\textsubscript{all}} (sát Pure-LLM~84,20\%).
 
 \begin{table*}[!t]
 \centering
@@ -561,7 +566,7 @@ Engine     & \emph{w/o Persistent}              & 100,0 & 95,57 & 77,97 & 83,03 
   };
 \end{axis}
 \end{tikzpicture}
-\caption{Tổng thời gian chạy cùng phần cứng Colab L4 của 10 biến thể ablation (6 dự án lõi, \texttt{seed=42}). $^\dagger$Tổng thô gồm 2 retry LLM ($\approx 2,1$\,p/mỗi biến thể).}
+\caption{Tổng thời gian chạy cùng phần cứng Colab L4 của 10 biến thể ablation (6 dự án lõi, \texttt{seed=42}). $^\dagger$Gồm 2 retry LLM ($\approx 2,1$\,p/biến thể).}
 \label{fig:ablation_vi}
 \end{figure}
 
@@ -593,11 +598,11 @@ Live blind (135 def.)        & 0/0/113/22 & N/A / 0,0 & 0,0 / 83,7 & 100\% Sp.; 
 \end{rqbox}
 
 \subsection{RQ4: Độ bền vững và Kiểm toán test smell AST}
-Ngoài \texttt{doudizhu} (lỗi đường dẫn tương đối \texttt{././jsondata/card\_type.json} làm gãy 2/3 seed \tool{} và 3/3 seed Pure-LLM), cả \tool{} lẫn Pure-LLM đều đạt \textbf{0/57 lỗi harness \texttt{mutmut}} (so với \textbf{11/57} ở CoverUp). \tool{} giải quyết \textbf{1.004/1.056 symbol (95,08\%)}, các lỗi sót tập trung ở \texttt{metaclass}/\texttt{descriptor} (\texttt{structly}, \texttt{stock*}) và logic trạng thái game (\texttt{gin\_rummy}). Bảng~\ref{tab:smells_summary_vi} tổng hợp kiểm toán 7 loại test smell AST trên toàn bộ 300 bộ test: \tool{} đạt \textbf{1,0446 smell/test} (6.818 smell / 6.527 test case, \textbf{0} \emph{Mystery Guest}), giảm \textbf{29,0\%} so với CoverUp (1,4712) và \textbf{32,4\%} so với Pynguin (1,5458), tương đương Pure-LLM (0,9351).
+Ngoài \texttt{doudizhu} (lỗi đường dẫn tương đối \texttt{././jsondata/\allowbreak card\_type.json} làm gãy 2/3 seed \tool{} và 3/3 seed Pure-LLM), cả \tool{} lẫn Pure-LLM đều đạt \textbf{0/57 lỗi harness \texttt{mutmut}} (so với \textbf{11/57} ở CoverUp). \tool{} giải quyết \textbf{1.004/1.056 symbol (95,08\%)}, các lỗi sót tập trung ở \texttt{metaclass}/\texttt{descriptor} (\texttt{structly}, \texttt{stock*}) và logic trạng thái game (\texttt{gin\_rummy}). Bảng~\ref{tab:smells_summary_vi} tổng hợp kiểm toán 7 loại test smell AST trên toàn bộ 300 bộ test: \tool{} đạt \textbf{1,0446 smell/test} (6.818 smell / 6.527 test case, \textbf{0} \emph{Mystery Guest}), giảm \textbf{29,0\%} so với CoverUp (1,4712) và \textbf{32,4\%} so với Pynguin (1,5458), sát Pure-LLM~(0,9351).
 
 \begin{table}[!t]
 \centering
-\caption{Audit test smell AST trên 300 bộ test MultiFileTest (60 bộ/phương pháp; 0 \emph{Mystery Guest}).}
+\caption{Audit test smell AST trên 300 bộ test MultiFileTest (0~\emph{Mystery~Guest}).}
 \label{tab:smells_summary_vi}
 \scriptsize
 \setlength{\tabcolsep}{2.8pt}
@@ -662,8 +667,9 @@ Tác giả xin gửi lời cảm ơn chân thành tới quý Thầy, Cô giảng
 
 \FloatBarrier
 \clearpage
+{\RaggedRight
 \IEEEtriggeratref{11}
 \bibliographystyle{IEEEtran}
-\bibliography{refs}
+\bibliography{refs}}
 
 \end{document}

@@ -5,7 +5,7 @@
 \subsection{RQ1: Test Effectiveness and Real-Bug Detection}
 \label{sec:rq1}
 
-Table~\ref{tab:rq1_mft} summarizes multi-seed ($N{=}3$, 60 runs per method) effectiveness on MultiFileTest across all three evaluation scopes: all 20 repositories ($n{=}60$), the 7 independent project families ($n{=}7$), and the symmetric 19-repository subset excluding \texttt{doudizhu} ($n{=}57$). Table~\ref{tab:rq1_stats} reports two-sided paired Wilcoxon signed-rank tests with Holm--Bonferroni family-wise adjustment ($m{=}4$ baseline comparisons) and Vargha--Delaney $\hat{A}_{12}$ effect sizes.
+Table~\ref{tab:rq1_mft} summarizes multi-seed ($N{=}3$, 60 runs per method) effectiveness on MultiFileTest across all three evaluation scopes: all 20 repositories ($n{=}60$), the 7 independent project families ($n{=}7$), and the symmetric 19-repository subset excluding \texttt{doudizhu} ($n{=}57$). Table~\ref{tab:rq1_stats} reports paired two-sided Wilcoxon signed-rank tests with Holm--Bonferroni adjustment ($m{=}4$ comparisons) and Vargha--Delaney $\hat{A}_{12}$ effect~sizes.
 
 \begin{table*}[!t]
 \centering
@@ -163,12 +163,12 @@ Figure~\ref{fig:pareto} plots the API cost versus MS\textsubscript{all} Pareto f
   \node[anchor=north, align=center, font=\tiny\bfseries, text=navyaccent] at (axis cs:3.42,69.8) {Pure-LLM\\(\$3.50; 79.9\%;\\5.24\,min)};
 \end{axis}
 \end{tikzpicture}
-\caption{Cost--effectiveness Pareto frontier across 20 MultiFileTest repositories (60 runs/method). \tool{} strictly dominates CoverUp on quality, cost, and speed.}
+\caption{Cost--effectiveness Pareto frontier on 20 MultiFileTest repos (60 runs/method); \tool{} dominates CoverUp on quality, cost, and speed.}
 \label{fig:pareto}
 \end{figure}
 
 \paragraph{Per-Phase CPU Time Breakdown}
-Summing additive per-symbol phase timers across 60 runs reveals that \tool{} compresses $1{,}570.5$\,s of mean cumulative CPU work into $366.4$\,s wall-clock time (\textbf{4.29$\times$ effective parallel speedup}; Pure-LLM: $1{,}104.7$\,s $\rightarrow 314.4$\,s, $3.51\times$). Figure~\ref{fig:timing} shows that \texttt{phase\_a\_slm\_s} accounts for \textbf{36.73\%} ($576.8$\,s) of \tool{} CPU time, followed by \texttt{phase\_a\_llm\_s} (\textbf{26.99\%}, $423.9$\,s), \texttt{phase\_b\_llm\_s} (\textbf{9.99\%}, $156.8$\,s), \texttt{mutmut\_init\_s} (\textbf{8.89\%}, $139.6$\,s), \texttt{phase\_a\_pytest\_s} (\textbf{8.31\%}, $130.5$\,s), \texttt{mutmut\_exec\_s} (\textbf{5.01\%}, $78.7$\,s), and C2+other (\textbf{4.07\%}; C2 alone is only $2.08\%$, $32.6$\,s).
+Summing additive per-symbol phase timers across 60 runs shows that \tool{} compresses $1{,}570.5$\,s of mean cumulative CPU work into $366.4$\,s wall-clock time (\textbf{4.29$\times$ effective parallel speedup}; Pure-LLM: $1{,}104.7$\,s $\rightarrow 314.4$\,s, $3.51\times$). Figure~\ref{fig:timing} plots the shares: \texttt{phase\_a\_slm\_s} dominates at \textbf{36.73\%} ($576.8$\,s), followed by \texttt{phase\_a\_llm\_s} (\textbf{26.99\%}, $423.9$\,s), \texttt{phase\_b\_llm\_s} (\textbf{9.99\%}, $156.8$\,s), \texttt{mutmut\_init\_s} (\textbf{8.89\%}, $139.6$\,s), \texttt{phase\_a\_pytest\_s} (\textbf{8.31\%}, $130.5$\,s), \texttt{mutmut\_exec\_s} (\textbf{5.01\%}, $78.7$\,s), and C2+other (\textbf{4.07\%}; C2 alone is $2.08\%$, $32.6$\,s).
 
 \begin{figure}[!t]
 \centering
@@ -208,7 +208,7 @@ Summing additive per-symbol phase timers across 60 runs reveals that \tool{} com
 \end{rqbox}
 
 % ------------------------------------------------------------------------------
-\subsection{RQ3: Unified Ablation, Tri-Zone Routing, and C2 Filter Quality}
+\subsection{RQ3: Unified Ablation, Tri-Zone, and C2 Filter Audit}
 \label{sec:rq3}
 
 Table~\ref{tab:rq3_ablation} and Figure~\ref{fig:ablation} report our unified same-hardware ablation on the 6 core repositories (84 symbols, \texttt{seed=42}, Google Colab L4, 66 runs total evaluated in Docker \texttt{--network=none}). Full \tool{} delivers the \textbf{lowest API cost (\$0.1780)} and the \textbf{highest cost efficiency (25.76~MS\textsubscript{all}\%/\$0.01)} across all 11 variants.
@@ -251,7 +251,7 @@ Removing \textbf{C1 context slicing} causes the sharpest holistic degradation: p
 Disabling \textbf{bounded parallelism and caching} (\emph{w/o Parallel}, $W{=}1$) inflates 6-repo wall-clock time by \textbf{+219.6\% (3.20$\times$ slower}: $31.31 \rightarrow 100.06$\,min), establishing parallelism as the dominant latency lever. Disabling \textbf{batch mutant killing} (\emph{w/o Batch}, $B{=}1$) slows execution by \textbf{+30.1\%} (40.74\,min; \texttt{mutmut\_exec\_s} $3.24\times$ higher) and raises cost by \textbf{+16.1\%} (\$0.2066). Disabling \textbf{adaptive early stopping} (\emph{w/o Early Stop}) raises runtime by \textbf{+26.5\%} (39.60\,min) and cost by \textbf{+36.6\%} (\$0.2432) for $+3.36$\,pp MS\textsubscript{all}. Disabling \textbf{persistent sessions} (\emph{w/o Persistent}) is neutral on \texttt{mutmut 3.8.1} ($-6.7\%$ time, $+6.6\%$ cost).
 
 \paragraph{Nested-LOFO Tri-Zone Predictive Router}
-Across 1,056 MultiFileTest symbols in strictly nested 7-fold LOFO-CV, the Platt-calibrated XGBoost pre-router attains \textbf{0.7103 ROC-AUC} and \textbf{0.9620 PR-AUC} (per-family ROC-AUCs 0.7407--0.7618 on multi-project families; flagging 1,861 avoidable Round-0 SLM calls at threshold 0.50). Deployed live at $(\tau_{\text{low}}, \tau_{\text{high}}) = (0.85, 0.92)$, it cuts SLM invocations by \textbf{-57.9\%} ($235 \rightarrow 99$), slashes \texttt{phase\_a\_slm\_s} by \textbf{-78.8\%} ($571.9 \rightarrow 121.3$\,s), and remains \textbf{10.1\% cheaper} than Pure-LLM (\$0.2413 vs.\ \$0.2685). Aside from a single stochastic Phase-A miss on \texttt{slugify} (16.67\% MS\textsubscript{all}), on the remaining \textbf{5/6 repositories} Tri-Zone reaches \textbf{83.48\% MS\textsubscript{all}}---closing the gap to Pure-LLM (84.20\%) to just 0.72\,pp at \textbf{8.5\% lower API cost}.
+Across 1,056 MultiFileTest symbols in strictly nested 7-fold LOFO-CV, the Platt-calibrated XGBoost pre-router attains \textbf{0.7103 ROC-AUC} and \textbf{0.9620 PR-AUC} (per-family ROC-AUCs 0.7407--0.7618 on multi-project families; flagging 1,861 avoidable Round-0 SLM calls at threshold 0.50). Deployed live at $(\tau_{\text{low}}, \tau_{\text{high}}) = (0.85, 0.92)$, it cuts SLM invocations by \textbf{-57.9\%} ($235 \rightarrow 99$), slashes \texttt{phase\_a\_slm\_s} by \textbf{-78.8\%} ($571.9 \rightarrow 121.3$\,s), and remains \textbf{10.1\% cheaper} than Pure-LLM (\$0.2413 vs.\ \$0.2685). Aside from a single stochastic Phase-A miss on \texttt{slugify} (16.67\% MS\textsubscript{all}), on the remaining \textbf{5/6 repositories} Tri-Zone reaches \textbf{83.48\% MS\textsubscript{all}}---within 0.72\,pp of Pure-LLM (84.20\%) at \textbf{8.5\% lower~cost}.
 
 \begin{figure}[!t]
 \centering
@@ -291,7 +291,7 @@ Table~\ref{tab:c2_audit} evaluates C2 across three layers: (1)~an \textbf{offlin
 
 \begin{table}[!t]
 \centering
-\caption{C2 Equivalent Mutant Filter: Offline Design Ablation (180 Gold), Live 60-Run Telemetry, and Blind Audit (164 Live Mutants).}
+\caption{C2 Equivalent Mutant Filter: Offline Ablation (180 Gold), 60-Run Telemetry, and 164-Mutant Blind~Audit.}
 \label{tab:c2_audit}
 \scriptsize
 \setlength{\tabcolsep}{1.0pt}
@@ -311,11 +311,11 @@ Live blind (135 def.)       & 0/0/113/22 & N/A / 0.0 & 0.0 / 83.7 & 100\% Sp.; 1
 \end{table}
 
 \begin{rqbox}
-\textbf{Answer to RQ3:} On identical L4 hardware, \tool{} achieves the top cost efficiency (\textbf{25.76~MS/1\textcent}). Removing \textbf{C1} hurts quality and cost most ($-6.52$\,pp MS\textsubscript{all}, $81{\rightarrow}68$ symbols, \textbf{+55.0\%} cost); disabling \textbf{C2-S1/Veto} or \textbf{C2-S2} raises cost by \textbf{+40.5\%} / \textbf{+55.0\%}; disabling \textbf{parallelism}, \textbf{batching}, or \textbf{early stopping} adds \textbf{+219.6\% (3.20$\times$)}, \textbf{+30.1\%}, and \textbf{+26.5\%} latency. Hard Veto Guards lift offline C2 precision to \textbf{58.33\%/63.64\%} (0 true eq vetoed) and deliver \textbf{100.00\% Specificity} live.
+\textbf{Answer to RQ3:} On identical L4 hardware, \tool{} achieves the top cost efficiency (\textbf{25.76~MS/1\textcent}). Removing \textbf{C1} hurts quality and cost most ($-6.52$\,pp MS\textsubscript{all}, $81{\rightarrow}68$ symbols, \textbf{+55.0\%} cost); disabling \textbf{C2-S1/Veto} or \textbf{C2-S2} raises cost by \textbf{+40.5\%} / \textbf{+55.0\%}; disabling \textbf{parallelism}, \textbf{batching}, or \textbf{early stopping} adds \textbf{+219.6\% (3.20$\times$)}, \textbf{+30.1\%}, and \textbf{+26.5\%} latency. Hard Veto Guards lift offline C2 precision to \textbf{58.33\%/63.64\%} (0 false vetoes; \textbf{100.00\% live Specificity}).
 \end{rqbox}
 
 % ------------------------------------------------------------------------------
-\subsection{RQ4: Failure Modes, Robustness, and AST Test-Smell Quality}
+\subsection{RQ4: Failure Modes, Robustness, and Test-Smell Audit}
 \label{sec:rq4}
 
 Auditing all 300 MultiFileTest runs, 1,056 symbol checkpoints, 18 component-ablation suites, and 26 BugsInPy runs reveals five dominant robustness findings:
@@ -347,7 +347,7 @@ Pure-SLM (\texttt{7B})  & 773   & 499   & 0.6455 & 247 / 136 \\
 Pure-LLM                & 9,367 & 8,759 & \textbf{0.9351} & 2,899 / 3,436 \\
 \textbf{\tool{} (Full)} & 6,527 & 6,818 & 1.0446 & 2,993 / 2,253 \\
 \bottomrule
-\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\scriptsize\raggedright MN = \emph{Magic Number}, AR = \emph{Assertion Roulette}. \tool{} also records 653 \emph{Eager Test}, 533 \emph{Conditional Test Logic}, 363 \emph{Sensitive Equality}, and 23 \emph{Duplicate Assert}.} \\
+\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\scriptsize\raggedright MN = \emph{Magic Number}, AR = \emph{Assertion Roulette}. \tool{} also logs 653 \emph{Eager Test}, 533 \emph{Conditional Test Logic}, 363 \emph{Sensitive Equality}, and 23 \emph{Duplicate~Assert}.} \\
 \end{tabular}
 \end{table}
 
@@ -361,7 +361,7 @@ Pure-LLM                & 9,367 & 8,759 & \textbf{0.9351} & 2,899 / 3,436 \\
 
 Our 300-run MultiFileTest, 26-bug BugsInPy, and 66-run same-hardware ablation evaluation highlights three practical takeaways for AI-assisted testing in CI/CD:
 \begin{itemize}
-    \item \textbf{Cascaded Routing Delivers the Best Quality-per-Dollar:} A local 7B SLM alone resolves only 11.65\% of multi-file symbols, yet embedded inside \tool{}'s C1--C2--C3 loop it offloads \textbf{57.56\%} of calls, trims API cost by \textbf{24.89\%} vs.\ Pure-LLM (7/7 families cheaper), and yields the \#1 efficiency across every scope (16.36 overall, 21.71 by family, 17.07 excl.\ \texttt{doudizhu}). Teams willing to spend slightly more API budget can toggle the Tri-Zone pre-router to cut SLM wait time by 78.8\% and approach Pure-LLM mutation score ($83.48\%$ vs.\ $84.20\%$ on 5/6 core repos).
+    \item \textbf{Cascaded Routing Delivers the Best Quality-per-Dollar:} A local 7B SLM alone resolves only 11.65\% of multi-file symbols, yet embedded inside \tool{}'s C1--C2--C3 loop it offloads \textbf{57.56\%} of calls, trims API cost by \textbf{24.89\%} vs.\ Pure-LLM (7/7 families cheaper), and yields the \#1 efficiency across every scope (16.36 overall, 21.71 by family, 17.07 excl.\ \texttt{doudizhu}). Teams willing to spend slightly more API budget can toggle the Tri-Zone pre-router to cut SLM wait time by 78.8\% and approach Pure-LLM MS\textsubscript{all} ($83.48\%$ vs.\ $84.20\%$ on 5/6~repos).
     \item \textbf{Mutation Guidance Matters Far More Than Coverage Alone:} CoverUp reaches 86.11\% line coverage yet detects only 7.7\% of real BugsInPy regressions, whereas \tool{} catches \textbf{50.0\%} (6.5$\times$) and gains $+13.99$\,pp MS\textsubscript{all} ($+20.08$\,pp by family) on MultiFileTest while running 29.79\% faster and costing 10.29\% less.
     \item \textbf{C1 Slicing, Parallelism, and Safe Veto Guards Are Load-Bearing:} Same-hardware ablations show C1 slicing ($-6.52$\,pp MS\textsubscript{all}, $+55.0\%$ cost when removed), bounded parallelism ($3.20\times$), batch killing ($+30.1\%$ time), and early stopping ($+26.5\%$ time, $+36.6\%$ cost) drive real engineering gains, while Hard Veto Guards achieve zero false vetoes and 100.00\% live specificity---pinpointing \emph{executable counterexample verification} as the clearest next step to recover the 18/22 hallucinated-counterexample false negatives.
 \end{itemize}

@@ -15,26 +15,26 @@ To evaluate both multi-file structural/mutation effectiveness and real-world fau
 
 We compare \tool{} against four primary baselines on MultiFileTest (300 project runs total across 3 seeds), plus CoverUp on all 26 BugsInPy bugs:
 \begin{itemize}
-    \item \textbf{Pure-LLM (\texttt{routing.mode = llm\_only}):} Identical \tool{} pipeline running exclusively on Tier~2 frontier LLM (with C2 disabled for clean routing isolation), establishing the upper-bound quality and cost reference on identical Colab L4 hardware.
+    \item \textbf{Pure-LLM (\texttt{llm\_only}):} Same \tool{} pipeline running solely on Tier~2 frontier LLM (C2 disabled for clean routing isolation), establishing the upper-bound quality and cost reference on identical Colab L4 hardware.
     \item \textbf{CoverUp (\texttt{v0.6.3})~\cite{pizzorno2025coverup}:} State-of-the-art coverage-guided LLM generator for Python packages using iterative \texttt{pytest-cov} feedback.
-    \item \textbf{Pure-SLM (\texttt{routing.mode = slm\_only}):} \tool{} restricted solely to the local Tier~1 7B SLM (\$0 API), measuring the contribution of cascaded escalation.
+    \item \textbf{Pure-SLM (\texttt{slm\_only}):} \tool{} restricted solely to the local Tier~1 7B SLM (\$0 API), quantifying the impact of cascaded escalation.
     \item \textbf{Pynguin (\texttt{0.48.0})~\cite{lukasczyk2022pynguin}:} State-of-the-art SBST generator (DynaMOSA) run inside an isolated container with \texttt{PYNGUIN\_DANGER\_AWARE=1} (\$0 API).
 \end{itemize}
 
-For \textbf{RQ3}, we evaluate 10 controlled variants on the \emph{exact same} Colab L4 hardware across 6 representative core repositories (\texttt{slugify}, \texttt{blackjack}, \texttt{fuzzywuzzy}, \texttt{keras\_preprocessing}, \texttt{stock2}, \texttt{svm}; 84 symbols, \texttt{seed=42}) via YAML toggles without changing agent code: (a)~core-component ablations (\emph{w/o C1} disabling slicing, \emph{w/o C2-S1} disabling Stage~1 + Hard Veto, \emph{w/o C2-S2} disabling Stage~2 SLM), (b)~execution-engine ablations (\emph{w/o Parallel} [$W{=}1$, no cache], \emph{w/o Batch} [$B{=}1$], \emph{w/o Early Stop}, \emph{w/o Persistent}), and (c)~routing variants (\emph{Pure-LLM} and \emph{Tri-Zone Predictive} using strict nested-LOFO fold models).
+For \textbf{RQ3}, we evaluate 10 controlled variants on the \emph{exact same} Colab L4 hardware across 6 representative core repositories (\texttt{slugify}, \texttt{blackjack}, \texttt{fuzzywuzzy}, \texttt{keras\_preprocessing}, \texttt{stock2}, \texttt{svm}; 84 symbols, \texttt{seed=42}) via YAML flags without modifying agent code: (a)~core-component ablations (\emph{w/o C1} disabling slicing, \emph{w/o C2-S1} disabling Stage~1 + Hard Veto, \emph{w/o C2-S2} disabling Stage~2 SLM), (b)~execution-engine ablations (\emph{w/o Parallel} [$W{=}1$, no cache], \emph{w/o Batch} [$B{=}1$], \emph{w/o Early Stop}, \emph{w/o Persistent}), and (c)~routing variants (\emph{Pure-LLM} and \emph{Tri-Zone Predictive} using strict nested-LOFO fold models).
 
 \subsection{Evaluation Metrics and Statistical Protocol}
 \label{sec:metrics}
 
-All metrics are computed automatically from append-only logs (\texttt{llm\_calls.jsonl}, \texttt{metrics.json}, \texttt{per\_symbol.csv}):
+All metrics are computed from append-only logs (\texttt{llm\_calls.\allowbreak jsonl}, \texttt{metrics.\allowbreak json}, \texttt{per\_symbol.\allowbreak csv}):
 \begin{itemize}
     \item \textbf{Effectiveness (RQ1):} Execution \emph{Pass Rate} (\%), \emph{Line Coverage} (\%), \emph{Branch Coverage} (\%), \emph{Mutation Score} over all lines (MS\textsubscript{all}) and covered lines (MS\textsubscript{cov}) computed via \texttt{mutmut 3.8.1}, and \emph{Real-Bug Detection Rate} (\%) on 26 BugsInPy bugs.
     \item \textbf{Cost Efficiency \& Latency (RQ2):} Total Tier~1/Tier~2 calls, \emph{SLM offload share} (\%), API spend in USD (total 60-run, per 20-project run, and per 100~LOC), \emph{cost efficiency} (MS\textsubscript{all}\%/\$0.01), true wall-clock runtime (min/repo), additive per-phase CPU time, and the \emph{Pareto frontier}.
-    \item \textbf{Filter Quality (RQ3):} Precision, Recall, F1, Specificity, and NPV of C2 evaluated on (i)~an offline 180-mutant dual-rater benchmark (design ablation with/without Hard Veto Guards), (ii)~live runtime telemetry across 60 runs (27,546 evaluated mutants), and (iii)~a blind single-rater full-context audit of all 164 unique \texttt{seed\_42} live Stage-2 mutants.
+    \item \textbf{Filter Quality (RQ3):} Precision, Recall, F1, Specificity, and NPV of C2 evaluated on (i)~an offline 180-mutant dual-rater benchmark (ablation with/without Hard Veto Guards), (ii)~live telemetry across 60 runs (27,546 evaluated mutants), and (iii)~a blind single-rater audit of all 164 unique \texttt{seed\_42} Stage-2~mutants.
     \item \textbf{Test-Smell Quality (RQ4):} AST-audited density (smells/test) across seven Python test smells (\emph{Assertion Roulette, Eager Test, Magic Number, Duplicate Assert, Conditional Test Logic, Sensitive Equality, Mystery Guest}).
 \end{itemize}
 
-Every MultiFileTest configuration executes across $N{=}3$ independent seeds (\texttt{\{42, 1337, 2026\}}), with generation \texttt{temperature = 0.2} and C2 Stage~2 \texttt{temperature = 0.0}. Pairwise comparisons against the $m{=}4$ baselines use the two-sided paired \textbf{Wilcoxon signed-rank test} ($\alpha = 0.05$) with \textbf{Holm--Bonferroni} adjustment ($p_{\text{adj}}$) and non-parametric \textbf{Vargha--Delaney $\hat{A}_{12}$} effect sizes (small $\ge 0.56$, medium $\ge 0.64$, large $\ge 0.71$), reported at project ($n{=}20$), independent-family ($n{=}7$), run ($n{=}60$), and non-\texttt{doudizhu} ($n{=}19$) scopes.
+Every MultiFileTest configuration executes across $N{=}3$ independent seeds (\texttt{\{42, 1337, 2026\}}), with generation \texttt{temperature = 0.2} and C2 Stage~2 \texttt{temperature = 0.0}. Pairwise tests against the $m{=}4$ baselines use two-sided paired \textbf{Wilcoxon signed-rank} ($\alpha = 0.05$) with \textbf{Holm--Bonferroni} adjustment ($p_{\text{adj}}$) and \textbf{Vargha--Delaney $\hat{A}_{12}$} effect sizes (small $\ge 0.56$, medium $\ge 0.64$, large $\ge 0.71$), reported at project ($n{=}20$), family ($n{=}7$), run ($n{=}60$), and non-\texttt{doudizhu} ($n{=}19$)~scopes.
 
 \subsection{Implementation and Execution Infrastructure}
 \label{sec:infrastructure}
