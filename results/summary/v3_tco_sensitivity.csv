@@ -1,0 +1,46 @@
+tier2_model,tier2_input_per_m,tier2_output_per_m,tier2_price_multiplier,tier1_hosting_mode,tier1_gpu_hours,tier1_rate_label,pure_llm_api_usd,pymutroute_api_usd,api_savings_usd,tier1_infra_usd,pymutroute_tco_usd,net_tco_savings_usd,net_tco_savings_pct,breakeven_gpu_rate_usd_per_hr,tco_winner,notes
+deepseek-v4-pro (internal),0.27,1.1,1.0,dedicated_l4_wall,6.1069,$0.50/hr,3.4963,2.626,0.8703,3.0534,5.6794,-2.1831,-62.44,0.1425,Pure-LLM,Reference rate from pricing.py; Full wall-clock rental
+deepseek-v4-pro (internal),0.27,1.1,1.0,dedicated_l4_wall,6.1069,$0.60/hr,3.4963,2.626,0.8703,3.6641,6.2901,-2.7938,-79.91,0.1425,Pure-LLM,Reference rate from pricing.py; Full wall-clock rental
+deepseek-v4-pro (internal),0.27,1.1,1.0,dedicated_l4_wall,6.1069,$0.70/hr,3.4963,2.626,0.8703,4.2748,6.9008,-3.4045,-97.37,0.1425,Pure-LLM,Reference rate from pricing.py; Full wall-clock rental
+deepseek-v4-pro (internal),0.27,1.1,1.0,active_l4_scaled,2.3832,$0.50/hr,3.4963,2.626,0.8703,1.1916,3.8176,-0.3213,-9.19,0.3652,Pure-LLM,Reference rate from pricing.py; Active SLM share (39.0%)
+deepseek-v4-pro (internal),0.27,1.1,1.0,active_l4_scaled,2.3832,$0.60/hr,3.4963,2.626,0.8703,1.4299,4.0559,-0.5596,-16.01,0.3652,Pure-LLM,Reference rate from pricing.py; Active SLM share (39.0%)
+deepseek-v4-pro (internal),0.27,1.1,1.0,active_l4_scaled,2.3832,$0.70/hr,3.4963,2.626,0.8703,1.6683,4.2943,-0.798,-22.82,0.3652,Pure-LLM,Reference rate from pricing.py; Active SLM share (39.0%)
+deepseek-v4-pro (internal),0.27,1.1,1.0,owned_gpu_power_only,6.1069,$0/hr + power,3.4963,2.626,0.8703,0.0528,2.6788,0.8175,23.38,0.1425,PyMutRoute,Reference rate from pricing.py; 72W L4 @ $0.12/kWh
+deepseek-v4-pro (internal),0.27,1.1,1.0,serverless_qwen3.5_9b,0.0,$0.085/$0.125 per 1M,3.4963,2.626,0.8703,0.5558,3.1818,0.3145,9.0,N/A,PyMutRoute,Reference rate from pricing.py; 2656 calls @ 1800/450 tok
+deepseek-v4-pro (internal),0.27,1.1,1.0,serverless_qwen3_30b_a3b,0.0,$0.07/$0.28 per 1M,3.4963,2.626,0.8703,0.6693,3.2953,0.201,5.75,N/A,PyMutRoute,Reference rate from pricing.py; 2656 calls @ 1800/450 tok
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,dedicated_l4_wall,6.1069,$0.50/hr,10.384,7.7992,2.5848,3.0534,10.8526,-0.4686,-4.51,0.4233,Pure-LLM,Observed 1gw.gwai.cloud billing factor; Full wall-clock rental
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,dedicated_l4_wall,6.1069,$0.60/hr,10.384,7.7992,2.5848,3.6641,11.4633,-1.0793,-10.39,0.4233,Pure-LLM,Observed 1gw.gwai.cloud billing factor; Full wall-clock rental
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,dedicated_l4_wall,6.1069,$0.70/hr,10.384,7.7992,2.5848,4.2748,12.074,-1.69,-16.28,0.4233,Pure-LLM,Observed 1gw.gwai.cloud billing factor; Full wall-clock rental
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,active_l4_scaled,2.3832,$0.50/hr,10.384,7.7992,2.5848,1.1916,8.9908,1.3932,13.42,1.0846,PyMutRoute,Observed 1gw.gwai.cloud billing factor; Active SLM share (39.0%)
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,active_l4_scaled,2.3832,$0.60/hr,10.384,7.7992,2.5848,1.4299,9.2292,1.1548,11.12,1.0846,PyMutRoute,Observed 1gw.gwai.cloud billing factor; Active SLM share (39.0%)
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,active_l4_scaled,2.3832,$0.70/hr,10.384,7.7992,2.5848,1.6683,9.4675,0.9165,8.83,1.0846,PyMutRoute,Observed 1gw.gwai.cloud billing factor; Active SLM share (39.0%)
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,owned_gpu_power_only,6.1069,$0/hr + power,10.384,7.7992,2.5848,0.0528,7.852,2.532,24.38,0.4233,PyMutRoute,Observed 1gw.gwai.cloud billing factor; 72W L4 @ $0.12/kWh
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,serverless_qwen3.5_9b,0.0,$0.085/$0.125 per 1M,10.384,7.7992,2.5848,0.5558,8.355,2.029,19.54,N/A,PyMutRoute,Observed 1gw.gwai.cloud billing factor; 2656 calls @ 1800/450 tok
+deepseek-v4-pro (gateway 2.97x),0.8019,3.267,2.97,serverless_qwen3_30b_a3b,0.0,$0.07/$0.28 per 1M,10.384,7.7992,2.5848,0.6693,8.4685,1.9155,18.45,N/A,PyMutRoute,Observed 1gw.gwai.cloud billing factor; 2656 calls @ 1800/450 tok
+gpt-4.1,2.0,8.0,7.3298,dedicated_l4_wall,6.1069,$0.50/hr,25.6273,19.2482,6.3792,3.0534,22.3016,3.3257,12.98,1.0446,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4.1,2.0,8.0,7.3298,dedicated_l4_wall,6.1069,$0.60/hr,25.6273,19.2482,6.3792,3.6641,22.9123,2.7151,10.59,1.0446,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4.1,2.0,8.0,7.3298,dedicated_l4_wall,6.1069,$0.70/hr,25.6273,19.2482,6.3792,4.2748,23.523,2.1044,8.21,1.0446,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4.1,2.0,8.0,7.3298,active_l4_scaled,2.3832,$0.50/hr,25.6273,19.2482,6.3792,1.1916,20.4398,5.1875,20.24,2.6767,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4.1,2.0,8.0,7.3298,active_l4_scaled,2.3832,$0.60/hr,25.6273,19.2482,6.3792,1.4299,20.6781,4.9492,19.31,2.6767,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4.1,2.0,8.0,7.3298,active_l4_scaled,2.3832,$0.70/hr,25.6273,19.2482,6.3792,1.6683,20.9164,4.7109,18.38,2.6767,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4.1,2.0,8.0,7.3298,owned_gpu_power_only,6.1069,$0/hr + power,25.6273,19.2482,6.3792,0.0528,19.3009,6.3264,24.69,1.0446,PyMutRoute,Scaled at 3:1 in:out token ratio; 72W L4 @ $0.12/kWh
+gpt-4.1,2.0,8.0,7.3298,serverless_qwen3.5_9b,0.0,$0.085/$0.125 per 1M,25.6273,19.2482,6.3792,0.5558,19.8039,5.8234,22.72,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok
+gpt-4.1,2.0,8.0,7.3298,serverless_qwen3_30b_a3b,0.0,$0.07/$0.28 per 1M,25.6273,19.2482,6.3792,0.6693,19.9175,5.7099,22.28,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok
+gpt-4o,2.5,10.0,9.1623,dedicated_l4_wall,6.1069,$0.50/hr,32.0342,24.0602,7.974,3.0534,27.1136,4.9205,15.36,1.3057,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4o,2.5,10.0,9.1623,dedicated_l4_wall,6.1069,$0.60/hr,32.0342,24.0602,7.974,3.6641,27.7243,4.3098,13.45,1.3057,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4o,2.5,10.0,9.1623,dedicated_l4_wall,6.1069,$0.70/hr,32.0342,24.0602,7.974,4.2748,28.335,3.6992,11.55,1.3057,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+gpt-4o,2.5,10.0,9.1623,active_l4_scaled,2.3832,$0.50/hr,32.0342,24.0602,7.974,1.1916,25.2518,6.7823,21.17,3.3458,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4o,2.5,10.0,9.1623,active_l4_scaled,2.3832,$0.60/hr,32.0342,24.0602,7.974,1.4299,25.4902,6.544,20.43,3.3458,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4o,2.5,10.0,9.1623,active_l4_scaled,2.3832,$0.70/hr,32.0342,24.0602,7.974,1.6683,25.7285,6.3057,19.68,3.3458,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+gpt-4o,2.5,10.0,9.1623,owned_gpu_power_only,6.1069,$0/hr + power,32.0342,24.0602,7.974,0.0528,24.113,7.9212,24.73,1.3057,PyMutRoute,Scaled at 3:1 in:out token ratio; 72W L4 @ $0.12/kWh
+gpt-4o,2.5,10.0,9.1623,serverless_qwen3.5_9b,0.0,$0.085/$0.125 per 1M,32.0342,24.0602,7.974,0.5558,24.616,7.4182,23.16,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok
+gpt-4o,2.5,10.0,9.1623,serverless_qwen3_30b_a3b,0.0,$0.07/$0.28 per 1M,32.0342,24.0602,7.974,0.6693,24.7295,7.3046,22.8,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok
+claude-3-5-sonnet,3.0,15.0,12.5654,dedicated_l4_wall,6.1069,$0.50/hr,43.9326,32.9969,10.9357,3.0534,36.0503,7.8823,17.94,1.7907,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+claude-3-5-sonnet,3.0,15.0,12.5654,dedicated_l4_wall,6.1069,$0.60/hr,43.9326,32.9969,10.9357,3.6641,36.661,7.2716,16.55,1.7907,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+claude-3-5-sonnet,3.0,15.0,12.5654,dedicated_l4_wall,6.1069,$0.70/hr,43.9326,32.9969,10.9357,4.2748,37.2717,6.6609,15.16,1.7907,PyMutRoute,Scaled at 3:1 in:out token ratio; Full wall-clock rental
+claude-3-5-sonnet,3.0,15.0,12.5654,active_l4_scaled,2.3832,$0.50/hr,43.9326,32.9969,10.9357,1.1916,34.1885,9.7441,22.18,4.5886,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+claude-3-5-sonnet,3.0,15.0,12.5654,active_l4_scaled,2.3832,$0.60/hr,43.9326,32.9969,10.9357,1.4299,34.4268,9.5058,21.64,4.5886,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+claude-3-5-sonnet,3.0,15.0,12.5654,active_l4_scaled,2.3832,$0.70/hr,43.9326,32.9969,10.9357,1.6683,34.6651,9.2674,21.09,4.5886,PyMutRoute,Scaled at 3:1 in:out token ratio; Active SLM share (39.0%)
+claude-3-5-sonnet,3.0,15.0,12.5654,owned_gpu_power_only,6.1069,$0/hr + power,43.9326,32.9969,10.9357,0.0528,33.0496,10.8829,24.77,1.7907,PyMutRoute,Scaled at 3:1 in:out token ratio; 72W L4 @ $0.12/kWh
+claude-3-5-sonnet,3.0,15.0,12.5654,serverless_qwen3.5_9b,0.0,$0.085/$0.125 per 1M,43.9326,32.9969,10.9357,0.5558,33.5526,10.3799,23.63,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok
+claude-3-5-sonnet,3.0,15.0,12.5654,serverless_qwen3_30b_a3b,0.0,$0.07/$0.28 per 1M,43.9326,32.9969,10.9357,0.6693,33.6662,10.2664,23.37,N/A,PyMutRoute,Scaled at 3:1 in:out token ratio; 2656 calls @ 1800/450 tok

@@ -1,0 +1,3 @@
+method,projects,files,test_functions,total_smells,smells_per_test,assertion_roulette,eager_test,magic_number,duplicate_assert,conditional_test_logic,sensitive_equality,mystery_guest
+v2_full,60,1004,6527,6818,1.0446,2253,653,2993,23,533,363,0
+pure_llm,60,1017,9367,8759,0.9351,3436,1248,2899,40,789,347,0

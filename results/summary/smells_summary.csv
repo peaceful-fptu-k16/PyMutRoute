@@ -1,0 +1,6 @@
+method,projects,files,test_functions,total_smells,smells_per_test,assertion_roulette,eager_test,magic_number,duplicate_assert,conditional_test_logic,sensitive_equality,mystery_guest
+pynguin,60,224,1528,2362,1.5458,561,217,1584,0,0,0,0
+coverup,60,1604,3137,4615,1.4712,1753,572,1770,40,348,132,0
+slm_only,60,123,773,499,0.6455,136,12,247,1,25,78,0
+llm_only,60,1037,9909,9922,1.0013,3726,1387,3418,56,925,410,0
+full,60,1010,6750,6920,1.0252,2319,677,3005,21,558,340,0

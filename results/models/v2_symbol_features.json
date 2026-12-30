@@ -1,0 +1,3522 @@
+{
+  "blackjack.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "blackjack.dealer.BlackjackDealer": {
+    "symbol_loc": 30.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "blackjack.dealer.init_standard_deck": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "blackjack.game.BlackjackGame": {
+    "symbol_loc": 154.0,
+    "cyclomatic_complexity": 31.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "blackjack.judger.BlackjackJudger": {
+    "symbol_loc": 62.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "blackjack.player.BlackjackPlayer": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.ActionEvent": {
+    "symbol_loc": 38.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.BidAction": {
+    "symbol_loc": 20.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.CallActionEvent": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.DblAction": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.PassAction": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.PlayCardAction": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.action_event.RdblAction": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.bridge_card.BridgeCard": {
+    "symbol_loc": 18.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.dealer.BridgeDealer": {
+    "symbol_loc": 18.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.game.BridgeGame": {
+    "symbol_loc": 69.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.judger.BridgeJudger": {
+    "symbol_loc": 51.0,
+    "cyclomatic_complexity": 24.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.BridgeMove": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.CallMove": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.DealHandMove": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.MakeBidMove": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.MakeDblMove": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.MakePassMove": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.MakeRdblMove": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.PlayCardMove": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.move.PlayerMove": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.player.BridgePlayer": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.round.BridgeRound": {
+    "symbol_loc": 224.0,
+    "cyclomatic_complexity": 69.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "bridge.tray.Tray": {
+    "symbol_loc": 19.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.dealer.DoudizhuDealer": {
+    "symbol_loc": 59.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.dealer.init_54_deck": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.game.DoudizhuGame": {
+    "symbol_loc": 123.0,
+    "cyclomatic_complexity": 12.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.judger.DoudizhuJudger": {
+    "symbol_loc": 310.0,
+    "cyclomatic_complexity": 88.0,
+    "num_params": 5.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.player.DoudizhuPlayer": {
+    "symbol_loc": 92.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 5.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.round.DoudizhuRound": {
+    "symbol_loc": 98.0,
+    "cyclomatic_complexity": 17.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.LocalObjs": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.cards2str": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.cards2str_with_suit": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.contains_cards": {
+    "symbol_loc": 34.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.doudizhu_sort_card": {
+    "symbol_loc": 17.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.doudizhu_sort_str": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.encode_cards": {
+    "symbol_loc": 27.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.get_gt_cards": {
+    "symbol_loc": 35.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "doudizhu.utils.get_landlord_score": {
+    "symbol_loc": 27.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.StringMatcher.StringMatcher": {
+    "symbol_loc": 54.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.QRatio": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.UQRatio": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.UWRatio": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.WRatio": {
+    "symbol_loc": 62.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz._process_and_sort": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz._token_set": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 5.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz._token_sort": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 5.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.partial_ratio": {
+    "symbol_loc": 33.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.partial_token_set_ratio": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.partial_token_sort_ratio": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.ratio": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.token_set_ratio": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.fuzz.token_sort_ratio": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.process.dedupe": {
+    "symbol_loc": 52.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.process.extract": {
+    "symbol_loc": 37.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.process.extractBests": {
+    "symbol_loc": 19.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 6.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.process.extractOne": {
+    "symbol_loc": 23.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.process.extractWithoutOrder": {
+    "symbol_loc": 85.0,
+    "cyclomatic_complexity": 15.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.string_processing.StringProcessor": {
+    "symbol_loc": 17.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.asciidammit": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.asciionly": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.check_empty_string": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.check_for_equivalence": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.check_for_none": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.full_process": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.intr": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.make_type_consistent": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "fuzzywuzzy.utils.validate_string": {
+    "symbol_loc": 10.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.ActionEvent": {
+    "symbol_loc": 44.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.DeclareDeadHandAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.DiscardAction": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.DrawCardAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.GinAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.KnockAction": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.PickUpDiscardAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.ScoreNorthPlayerAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.action_event.ScoreSouthPlayerAction": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.dealer.GinRummyDealer": {
+    "symbol_loc": 20.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.game.GinRummyGame": {
+    "symbol_loc": 112.0,
+    "cyclomatic_complexity": 27.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.gin_rummy_error.GinRummyError": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.gin_rummy_error.GinRummyProgramError": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.judge.GinRummyJudge": {
+    "symbol_loc": 74.0,
+    "cyclomatic_complexity": 29.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.judge._get_going_out_cards": {
+    "symbol_loc": 37.0,
+    "cyclomatic_complexity": 14.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.judge.get_going_out_cards": {
+    "symbol_loc": 13.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.melding.get_all_run_melds": {
+    "symbol_loc": 26.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.melding.get_all_run_melds_for_suit": {
+    "symbol_loc": 27.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.melding.get_all_set_melds": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.melding.get_best_meld_clusters": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.melding.get_meld_clusters": {
+    "symbol_loc": 26.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.DealHandMove": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.DeclareDeadHandMove": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.DiscardMove": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.DrawCardMove": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.GinMove": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.GinRummyMove": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.KnockMove": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.PickupDiscardMove": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.PlayerMove": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.ScoreNorthMove": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.move.ScoreSouthMove": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.player.GinRummyPlayer": {
+    "symbol_loc": 100.0,
+    "cyclomatic_complexity": 28.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.round.GinRummyRound": {
+    "symbol_loc": 138.0,
+    "cyclomatic_complexity": 16.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.scorers.GinRummyScorer": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.scorers.get_payoff_gin_rummy_v0": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.scorers.get_payoff_gin_rummy_v1": {
+    "symbol_loc": 27.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.settings.DealerForRound": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.settings.Setting": {
+    "symbol_loc": 44.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.settings.Settings": {
+    "symbol_loc": 84.0,
+    "cyclomatic_complexity": 36.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.card_from_card_id": {
+    "symbol_loc": 12.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.card_from_text": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.decode_cards": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.encode_cards": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_card": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_card_id": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_deadwood": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_deadwood_count": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_deadwood_value": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_deck": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_rank_id": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "gin_rummy.utils.get_suit_id": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.get_keras_submodule": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.set_keras_submodules": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence.TimeseriesGenerator": {
+    "symbol_loc": 148.0,
+    "cyclomatic_complexity": 12.0,
+    "num_params": 11.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence._remove_long_seq": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence.make_sampling_table": {
+    "symbol_loc": 29.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence.pad_sequences": {
+    "symbol_loc": 81.0,
+    "cyclomatic_complexity": 18.0,
+    "num_params": 6.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence.skipgrams": {
+    "symbol_loc": 78.0,
+    "cyclomatic_complexity": 15.0,
+    "num_params": 8.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.sequence.timeseries_generator_from_json": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.text.Tokenizer": {
+    "symbol_loc": 307.0,
+    "cyclomatic_complexity": 52.0,
+    "num_params": 9.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.text.hashing_trick": {
+    "symbol_loc": 44.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 7.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.text.one_hot": {
+    "symbol_loc": 27.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 6.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.text.text_to_word_sequence": {
+    "symbol_loc": 21.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "keras_preprocessing.text.tokenizer_from_json": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "leducholdem.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.dealer.LeducholdemDealer": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.dealer.LimitHoldemDealer": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.game.LeducholdemGame": {
+    "symbol_loc": 143.0,
+    "cyclomatic_complexity": 16.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.game.LimitHoldemGame": {
+    "symbol_loc": 188.0,
+    "cyclomatic_complexity": 19.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.judger.LeducholdemJudger": {
+    "symbol_loc": 53.0,
+    "cyclomatic_complexity": 14.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.player.LeducholdemPlayer": {
+    "symbol_loc": 31.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.player.PlayerStatus": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.round.LeducholdemRound": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.round.LimitHoldemRound": {
+    "symbol_loc": 96.0,
+    "cyclomatic_complexity": 14.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "leducholdem.utils.init_standard_deck": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "leducholdem.utils.rank2int": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.dealer.LimitHoldemDealer": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.game.LimitHoldemGame": {
+    "symbol_loc": 188.0,
+    "cyclomatic_complexity": 19.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.judger.LimitHoldemJudger": {
+    "symbol_loc": 91.0,
+    "cyclomatic_complexity": 34.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.player.LimitHoldemPlayer": {
+    "symbol_loc": 31.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.player.PlayerStatus": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.round.LimitHoldemRound": {
+    "symbol_loc": 96.0,
+    "cyclomatic_complexity": 14.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.Hand": {
+    "symbol_loc": 374.0,
+    "cyclomatic_complexity": 53.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.compare_hands": {
+    "symbol_loc": 42.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.compare_ranks": {
+    "symbol_loc": 37.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.determine_winner": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.determine_winner_four_of_a_kind": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.determine_winner_straight": {
+    "symbol_loc": 23.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.final_compare": {
+    "symbol_loc": 43.0,
+    "cyclomatic_complexity": 12.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "limitholdem.utils.init_standard_deck": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "mahjong.card.MahjongCard": {
+    "symbol_loc": 21.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.dealer.MahjongDealer": {
+    "symbol_loc": 20.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.game.MahjongGame": {
+    "symbol_loc": 110.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.judger.MahjongJudger": {
+    "symbol_loc": 189.0,
+    "cyclomatic_complexity": 58.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.player.MahjongPlayer": {
+    "symbol_loc": 61.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.round.MahjongRound": {
+    "symbol_loc": 97.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "mahjong.utils.cards2list": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "mahjong.utils.encode_cards": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "mahjong.utils.init_deck": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "mahjong.utils.pile2list": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.base.Card": {
+    "symbol_loc": 41.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.dealer.NolimitholdemDealer": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.game.LimitHoldemGame": {
+    "symbol_loc": 188.0,
+    "cyclomatic_complexity": 19.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.game.NolimitholdemGame": {
+    "symbol_loc": 181.0,
+    "cyclomatic_complexity": 26.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.game.Stage": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.judger.NolimitholdemJudger": {
+    "symbol_loc": 91.0,
+    "cyclomatic_complexity": 34.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.player.LimitHoldemPlayer": {
+    "symbol_loc": 31.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.player.NolimitholdemPlayer": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.player.PlayerStatus": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.round.Action": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.round.NolimitholdemRound": {
+    "symbol_loc": 118.0,
+    "cyclomatic_complexity": 22.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.Hand": {
+    "symbol_loc": 374.0,
+    "cyclomatic_complexity": 53.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.compare_hands": {
+    "symbol_loc": 42.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.compare_ranks": {
+    "symbol_loc": 37.0,
+    "cyclomatic_complexity": 10.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.determine_winner": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.determine_winner_four_of_a_kind": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.determine_winner_straight": {
+    "symbol_loc": 23.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.final_compare": {
+    "symbol_loc": 43.0,
+    "cyclomatic_complexity": 12.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "nolimitholdem.utils.init_standard_deck": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "slugify.slugify.slugify": {
+    "symbol_loc": 103.0,
+    "cyclomatic_complexity": 25.0,
+    "num_params": 13.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "slugify.slugify.smart_truncate": {
+    "symbol_loc": 40.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "slugify.special.add_uppercase_char": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock.stock.Stock": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.structure.Structure": {
+    "symbol_loc": 31.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.structure.validate_attributes": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock.validate.Float": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.Integer": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.NonEmpty": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.NonEmptyString": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.Positive": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.PositiveFloat": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.PositiveInteger": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.String": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.Typed": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.Validator": {
+    "symbol_loc": 10.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock.validate.enforce": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock.validate.isvalidator": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock.validate.validated": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.reader.convert_csv": {
+    "symbol_loc": 12.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.reader.csv_as_dicts": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.reader.csv_as_instances": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.reader.read_csv_as_dicts": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.reader.read_csv_as_instances": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.stock.Stock": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.structure.Structure": {
+    "symbol_loc": 31.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.structure.StructureMeta": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.structure.typed_structure": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.structure.validate_attributes": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.CSVTableFormatter": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.ColumnFormatMixin": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.HTMLTableFormatter": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.TableFormatter": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.TextTableFormatter": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.UpperHeadersMixin": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.create_formatter": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.tableformat.print_table": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.NonEmpty": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.NonEmptyString": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.Positive": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.PositiveFloat": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.PositiveInteger": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.Typed": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.Validator": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.enforce": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.isvalidator": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock2.validate.validated": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.reader.convert_csv": {
+    "symbol_loc": 12.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.reader.csv_as_dicts": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.reader.csv_as_instances": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.reader.read_csv_as_dicts": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.reader.read_csv_as_instances": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.stock.Stock": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.structure.Structure": {
+    "symbol_loc": 36.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.structure.StructureMeta": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.structure.typed_structure": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.structure.validate_attributes": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.NonEmpty": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.NonEmptyString": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.Positive": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.PositiveFloat": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.PositiveInteger": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.Typed": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.Validator": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.enforce": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.isvalidator": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock3.validate.validated": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.structure.Structure": {
+    "symbol_loc": 36.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.structure.StructureMeta": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.structure.typed_structure": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.structure.validate_attributes": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.CSVTableFormatter": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.ColumnFormatMixin": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.HTMLTableFormatter": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.TableFormatter": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.TextTableFormatter": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.UpperHeadersMixin": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.create_formatter": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.tableformat.print_table": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.ticker.Ticker": {
+    "symbol_loc": 10.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.NonEmpty": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.NonEmptyString": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.Positive": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.PositiveFloat": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.PositiveInteger": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.Typed": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.Validator": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.enforce": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.isvalidator": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "stock4.validate.validated": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.stock.Stock": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.reader.convert_csv": {
+    "symbol_loc": 12.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.reader.csv_as_dicts": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.reader.csv_as_instances": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.reader.read_csv_as_dicts": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.reader.read_csv_as_instances": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.structure.Structure": {
+    "symbol_loc": 36.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.structure.StructureMeta": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.structure.typed_structure": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.structure.validate_attributes": {
+    "symbol_loc": 22.0,
+    "cyclomatic_complexity": 8.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.CSVTableFormatter": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.ColumnFormatMixin": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.HTMLTableFormatter": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.TableFormatter": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.TextTableFormatter": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.UpperHeadersMixin": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.create_formatter": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.tableformat.print_table": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.NonEmpty": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.NonEmptyString": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.Positive": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.PositiveFloat": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.PositiveInteger": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.Typed": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.Validator": {
+    "symbol_loc": 15.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.enforce": {
+    "symbol_loc": 25.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.isvalidator": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "structly.structly.validate.validated": {
+    "symbol_loc": 28.0,
+    "cyclomatic_complexity": 7.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "svm.base.BaseEstimator": {
+    "symbol_loc": 45.0,
+    "cyclomatic_complexity": 11.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "svm.kernerls.Linear": {
+    "symbol_loc": 5.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "svm.kernerls.Poly": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "svm.kernerls.RBF": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "svm.svm.SVM": {
+    "symbol_loc": 104.0,
+    "cyclomatic_complexity": 14.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.QRatio": {
+    "symbol_loc": 12.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.UQRatio": {
+    "symbol_loc": 9.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.UWRatio": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.WRatio": {
+    "symbol_loc": 30.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz._rapidfuzz_scorer": {
+    "symbol_loc": 10.0,
+    "cyclomatic_complexity": 4.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.partial_ratio": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.partial_token_set_ratio": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.partial_token_sort_ratio": {
+    "symbol_loc": 8.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.ratio": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.token_set_ratio": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.fuzz.token_sort_ratio": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.utils.ascii_only": {
+    "symbol_loc": 2.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "thefuzz.utils.full_process": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.f_entropy": {
+    "symbol_loc": 7.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.get_split_mask": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.information_gain": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.mse_criterion": {
+    "symbol_loc": 3.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.split": {
+    "symbol_loc": 4.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.split_dataset": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 5.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.base.xgb_criterion": {
+    "symbol_loc": 6.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "tree.tree.Tree": {
+    "symbol_loc": 128.0,
+    "cyclomatic_complexity": 24.0,
+    "num_params": 8.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 1.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.card.UnoCard": {
+    "symbol_loc": 59.0,
+    "cyclomatic_complexity": 17.0,
+    "num_params": 4.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.dealer.UnoDealer": {
+    "symbol_loc": 30.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.game.UnoGame": {
+    "symbol_loc": 116.0,
+    "cyclomatic_complexity": 9.0,
+    "num_params": 3.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.judger.UnoJudger": {
+    "symbol_loc": 16.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 2.0,
+    "has_decorators": 1.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.player.UnoPlayer": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 3.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.round.UnoRound": {
+    "symbol_loc": 197.0,
+    "cyclomatic_complexity": 42.0,
+    "num_params": 4.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 1.0,
+    "is_method": 0.0
+  },
+  "uno.utils.cards2list": {
+    "symbol_loc": 11.0,
+    "cyclomatic_complexity": 2.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "uno.utils.encode_hand": {
+    "symbol_loc": 24.0,
+    "cyclomatic_complexity": 5.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "uno.utils.encode_target": {
+    "symbol_loc": 13.0,
+    "cyclomatic_complexity": 1.0,
+    "num_params": 2.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 0.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "uno.utils.hand2dict": {
+    "symbol_loc": 14.0,
+    "cyclomatic_complexity": 3.0,
+    "num_params": 1.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  },
+  "uno.utils.init_deck": {
+    "symbol_loc": 19.0,
+    "cyclomatic_complexity": 6.0,
+    "num_params": 0.0,
+    "has_decorators": 0.0,
+    "has_exception_handlers": 0.0,
+    "has_loops": 1.0,
+    "is_class": 0.0,
+    "is_method": 0.0
+  }
+}

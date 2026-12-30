@@ -1,0 +1,7 @@
+project,seed,files_total,files_attempted,files_accepted,files_rejected,smells_before,smells_after,smell_reduction_pct,smells_per_test_before,smells_per_test_after,ms_all_before_pct,ms_all_after_pct,line_cov_before_pct,line_cov_after_pct,pass_rate_before_pct,pass_rate_after_pct,slm_calls,cost_usd
+slugify,42,3,2,0,2,17,17,0.0,0.3778,0.3778,77.31,77.31,91.74,91.74,100.0,100.0,2,0.0
+blackjack,42,6,6,4,2,53,36,32.08,0.9636,0.7826,90.76,91.3,99.49,99.49,100.0,100.0,6,0.0
+fuzzywuzzy,42,28,6,2,4,286,261,8.74,1.2068,1.1013,74.72,74.72,91.16,91.16,100.0,100.0,6,0.0
+keras_preprocessing,42,13,6,0,6,138,138,0.0,1.2778,1.2778,73.25,73.25,92.29,92.29,99.12,99.12,6,0.0
+stock2,42,27,6,2,4,81,77,4.94,0.5329,0.5066,83.99,83.99,91.56,91.56,100.0,100.0,6,0.0
+svm,42,5,5,1,4,46,43,6.52,1.0952,1.075,64.81,64.81,95.59,95.59,100.0,100.0,5,0.0

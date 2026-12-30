@@ -1,0 +1,1025 @@
+mutant_id,project,module,line,original,mutated,context_snippet,rater1_label,rater1_reason,rater2_label,rater2_reason,adjudicated_label,adjudication_notes
+bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_4,bridge,bridge/action_event.py,36,elif ActionEvent.first_bid_action_id <= action_id <= 35:,elif ActionEvent.first_bid_action_id <= action_id <= 36:,"Diff:
+# bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_4: survived
+--- bridge/action_event.py
++++ bridge/action_event.py
+@@ -2,7 +2,7 @@
+ def from_action_id(action_id: int):
+     if action_id == ActionEvent.pass_action_id:
+         return PassAction()
+-    elif ActionEvent.first_bid_action_id <= action_id <= 35:
++    elif ActionEvent.first_bid_action_id <= action_id <= 36:
+         bid_amount = 1 + (action_id - ActionEvent.first_bid_action_id) // 5
+         bid_suit_id = (action_id - ActionEvent.first_bid_action_id) % 5
+         bid_suit = BridgeCard.suits[bid_suit_id] if bid_suit_id < 4 else None
+Context (ActionEvent):
+```python
+class ActionEvent(object):  # Interface
+
+    no_bid_action_id = 0
+    first_bid_action_id = 1
+    pass_action_id = 36
+    dbl_action_id = 37
+    rdbl_action_id = 38
+    first_play_card_action_id = 39
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def from_action_id(action_id: int):
+        if action_id == ActionEvent.pass_action_id:
+            return PassAction()
+        elif ActionEvent.first_bid_action_id <= action_id <= 35:
+            bid_amount = 1 + (action_id - ActionEvent.first_bid_action_id) // 5
+            bid_suit_id = (action_id - ActionEvent.first_bid_action_id) % 5
+            bid_suit = BridgeCard.suits[bid_suit_id] if bid_suit_id < 4 else None
+            return BidAction(bid_amount, bid_suit)
+        elif action_id == ActionEvent.dbl_action_id:
+            return DblAction()
+        elif action_id == ActionEvent.rdbl_action_id:
+            return RdblAction()
+        elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
+            card_id = action_id - ActionEvent.first_play_card_action_id
+            card = BridgeCard.card(card_id=card_id)
+# ... [truncated]",killable,"action_id 36 đi vào nhánh bid ở mutant nhưng không ở bản gốc, làm đổi hành vi.",equivalent,"ID 36 đã trả về PassAction ở nhánh đầu, nên không thể lọt vào nhánh đấu giá.",,
+bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_27,bridge,bridge/action_event.py,45,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:,elif ActionEvent.first_play_card_action_id <= action_id <= ActionEvent.first_play_card_action_id + 52:,"Diff:
+# bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_27: survived
+--- bridge/action_event.py
++++ bridge/action_event.py
+@@ -11,7 +11,7 @@
+         return DblAction()
+     elif action_id == ActionEvent.rdbl_action_id:
+         return RdblAction()
+-    elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
++    elif ActionEvent.first_play_card_action_id <= action_id <= ActionEvent.first_play_card_action_id + 52:
+         card_id = action_id - ActionEvent.first_play_card_action_id
+         card = BridgeCard.card(card_id=card_id)
+         return PlayCardAction(card=card)
+Context (ActionEvent):
+```python
+class ActionEvent(object):  # Interface
+
+    no_bid_action_id = 0
+    first_bid_action_id = 1
+    pass_action_id = 36
+    dbl_action_id = 37
+    rdbl_action_id = 38
+    first_play_card_action_id = 39
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def from_action_id(action_id: int):
+        if action_id == ActionEvent.pass_action_id:
+            return PassAction()
+        elif ActionEvent.first_bid_action_id <= action_id <= 35:
+            bid_amount = 1 + (action_id - ActionEvent.first_bid_action_id) // 5
+            bid_suit_id = (action_id - ActionEvent.first_bid_action_id) % 5
+            bid_suit = BridgeCard.suits[bid_suit_id] if bid_suit_id < 4 else None
+            return BidAction(bid_amount, bid_suit)
+        elif action_id == ActionEvent.dbl_action_id:
+            return DblAction()
+        elif action_id == ActionEvent.rdbl_action_id:
+            return RdblAction()
+        elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
+            card_id = action_id - ActionEvent.first_play_card_action_id
+            card = BridgeCard.card(c
+# ... [truncated]",unsure,Biên first_play_card_action_id + 52 được nhận thêm; chưa rõ ID đó có hợp lệ.,equivalent,"Chỉ ID 91 đổi nhánh. Với 52 lá, các ID đánh bài hợp lệ là 39 đến 90.",,
+bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_29,bridge,bridge/action_event.py,45,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:,elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 53:,"Diff:
+# bridge.action_event.xǁActionEventǁfrom_action_id__mutmut_29: survived
+--- bridge/action_event.py
++++ bridge/action_event.py
+@@ -11,7 +11,7 @@
+         return DblAction()
+     elif action_id == ActionEvent.rdbl_action_id:
+         return RdblAction()
+-    elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
++    elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 53:
+         card_id = action_id - ActionEvent.first_play_card_action_id
+         card = BridgeCard.card(card_id=card_id)
+         return PlayCardAction(card=card)
+Context (ActionEvent):
+```python
+class ActionEvent(object):  # Interface
+
+    no_bid_action_id = 0
+    first_bid_action_id = 1
+    pass_action_id = 36
+    dbl_action_id = 37
+    rdbl_action_id = 38
+    first_play_card_action_id = 39
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def from_action_id(action_id: int):
+        if action_id == ActionEvent.pass_action_id:
+            return PassAction()
+        elif ActionEvent.first_bid_action_id <= action_id <= 35:
+            bid_amount = 1 + (action_id - ActionEvent.first_bid_action_id) // 5
+            bid_suit_id = (action_id - ActionEvent.first_bid_action_id) % 5
+            bid_suit = BridgeCard.suits[bid_suit_id] if bid_suit_id < 4 else None
+            return BidAction(bid_amount, bid_suit)
+        elif action_id == ActionEvent.dbl_action_id:
+            return DblAction()
+        elif action_id == ActionEvent.rdbl_action_id:
+            return RdblAction()
+        elif ActionEvent.first_play_card_action_id <= action_id < ActionEvent.first_play_card_action_id + 52:
+            card_id = action_id - ActionEvent.first_play_card_action_id
+            card = BridgeCard.card(ca
+# ... [truncated]",unsure,Biên first_play_card_action_id + 52 được nhận thêm; chưa rõ ID đó có hợp lệ.,equivalent,"Chỉ ID 91 đổi nhánh. Với 52 lá, các ID đánh bài hợp lệ là 39 đến 90.",,
+fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_11,fuzzywuzzy,fuzzywuzzy/fuzz.py,105,"return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_sort(s1, s2, partial=False, full_process=full_process)","Diff:
+# fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_11: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -2,4 +2,4 @@
+     """"""Return a measure of the sequences' similarity between 0 and 100
+     but sorting the token before comparing.
+     """"""
+-    return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
++    return _token_sort(s1, s2, partial=False, full_process=full_process)
+Context (token_sort_ratio):
+```python
+def token_sort_ratio(s1, s2, force_ascii=True, full_process=True):
+    """"""Return a measure of the sequences' similarity between 0 and 100
+    but sorting the token before comparing.
+    """"""
+    return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
+```",unsure,Thiếu mặc định force_ascii và xử lý của _token_sort; chưa xác định tác động khi bỏ đối số.,killable,Mất tùy chọn force_ascii. Hai lần so 'café' với 'caf' có và không lọc ký tự ngoài ASCII giờ gọi hàm con giống nhau.,,
+fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_12,fuzzywuzzy,fuzzywuzzy/fuzz.py,105,"return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, )","Diff:
+# fuzzywuzzy.fuzz.x_token_sort_ratio__mutmut_12: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -2,4 +2,4 @@
+     """"""Return a measure of the sequences' similarity between 0 and 100
+     but sorting the token before comparing.
+     """"""
+-    return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
++    return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, )
+Context (token_sort_ratio):
+```python
+def token_sort_ratio(s1, s2, force_ascii=True, full_process=True):
+    """"""Return a measure of the sequences' similarity between 0 and 100
+    but sorting the token before comparing.
+    """"""
+    return _token_sort(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
+```",unsure,Thiếu mặc định full_process và xử lý của _token_sort; chưa xác định tác động khi bỏ đối số.,killable,Bỏ full_process khiến người gọi không thể tắt chuẩn hóa khi so 'ABC' với 'abc'.,,
+fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_11,fuzzywuzzy,fuzzywuzzy/fuzz.py,169,"return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_set(s1, s2, partial=False, full_process=full_process)","Diff:
+# fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_11: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -1,2 +1,2 @@
+ def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
+-    return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
++    return _token_set(s1, s2, partial=False, full_process=full_process)
+Context (token_set_ratio):
+```python
+def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
+    return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
+```",unsure,Thiếu mặc định force_ascii và xử lý của _token_set; chưa xác định được tác động khi bỏ đối số.,killable,Mất tùy chọn force_ascii. Hai lần so 'café' với 'caf' có và không lọc ký tự ngoài ASCII giờ gọi hàm con giống nhau.,,
+fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_12,fuzzywuzzy,fuzzywuzzy/fuzz.py,169,"return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)","return _token_set(s1, s2, partial=False, force_ascii=force_ascii, )","Diff:
+# fuzzywuzzy.fuzz.x_token_set_ratio__mutmut_12: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -1,2 +1,2 @@
+ def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
+-    return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
++    return _token_set(s1, s2, partial=False, force_ascii=force_ascii, )
+Context (token_set_ratio):
+```python
+def token_set_ratio(s1, s2, force_ascii=True, full_process=True):
+    return _token_set(s1, s2, partial=False, force_ascii=force_ascii, full_process=full_process)
+```",unsure,Thiếu mặc định full_process và xử lý của _token_set; chưa xác định tác động khi bỏ đối số.,killable,Bỏ full_process khiến người gọi không thể tắt chuẩn hóa khi so 'ABC' với 'abc'.,,
+fuzzywuzzy.fuzz.x_UQRatio__mutmut_8,fuzzywuzzy,fuzzywuzzy/fuzz.py,220,"return QRatio(s1, s2, force_ascii=False, full_process=full_process)","return QRatio(s1, s2, full_process=full_process)","Diff:
+# fuzzywuzzy.fuzz.x_UQRatio__mutmut_8: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -8,4 +8,4 @@
+     :param s2:
+     :return: similarity ratio
+     """"""
+-    return QRatio(s1, s2, force_ascii=False, full_process=full_process)
++    return QRatio(s1, s2, full_process=full_process)
+Context (UQRatio):
+```python
+def UQRatio(s1, s2, full_process=True):
+    """"""
+    Unicode quick ratio
+
+    Calls QRatio with force_ascii set to False
+
+    :param s1:
+    :param s2:
+    :return: similarity ratio
+    """"""
+    return QRatio(s1, s2, force_ascii=False, full_process=full_process)
+```",unsure,Thiếu mặc định force_ascii và cách xử lý của QRatio; không đủ căn cứ xác định tác động khi bỏ False.,killable,QRatio mặc định ép ASCII. So 'é' với 'é' có thể mất cả hai ký tự và trả 0 thay vì 100.,,
+fuzzywuzzy.fuzz.x_UQRatio__mutmut_9,fuzzywuzzy,fuzzywuzzy/fuzz.py,220,"return QRatio(s1, s2, force_ascii=False, full_process=full_process)","return QRatio(s1, s2, force_ascii=False, )","Diff:
+# fuzzywuzzy.fuzz.x_UQRatio__mutmut_9: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -8,4 +8,4 @@
+     :param s2:
+     :return: similarity ratio
+     """"""
+-    return QRatio(s1, s2, force_ascii=False, full_process=full_process)
++    return QRatio(s1, s2, force_ascii=False, )
+Context (UQRatio):
+```python
+def UQRatio(s1, s2, full_process=True):
+    """"""
+    Unicode quick ratio
+
+    Calls QRatio with force_ascii set to False
+
+    :param s1:
+    :param s2:
+    :return: similarity ratio
+    """"""
+    return QRatio(s1, s2, force_ascii=False, full_process=full_process)
+```",unsure,Thiếu mặc định full_process và cách xử lý của QRatio; chưa xác định được tác động khi bỏ đối số.,killable,"Khi full_process=False, QRatio vẫn dùng mặc định True nên 'A' và 'a' được chuẩn hóa giống nhau.",,
+fuzzywuzzy.fuzz.x_QRatio__mutmut_7,fuzzywuzzy,fuzzywuzzy/fuzz.py,196,"p1 = utils.full_process(s1, force_ascii=force_ascii)","p1 = utils.full_process(s1, )","Diff:
+# fuzzywuzzy.fuzz.x_QRatio__mutmut_7: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -18,7 +18,7 @@
+     """"""
+ 
+     if full_process:
+-        p1 = utils.full_process(s1, force_ascii=force_ascii)
++        p1 = utils.full_process(s1, )
+         p2 = utils.full_process(s2, force_ascii=force_ascii)
+     else:
+         p1 = s1
+Context (QRatio):
+```python
+def QRatio(s1, s2, force_ascii=True, full_process=True):
+    """"""
+    Quick ratio comparison between two strings.
+
+    Runs full_process from utils on both strings
+    Short circuits if either of the strings is empty after processing.
+
+    :param s1:
+    :param s2:
+    :param force_ascii: Allow only ASCII characters (Default: True)
+    :full_process: Process inputs, used here to avoid double processing in extract functions (Default: True)
+    :return: similarity ratio
+    """"""
+
+    if full_process:
+        p1 = utils.full_process(s1, force_ascii=force_ascii)
+        p2 = utils.full_process(s2, force_ascii=force_ascii)
+    else:
+        p1 = s1
+        p2 = s2
+
+    if not utils.validate_string(p1):
+        return 0
+    if not utils.validate_string(p2):
+        return 0
+
+    return ratio(p1, p2)
+```",unsure,Thiếu mặc định force_ascii của utils.full_process; chưa xác định xử lý s1 có khác khi bỏ đối số.,killable,Bỏ force_ascii ở chuỗi đầu làm hai chuỗi 'é' giống nhau có thể bị xử lý khác nhau khi cờ khác mặc định.,,
+fuzzywuzzy.fuzz.x_UWRatio__mutmut_9,fuzzywuzzy,fuzzywuzzy/fuzz.py,306,"return WRatio(s1, s2, force_ascii=False, full_process=full_process)","return WRatio(s1, s2, force_ascii=False, )","Diff:
+# fuzzywuzzy.fuzz.x_UWRatio__mutmut_9: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -2,4 +2,4 @@
+     """"""Return a measure of the sequences' similarity between 0 and 100,
+     using different algorithms. Same as WRatio but preserving unicode.
+     """"""
+-    return WRatio(s1, s2, force_ascii=False, full_process=full_process)
++    return WRatio(s1, s2, force_ascii=False, )
+Context (UWRatio):
+```python
+def UWRatio(s1, s2, full_process=True):
+    """"""Return a measure of the sequences' similarity between 0 and 100,
+    using different algorithms. Same as WRatio but preserving unicode.
+    """"""
+    return WRatio(s1, s2, force_ascii=False, full_process=full_process)
+```",unsure,Thiếu mặc định full_process và cách xử lý của WRatio; chưa xác định tác động khi bỏ đối số.,killable,Bỏ full_process khiến WRatio vẫn chuẩn hóa 'A' và 'a' dù người gọi đã tắt tùy chọn này.,,
+fuzzywuzzy.fuzz.x_WRatio__mutmut_7,fuzzywuzzy,fuzzywuzzy/fuzz.py,260,"p1 = utils.full_process(s1, force_ascii=force_ascii)","p1 = utils.full_process(s1, )","Diff:
+# fuzzywuzzy.fuzz.x_WRatio__mutmut_7: survived
+--- fuzzywuzzy/fuzz.py
++++ fuzzywuzzy/fuzz.py
+@@ -35,7 +35,7 @@
+     """"""
+ 
+     if full_process:
+-        p1 = utils.full_process(s1, force_ascii=force_ascii)
++        p1 = utils.full_process(s1, )
+         p2 = utils.full_process(s2, force_ascii=force_ascii)
+     else:
+         p1 = s1
+Context (WRatio):
+```python
+def WRatio(s1, s2, force_ascii=True, full_process=True):
+    """"""
+    Return a measure of the sequences' similarity between 0 and 100, using different algorithms.
+
+    **Steps in the order they occur**
+
+    #. Run full_process from utils on both strings
+    #. Short circuit if this makes either string empty
+    #. Take the ratio of the two processed strings (fuzz.ratio)
+    #. Run checks to compare the length of the strings
+        * If one of the strings is more than 1.5 times as long as the other
+          use partial_ratio comparisons - scale partial results by 0.9
+          (this makes sure only full results can return 100)
+        * If one of the strings is over 8 times as long as the other
+          instead scale by 0.6
+
+    #. Run the other ratio functions
+        * if using partial ratio functions call partial_ratio,
+          partial_token_sort_ratio and partial_token_set_ratio
+          scale all of these by the ratio based on length
+        * otherwise call token_sort_ratio and token_set_ratio
+        * all token based comparisons are scaled by 0.95
+          (on top of any partial scalars)
+
+    #. Take the highest value from these results
+       round it and return it as an integer.
+
+    :param s1:
+    :param s2:
+    :param force_ascii: Allow only ascii characters
+    :type force_ascii: bool
+    :full_process: Process inputs, used here to avoid double processing in extract functions (Default: True)
+    :return:
+    """"""
+
+    if full_process:
+        p1 = utils.full_
+# ... [truncated]
+```",unsure,Thiếu mặc định force_ascii của utils.full_process; chưa xác định xử lý s1 có khác khi bỏ đối số.,killable,Bỏ force_ascii ở chuỗi đầu làm hai chuỗi 'é' giống nhau có thể bị xử lý khác nhau khi cờ khác mặc định.,,
+fuzzywuzzy.process.x_extractWithoutOrder__mutmut_2,fuzzywuzzy,fuzzywuzzy/process.py,67,if choices is None or len(choices) == 0:,if choices is None and len(choices) == 0:,"Diff:
+# fuzzywuzzy.process.x_extractWithoutOrder__mutmut_2: survived
+--- fuzzywuzzy/process.py
++++ fuzzywuzzy/process.py
+@@ -49,7 +49,7 @@
+         return x
+ 
+     try:
+-        if choices is None or len(choices) == 0:
++        if choices is None and len(choices) == 0:
+             return
+     except TypeError:
+         pass
+Context (extractWithoutOrder):
+```python
+def extractWithoutOrder(query, choices, processor=default_processor, scorer=default_scorer, score_cutoff=0):
+    """"""Select the best match in a list or dictionary of choices.
+
+    Find best matches in a list or dictionary of choices, return a
+    generator of tuples containing the match and its score. If a dictionary
+    is used, also returns the key for each match.
+
+    Arguments:
+        query: An object representing the thing we want to find.
+        choices: An iterable or dictionary-like object containing choices
+            to be matched against the query. Dictionary arguments of
+            {key: value} pairs will attempt to match the query against
+            each value.
+        processor: Optional function of the form f(a) -> b, where a is the query or
+            individual choice and b is the choice to be used in matching.
+
+            This can be used to match against, say, the first element of
+            a list:
+
+            lambda x: x[0]
+
+            Defaults to fuzzywuzzy.utils.full_process().
+        scorer: Optional function for scoring matches between the query and
+            an individual processed choice. This should be a function
+            of the form f(query, choice) -> int.
+
+            By default, fuzz.WRatio() is used and expects both query and
+            choice to be strings.
+        score_cutoff: Optional argument for score threshold. No matches with
+            a score less than this number will be returned. Defaults to 0.
+
+    Returns:
+      
+# ... [truncated]
+```",unsure,"Với choices rỗng hoặc None, guard không còn trả sớm; snippet bị cắt trước xử lý tiếp nên chưa rõ kết quả quan sát.",killable,"Với choices=[], hàm tiếp tục gọi processor thay vì trả về ngay. Processor có thể ghi log hoặc phát sinh lỗi.",,
+gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_16,gin_rummy,gin_rummy/action_event.py,66,"elif action_id in range(discard_action_id, discard_action_id + 52):",elif action_id in range(discard_action_id + 52):,"Diff:
+# gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_16: survived
+--- gin_rummy/action_event.py
++++ gin_rummy/action_event.py
+@@ -20,7 +20,7 @@
+         action_event = DeclareDeadHandAction()
+     elif action_id == gin_action_id:
+         action_event = GinAction()
+-    elif action_id in range(discard_action_id, discard_action_id + 52):
++    elif action_id in range(discard_action_id + 52):
+         card_id = action_id - discard_action_id
+         card = utils.get_card(card_id=card_id)
+         action_event = DiscardAction(card=card)
+Context (ActionEvent):
+```python
+class ActionEvent(object):
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def get_num_actions():
+        ''' Return the number of possible actions in the game
+        '''
+        return knock_action_id + 52  # FIXME: sensitive to code changes 200213
+
+    @staticmethod
+    def decode_action(action_id) -> 'ActionEvent':
+        ''' Action id -> the action_event in the game.
+
+        Args:
+            action_id (int): the id of the action
+
+        Returns:
+            action (ActionEvent): the action that will be passed to the game engine.
+        '''
+        if action_id == score_player_0_action_id:
+            action_event = ScoreNorthPlayerAction()
+        elif action_id == score_player_1_action_id:
+            action_event = ScoreSouthPlayerAction()
+        elif action_id == draw_card_action_id:
+            action_event = DrawCardAction()
+        elif action_id == pick_up_discard_action_id:
+            action_event = PickUpDiscardAction()
+        elif action_id == declare_dead_hand_action_id:
+            action_event = DeclareDeadHandAction()
+        elif action_id == gin_action_id:
+            action_event = GinAction()
+        elif action_id in range(discard_action_id
+# ... [truncated]",unsure,"Range mở rộng xuống 0, nhưng các ID trước do nhánh khác xử lý; snippet không cho giá trị hằng số hay miền ID hợp lệ để biết có trường hợp khác biệt.",equivalent,Các ID hợp lệ đứng trước nhóm Discard đã được sáu nhánh hành động riêng xử lý.,,
+gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_29,gin_rummy,gin_rummy/action_event.py,70,"elif action_id in range(knock_action_id, knock_action_id + 52):",elif action_id in range(knock_action_id + 52):,"Diff:
+# gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_29: survived
+--- gin_rummy/action_event.py
++++ gin_rummy/action_event.py
+@@ -24,7 +24,7 @@
+         card_id = action_id - discard_action_id
+         card = utils.get_card(card_id=card_id)
+         action_event = DiscardAction(card=card)
+-    elif action_id in range(knock_action_id, knock_action_id + 52):
++    elif action_id in range(knock_action_id + 52):
+         card_id = action_id - knock_action_id
+         card = utils.get_card(card_id=card_id)
+         action_event = KnockAction(card=card)
+Context (ActionEvent):
+```python
+class ActionEvent(object):
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def get_num_actions():
+        ''' Return the number of possible actions in the game
+        '''
+        return knock_action_id + 52  # FIXME: sensitive to code changes 200213
+
+    @staticmethod
+    def decode_action(action_id) -> 'ActionEvent':
+        ''' Action id -> the action_event in the game.
+
+        Args:
+            action_id (int): the id of the action
+
+        Returns:
+            action (ActionEvent): the action that will be passed to the game engine.
+        '''
+        if action_id == score_player_0_action_id:
+            action_event = ScoreNorthPlayerAction()
+        elif action_id == score_player_1_action_id:
+            action_event = ScoreSouthPlayerAction()
+        elif action_id == draw_card_action_id:
+            action_event = DrawCardAction()
+        elif action_id == pick_up_discard_action_id:
+            action_event = PickUpDiscardAction()
+        elif action_id == declare_dead_hand_action_id:
+            action_event = DeclareDeadHandAction()
+        elif action_id == gin_action_id:
+            action_event = GinAction()
+        elif action_id in range(dis
+# ... [truncated]",unsure,"Range knock mở rộng xuống 0, nhưng nhánh trước có thể đã xử lý các ID đó; thiếu giá trị hằng số và miền hợp lệ để xác định khác biệt.",equivalent,Các ID thấp hơn Knock đã khớp nhánh hành động riêng hoặc Discard trước khi xét Knock.,,
+gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_32,gin_rummy,gin_rummy/action_event.py,70,"elif action_id in range(knock_action_id, knock_action_id + 52):","elif action_id in range(knock_action_id, knock_action_id + 53):","Diff:
+# gin_rummy.action_event.xǁActionEventǁdecode_action__mutmut_32: survived
+--- gin_rummy/action_event.py
++++ gin_rummy/action_event.py
+@@ -24,7 +24,7 @@
+         card_id = action_id - discard_action_id
+         card = utils.get_card(card_id=card_id)
+         action_event = DiscardAction(card=card)
+-    elif action_id in range(knock_action_id, knock_action_id + 52):
++    elif action_id in range(knock_action_id, knock_action_id + 53):
+         card_id = action_id - knock_action_id
+         card = utils.get_card(card_id=card_id)
+         action_event = KnockAction(card=card)
+Context (ActionEvent):
+```python
+class ActionEvent(object):
+
+    def __init__(self, action_id: int):
+        self.action_id = action_id
+
+    def __eq__(self, other):
+        result = False
+        if isinstance(other, ActionEvent):
+            result = self.action_id == other.action_id
+        return result
+
+    @staticmethod
+    def get_num_actions():
+        ''' Return the number of possible actions in the game
+        '''
+        return knock_action_id + 52  # FIXME: sensitive to code changes 200213
+
+    @staticmethod
+    def decode_action(action_id) -> 'ActionEvent':
+        ''' Action id -> the action_event in the game.
+
+        Args:
+            action_id (int): the id of the action
+
+        Returns:
+            action (ActionEvent): the action that will be passed to the game engine.
+        '''
+        if action_id == score_player_0_action_id:
+            action_event = ScoreNorthPlayerAction()
+        elif action_id == score_player_1_action_id:
+            action_event = ScoreSouthPlayerAction()
+        elif action_id == draw_card_action_id:
+            action_event = DrawCardAction()
+        elif action_id == pick_up_discard_action_id:
+            action_event = PickUpDiscardAction()
+        elif action_id == declare_dead_hand_action_id:
+            action_event = DeclareDeadHandAction()
+        elif action_id == gin_action_id:
+            action_event = GinAction()
+        elif actio
+# ... [truncated]",unsure,"Chỉ thêm ID knock_action_id+52; get_num_actions gợi ý đây là biên ngoài tập hành động, nhưng snippet chưa rõ miền đầu vào hợp lệ và get_card(52).",equivalent,"ID thêm vào bằng get_num_actions(), vượt ID hợp lệ cuối cùng đúng một đơn vị.",,
+gin_rummy.judge.xǁGinRummyJudgeǁget_legal_actions__mutmut_3,gin_rummy,gin_rummy/judge.py,33,"isinstance(last_action, DrawCardAction) or \
+                isinstance(last_action, PickUpDiscardAction):","isinstance(last_action, DrawCardAction) and isinstance(last_action, PickUpDiscardAction):","Diff:
+# gin_rummy.judge.xǁGinRummyJudgeǁget_legal_actions__mutmut_3: survived
+--- gin_rummy/judge.py
++++ gin_rummy/judge.py
+@@ -5,8 +5,7 @@
+     legal_actions = []  # type: List[ActionEvent]
+     last_action = self.game.get_last_action()
+     if last_action is None or \
+-                isinstance(last_action, DrawCardAction) or \
+-                isinstance(last_action, PickUpDiscardAction):
++                isinstance(last_action, DrawCardAction) and isinstance(last_action, PickUpDiscardAction):
+         current_player = self.game.get_current_player()
+         going_out_deadwood_count = self.game.settings.going_out_deadwood_count
+         hand = current_player.hand
+Context (GinRummyJudge):
+```python
+class GinRummyJudge:
+
+    '''
+        Judge decides legal actions for current player
+    '''
+
+    def __init__(self, game: 'GinRummyGame'):
+        ''' Initialize the class GinRummyJudge
+        :param game: GinRummyGame
+        '''
+        self.game = game
+        self.scorer = GinRummyScorer()
+
+    def get_legal_actions(self) -> List[ActionEvent]:
+        """"""
+        :return: List[ActionEvent] of legal actions
+        """"""
+        legal_actions = []  # type: List[ActionEvent]
+        last_action = self.game.get_last_action()
+        if last_action is None or \
+                isinstance(last_action, DrawCardAction) or \
+                isinstance(last_action, PickUpDiscardAction):
+            current_player = self.game.get_current_player()
+            going_out_deadwood_count = self.game.settings.going_out_deadwood_count
+            hand = current_player.hand
+            meld_clusters = current_player.get_meld_clusters()  # improve speed 2020-Apr
+            knock_cards, gin_cards = _get_going_out_cards(meld_clusters=meld_clusters,
+                                                          hand=hand,
+                                                          going_out_deadwood_count=going_out_deadwood_count)
+            if self.game.settings.is_allowed_gin and gin_cards
+# ... [truncated]",unsure,DrawCardAction đơn lẻ vào nhánh gốc nhưng không vào mutant; snippet bị cắt trước cách tạo và trả legal_actions nên chưa xác định khác biệt cuối.,killable,"Sau DrawCardAction đơn lẻ, điều kiện and không cho vào nhánh xét hành động sau khi rút bài.",,
+limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_12,limitholdem,limitholdem/judger.py,28,while remaining > 0:,while remaining > 1:,"Diff:
+# limitholdem.judger.xǁLimitHoldemJudgerǁjudge_game__mutmut_12: survived
+--- limitholdem/judger.py
++++ limitholdem/judger.py
+@@ -15,7 +15,7 @@
+     in_chips = [p.in_chips for p in players]
+     remaining = sum(in_chips)
+     payoffs = [0] * len(hands)
+-    while remaining > 0:
++    while remaining > 1:
+         winners = compare_hands(hands)
+         each_win = self.split_pots_among_players(in_chips, winners)
+Context (LimitHoldemJudger):
+```python
+class LimitHoldemJudger:
+    """"""The Judger class for limit texas holdem""""""
+
+    def __init__(self, np_random):
+        self.np_random = np_random
+
+    def judge_game(self, players, hands):
+        """"""
+        Judge the winner of the game.
+
+        Args:
+            players (list): The list of players who play the game
+            hands (list): The list of hands that from the players
+
+        Returns:
+            (list): Each entry of the list corresponds to one entry of the
+        """"""
+        # Convert the hands into card indexes
+        hands = [[card.get_index() for card in hand] if hand is not None else None for hand in hands]
+        
+        in_chips = [p.in_chips for p in players]
+        remaining = sum(in_chips)
+        payoffs = [0] * len(hands)
+        while remaining > 0:
+            winners = compare_hands(hands)
+            each_win = self.split_pots_among_players(in_chips, winners)
+            
+            for i in range(len(players)):
+                if winners[i]:
+                    remaining -= each_win[i]
+                    payoffs[i] += each_win[i] - in_chips[i]
+                    hands[i] = None
+                    in_chips[i] = 0
+                elif in_chips[i] > 0:
+                    payoffs[i] += each_win[i] - in_chips[i]
+                    in_chips[i] = each_win[i]
+                    
+        assert sum(payoffs) == 0
+        return payoffs
+
+    def split_pot_among_players(self, in_chips, winners):
+        """"""
+        Splits the next (side) pot 
+# ... [truncated]
+```",killable,"Khi còn 1 chip sau chia pot, bản gốc tiếp tục chia; mutant dừng sớm và payoff khác.",unsure,Hai vòng lặp chỉ khác khi còn 1 chip. Thiếu quy tắc chia pot để xác định khi nào trạng thái này làm đổi tiền trả.,,
+limitholdem.utils.x_determine_winner__mutmut_3,limitholdem,limitholdem/utils.py,479,winner = [1]*len(hands),winner = [2]*len(hands),"Diff:
+# limitholdem.utils.x_determine_winner__mutmut_3: survived
+--- limitholdem/utils.py
++++ limitholdem/utils.py
+@@ -14,7 +14,7 @@
+         [1, 1, 0]: player1 and player0 draws
+ 
+     '''
+-    winner = [1]*len(hands)
++    winner = [2]*len(hands)
+     i_index = 0
+     while i_index < len(key_index) and sum(winner) > 1:
+         index_break_tie = key_index[i_index]
+Context (determine_winner):
+```python
+def determine_winner(key_index, hands, all_players, potential_winner_index):
+    '''
+    Find out who wins in the situation of having players with same highest hand_catagory
+    Args:
+        key_index(int): the position of a card in a sorted handcard
+        hands(list): cards of those players with same highest hand_catagory.
+        e.g. hands = [['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CJ', 'SJ', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7']]
+        all_players(list): all the players in this round, 0 for losing and 1 for winning or draw
+        potential_winner_index(list): the positions of those players with same highest hand_catagory in all_players
+    Returns:
+        [0, 1, 0]: player1 wins
+        [1, 0, 0]: player0 wins
+        [1, 1, 1]: draw
+        [1, 1, 0]: player1 and player0 draws
+
+    '''
+    winner = [1]*len(hands)
+    i_index = 0
+    while i_index < len(key_index) and sum(winner) > 1:
+        index_break_tie = key_index[i_index]
+        winner = compare_ranks(index_break_tie, hands, winner)
+        i_index += 1
+    for i in range(len(potential_winner_index)):
+        if winner[i]:
+            all_players[potential_winner_index[i]] = 1
+    return all_players
+```",killable,winner bắt đầu bằng 2 thay vì 1; sum(winner)>1 có thể tiếp tục so sánh khi chỉ một người còn và kết quả khác.,unsure,Giá trị 2 vẫn đúng khi kiểm tra logic nhưng làm tăng tổng winner. Đoạn mã thiếu phần cập nhật cờ trong compare_ranks.,,
+limitholdem.utils.x_compare_hands__mutmut_31,limitholdem,limitholdem/utils.py,575,hand_category.append(0),hand_category.append(1),"Diff:
+# limitholdem.utils.x_compare_hands__mutmut_31: survived
+--- limitholdem/utils.py
++++ limitholdem/utils.py
+@@ -33,7 +33,7 @@
+                     hand.evaluateHand()
+                     hand_category.append(hand.category)
+                 elif hands[_[0]] is None:
+-                    hand_category.append(0)
++                    hand_category.append(1)
+     else:
+             for i in enumerate(hands):
+                 hand = Hand(hands[i[0]])
+Context (compare_hands):
+```python
+def compare_hands(hands):
+    '''
+    Compare all palyer's all seven cards
+    Args:
+        hands(list): cards of those players with same highest hand_catagory.
+        e.g. hands = [['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CJ', 'SJ', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7']]
+    Returns:
+        [0, 1, 0]: player1 wins
+        [1, 0, 0]: player0 wins
+        [1, 1, 1]: draw
+        [1, 1, 0]: player1 and player0 draws
+
+    if hands[0] == None:
+        return [0, 1]
+    elif hands[1] == None:
+        return [1, 0]
+    '''
+    hand_category = [] #such as high_card, straight_flush, etc
+    all_players = [0]*len(hands) #all the players in this round, 0 for losing and 1 for winning or draw
+    if None in hands:
+        fold_players = [i for i, j in enumerate(hands) if j is None]
+        if len(fold_players) == len(all_players) - 1:
+            for _ in enumerate(hands):
+                if _[0] in fold_players:
+                    all_players[_[0]] = 0
+                else:
+                    all_players[_[0]] = 1
+            return all_players
+        else:
+            for _ in enumerate(hands):
+                if hands[_[0]] is not None:
+                    hand = Hand(hands[_[0]])
+                    hand.evaluateHand()
+                    hand_category.append(hand.category)
+                elif hands[_[0]] is None:
+                    hand_category.append(0)
+    else:
+            for i in enumerate(hands):
+                hand = Hand(han
+# ... [tr
+# ... [truncated]",unsure,"Bài fold được gán category 1 thay vì 0, có thể ngang High Card; snippet bị cắt trước cách chọn ứng viên nên chưa rõ bài fold có được lọc khỏi so sánh tiếp theo hay không.",killable,"Khi hai người còn lại chỉ có bài cao loại 1, người đã bỏ bài cũng được xếp loại 1 và có thể bị đưa vào vòng so bài.",,
+mahjong.judger.xǁMahjongJudgerǁjudge_pong_gong__mutmut_10,mahjong,mahjong/judger.py,33,"hand_dict[card.split(""-"")[0]].append(card.split(""-"")[1])","hand_dict[card.split(""XX-XX"")[0]].append(card.split(""-"")[1])","Diff:
+# mahjong.judger.xǁMahjongJudgerǁjudge_pong_gong__mutmut_10: survived
+--- mahjong/judger.py
++++ mahjong/judger.py
+@@ -15,7 +15,7 @@
+         hand = [card.get_str() for card in player.hand]
+         hand_dict = defaultdict(list)
+         for card in hand:
+-            hand_dict[card.split(""-"")[0]].append(card.split(""-"")[1])
++            hand_dict[card.split(""XX-XX"")[0]].append(card.split(""-"")[1])
+         #pile = player.pile
+         # check gong
+         if hand.count(last_card_str) == 3 and last_player != player.player_id:
+Context (MahjongJudger):
+```python
+class MahjongJudger:
+    ''' Determine what cards a player can play
+    '''
+
+    def __init__(self, np_random):
+        ''' Initilize the Judger class for Mahjong
+        '''
+        self.np_random = np_random
+
+    @staticmethod
+    def judge_pong_gong(dealer, players, last_player):
+        ''' Judge which player has pong/gong
+        Args:
+            dealer (object): The dealer object.
+            players (list): List of all players
+            last_player (int): The player id of last player
+
+        '''
+        last_card = dealer.table[-1]
+        last_card_str = last_card.get_str()
+        #last_card_value = last_card_str.split(""-"")[-1]
+        #last_card_type = last_card_str.split(""-"")[0]
+        for player in players:
+            hand = [card.get_str() for card in player.hand]
+            hand_dict = defaultdict(list)
+            for card in hand:
+                hand_dict[card.split(""-"")[0]].append(card.split(""-"")[1])
+            #pile = player.pile
+            # check gong
+            if hand.count(last_card_str) == 3 and last_player != player.player_id:
+                return 'gong', player, [last_card]*4
+            # check pong
+            if hand.count(last_card_str) == 2 and last_player != player.player_id:
+                return 'pong', player, [last_card]*3
+        return False, None, None
+
+    def judge_chow(self, dealer, players, last_player):
+        ''' Judge which player has chow
+# ... [truncated]",equivalent,"hand_dict chỉ là biến cục bộ được tạo rồi không dùng; việc xét gong/pong và giá trị trả về dựa trên hand.count, không dựa vào khóa dict.",killable,"Với mã dạng 'bamboo-3', phép tách mới giữ nguyên cả chuỗi làm khóa thay vì lấy 'bamboo'.",,
+nolimitholdem.utils.x_compare_hands__mutmut_10,nolimitholdem,nolimitholdem/utils.py,560,if len(fold_players) == len(all_players) - 1:,if len(fold_players) == len(all_players) + 1:,"Diff:
+# nolimitholdem.utils.x_compare_hands__mutmut_10: survived
+--- nolimitholdem/utils.py
++++ nolimitholdem/utils.py
+@@ -19,7 +19,7 @@
+     all_players = [0]*len(hands) #all the players in this round, 0 for losing and 1 for winning or draw
+     if None in hands:
+         fold_players = [i for i, j in enumerate(hands) if j is None]
+-        if len(fold_players) == len(all_players) - 1:
++        if len(fold_players) == len(all_players) + 1:
+             for _ in enumerate(hands):
+                 if _[0] in fold_players:
+                     all_players[_[0]] = 0
+Context (compare_hands):
+```python
+def compare_hands(hands):
+    '''
+    Compare all palyer's all seven cards
+    Args:
+        hands(list): cards of those players with same highest hand_catagory.
+        e.g. hands = [['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CJ', 'SJ', 'H9', 'B9', 'C2', 'C8', 'C7'], ['CT', 'ST', 'H9', 'B9', 'C2', 'C8', 'C7']]
+    Returns:
+        [0, 1, 0]: player1 wins
+        [1, 0, 0]: player0 wins
+        [1, 1, 1]: draw
+        [1, 1, 0]: player1 and player0 draws
+
+    if hands[0] == None:
+        return [0, 1]
+    elif hands[1] == None:
+        return [1, 0]
+    '''
+    hand_category = [] #such as high_card, straight_flush, etc
+    all_players = [0]*len(hands) #all the players in this round, 0 for losing and 1 for winning or draw
+    if None in hands:
+        fold_players = [i for i, j in enumerate(hands) if j is None]
+        if len(fold_players) == len(all_players) - 1:
+            for _ in enumerate(hands):
+                if _[0] in fold_players:
+                    all_players[_[0]] = 0
+                else:
+                    all_players[_[0]] = 1
+            return all_players
+        else:
+            for _ in enumerate(hands):
+                if hands[_[0]] is not None:
+                    hand = Hand(hands[_[0]])
+                    hand.evaluateHand()
+                    hand_category.append(hand.category)
+                elif hands[_[0]] is None:
+# ... [truncated]",equivalent,Đến nhánh này thì hai hand đầu đều không None vì hàm đã return nếu một trong hai là None. Do đó số fold không thể bằng tổng trừ 1; tổng cộng 1 cũng không thể.,unsure,Điều kiện mới không thể đúng. Thiếu phần xử lý cuối để biết việc đánh giá lại tay bài duy nhất có đổi kết quả hay gây lỗi.,,
+thefuzz.fuzz.x_UWRatio__mutmut_9,thefuzz,thefuzz/fuzz.py,160,"return WRatio(s1, s2, force_ascii=False, full_process=full_process)","return WRatio(s1, s2, force_ascii=False, )","Diff:
+# thefuzz.fuzz.x_UWRatio__mutmut_9: survived
+--- thefuzz/fuzz.py
++++ thefuzz/fuzz.py
+@@ -3,4 +3,4 @@
+     Return a measure of the sequences' similarity between 0 and 100,
+     using different algorithms. Same as WRatio but preserving unicode.
+     """"""
+-    return WRatio(s1, s2, force_ascii=False, full_process=full_process)
++    return WRatio(s1, s2, force_ascii=False, )
+Context (UWRatio):
+```python
+def UWRatio(s1, s2, full_process=True):
+    """"""
+    Return a measure of the sequences' similarity between 0 and 100,
+    using different algorithms. Same as WRatio but preserving unicode.
+    """"""
+    return WRatio(s1, s2, force_ascii=False, full_process=full_process)
+```",unsure,Mutant bỏ chuyển tiếp full_process; snippet không có mặc định và cách xử lý tham số của WRatio để xác định khác biệt.,killable,Bỏ full_process khiến WRatio vẫn chuẩn hóa 'A' và 'a' dù người gọi đã tắt tùy chọn này.,,
+tree.base.x_f_entropy__mutmut_2,tree,tree/base.py,8,p = np.bincount(p) / float(p.shape[0]),p = np.bincount(p) * float(p.shape[0]),"Diff:
+# tree.base.x_f_entropy__mutmut_2: survived
+--- tree/base.py
++++ tree/base.py
+@@ -1,6 +1,6 @@
+ def f_entropy(p):
+     # Convert values to probability
+-    p = np.bincount(p) / float(p.shape[0])
++    p = np.bincount(p) * float(p.shape[0])
+ 
+     ep = stats.entropy(p)
+     if ep == -float(""inf""):
+Context (f_entropy):
+```python
+def f_entropy(p):
+    # Convert values to probability
+    p = np.bincount(p) / float(p.shape[0])
+
+    ep = stats.entropy(p)
+    if ep == -float(""inf""):
+        return 0.0
+    return ep
+```",unsure,"Hai vectơ tỉ lệ dương và entropy thường chuẩn hóa chúng như nhau, nhưng chưa chắc kết quả float luôn giống bit do làm tròn.",killable,"Với tần số [1, 4, 1], SciPy trả 0.8675632284814613 khi chia và 0.8675632284814612 khi nhân do làm tròn số thực.",,
+uno.utils.x_init_deck__mutmut_16,uno,uno/utils.py,40,"deck.append(Card('number', color, num))","deck.append(Card('NUMBER', color, num))","Diff:
+# uno.utils.x_init_deck__mutmut_16: survived
+--- uno/utils.py
++++ uno/utils.py
+@@ -7,7 +7,7 @@
+ 
+         # init number cards
+         for num in card_info['trait'][:10]:
+-            deck.append(Card('number', color, num))
++            deck.append(Card('NUMBER', color, num))
+             if num != '0':
+                 deck.append(Card('number', color, num))
+Context (init_deck):
+```python
+def init_deck():
+    ''' Generate uno deck of 108 cards
+    '''
+    deck = []
+    card_info = Card.info
+    for color in card_info['color']:
+
+        # init number cards
+        for num in card_info['trait'][:10]:
+            deck.append(Card('number', color, num))
+            if num != '0':
+                deck.append(Card('number', color, num))
+
+        # init action cards
+        for action in card_info['trait'][10:13]:
+            deck.append(Card('action', color, action))
+            deck.append(Card('action', color, action))
+
+        # init wild cards
+        for wild in card_info['trait'][-2:]:
+            deck.append(Card('wild', color, wild))
+    return deck
+```",unsure,"""number"" đổi thành ""NUMBER""; snippet không cho biết Card có chuẩn hóa chữ hoa/thường hay kiểm tra loại lá ra sao.",killable,"Loại của lá số đầu mỗi màu đổi từ number thành NUMBER, khác khi so sánh phân biệt hoa thường.",,
+uno.utils.x_encode_hand__mutmut_6,uno,uno/utils.py,97,"plane[0] = np.ones((4, 15), dtype=int)","plane[0] = np.ones((4, 15), )","Diff:
+# uno.utils.x_encode_hand__mutmut_6: survived
+--- uno/utils.py
++++ uno/utils.py
+@@ -9,7 +9,7 @@
+         (array): 3*4*15 numpy array
+     '''
+     # plane = np.zeros((3, 4, 15), dtype=int)
+-    plane[0] = np.ones((4, 15), dtype=int)
++    plane[0] = np.ones((4, 15), )
+     hand = hand2dict(hand)
+     for card, count in hand.items():
+         card_info = card.split('-')
+Context (encode_hand):
+```python
+def encode_hand(plane, hand):
+    ''' Encode hand and represerve it into plane
+
+    Args:
+        plane (array): 3*4*15 numpy array
+        hand (list): list of string of hand's card
+
+    Returns:
+        (array): 3*4*15 numpy array
+    '''
+    # plane = np.zeros((3, 4, 15), dtype=int)
+    plane[0] = np.ones((4, 15), dtype=int)
+    hand = hand2dict(hand)
+    for card, count in hand.items():
+        card_info = card.split('-')
+        color = COLOR_MAP[card_info[0]]
+        trait = TRAIT_MAP[card_info[1]]
+        if trait >= 13:
+            if plane[1][0][trait] == 0:
+                for index in range(4):
+                    plane[0][index][trait] = 0
+                    plane[1][index][trait] = 1
+        else:
+            plane[0][color][trait] = 0
+            plane[count][color][trait] = 1
+    return plane
+```",killable,"Nếu plane có dtype object (doc chỉ yêu cầu mảng 3×4×15), các phần tử 1 được lưu là float thay vì int; có thể quan sát kiểu.",equivalent,Gán vào lát plane[0] giữ dtype của mảng số đích. Cả 1.0 và 1 đều được lưu thành cùng giá trị.,,

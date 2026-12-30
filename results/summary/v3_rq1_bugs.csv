@@ -1,0 +1,79 @@
+project,bug_id,method,fixed_tests_passed,buggy_tests_failed,detected,slm_calls,llm_calls,cost_usd,elapsed_s,notes
+PySnooper,2,v2_full,48,4,True,9,8,0.019594,525.907,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,1,v2_full,6,1,True,2,1,0.001056,43.218,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,2,v2_full,58,7,True,4,8,0.025573,346.239,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,3,v2_full,59,0,False,0,5,0.019505,823.671,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,4,v2_full,38,0,False,0,4,0.016102,501.877,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,7,v2_full,12,0,False,4,6,0.008078,147.633,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+tqdm,9,v2_full,5,2,True,2,4,0.007555,122.164,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+youtube-dl,1,v2_full,5,1,True,4,2,0.004972,238.996,phase_a_only (monolith 3887 LOC exceeds mutmut file-level scan budget)
+youtube-dl,3,v2_full,4,0,False,1,0,0.000000,18.885,phase_a_only (monolith 3826 LOC exceeds mutmut file-level scan budget)
+youtube-dl,4,v2_full,0,0,False,2,4,0.007471,145.423,"phase_a+b (mutmut 3.8.1, timeout=60s)"
+youtube-dl,5,v2_full,6,0,False,2,1,0.001126,53.219,phase_a_only (monolith 2971 LOC exceeds mutmut file-level scan budget)
+youtube-dl,11,v2_full,6,1,True,2,1,0.000824,54.085,phase_a_only (monolith 5612 LOC exceeds mutmut file-level scan budget)
+youtube-dl,43,v2_full,3,1,True,1,0,0.000000,12.265,"phase_a+b (mutmut 3.8.1, timeout=60s)"
+thefuck,1,v2_full,8,0,False,2,1,0.000647,26.483,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+thefuck,2,v2_full,1,0,False,4,2,0.002209,91.063,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+thefuck,25,v2_full,1,0,False,2,2,0.000882,23.543,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+thefuck,31,v2_full,5,4,True,2,3,0.001942,43.675,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+httpie,1,v2_full,15,11,True,8,10,0.008018,321.371,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+httpie,2,v2_full,21,2,True,2,4,0.012514,269.304,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+httpie,3,v2_full,12,1,True,4,2,0.002691,101.874,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,4,v2_full,13,1,True,3,3,0.004896,161.918,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,5,v2_full,0,0,False,2,5,0.014897,216.314,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,7,v2_full,0,0,False,0,3,0.006944,86.892,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,9,v2_full,5,2,True,2,1,0.000573,22.341,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,10,v2_full,17,0,False,0,6,0.022197,363.810,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+black,13,v2_full,7,0,False,4,2,0.003533,186.313,phase_a_only (py3.8: mutmut 3.8.1 requires Python >=3.10)
+PySnooper,2,coverup_v3_L4,36,11,True,0,28,0.020880,107.775,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,1,coverup_v3_L4,7,2,True,0,13,0.005337,34.231,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,2,coverup_v3_L4,134,14,True,0,112,0.079963,297.760,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,3,coverup_v3_L4,107,2,True,0,101,0.085125,243.802,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,4,coverup_v3_L4,95,1,True,0,83,0.070571,223.500,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,7,coverup_v3_L4,17,0,False,0,6,0.007738,80.365,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,9,coverup_v3_L4,0,0,False,0,0,0.000000,4.128,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv); coverup_status=error: TypeError: tqdm.__init__() got an unexpected keyword argument 'initial'
+youtube-dl,1,coverup_v3_L4,496,0,False,0,221,0.150222,1145.976,timeout=900s; concurrency=6; coverup_local_py311; coverup_status=error: RuntimeError: Per-bug API budget cap reached ($0.1502 >= $0.1500)
+youtube-dl,3,coverup_v3_L4,458,0,False,0,226,0.152751,1135.019,timeout=900s; concurrency=6; coverup_local_py311; coverup_status=error: RuntimeError: Per-bug API budget cap reached ($0.1528 >= $0.1500)
+youtube-dl,4,coverup_v3_L4,16,0,False,0,17,0.013923,185.622,timeout=900s; concurrency=6; coverup_local_py311
+youtube-dl,5,coverup_v3_L4,0,0,False,0,274,0.146961,900.049,timeout=900s; concurrency=6; coverup_local_py311; container_timeout=900s; coverup_status=running
+youtube-dl,11,coverup_v3_L4,0,0,False,0,196,0.141867,900.055,timeout=900s; concurrency=6; coverup_local_py311; container_timeout=900s; coverup_status=running
+youtube-dl,43,coverup_v3_L4,190,1,True,0,161,0.088667,392.285,timeout=900s; concurrency=6; coverup_local_py311
+thefuck,1,coverup_v3_L4,0,0,False,0,11,0.005142,49.922,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+thefuck,2,coverup_v3_L4,0,0,False,0,113,0.072226,202.263,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+thefuck,25,coverup_v3_L4,7,0,False,0,10,0.004675,42.839,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+thefuck,31,coverup_v3_L4,0,0,False,0,9,0.003946,36.724,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+httpie,1,coverup_v3_L4,36,4,True,0,84,0.063926,183.255,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+httpie,2,coverup_v3_L4,17,4,True,0,34,0.033029,151.016,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+httpie,3,coverup_v3_L4,5,0,False,0,42,0.023079,94.320,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+black,4,coverup_v3_L4,0,0,False,0,0,0.000000,900.059,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=900s; coverup_status=timeout
+black,5,coverup_v3_L4,0,0,False,0,0,0.000000,900.136,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=900s; coverup_status=timeout
+black,7,coverup_v3_L4,0,0,False,0,0,0.000000,900.136,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=900s; coverup_status=timeout
+black,9,coverup_v3_L4,0,0,False,0,0,0.000000,900.136,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=900s; coverup_status=timeout
+black,10,coverup_v3_L4,25,0,False,0,22,0.013159,51.423,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+black,13,coverup_v3_L4,52,0,False,0,27,0.018402,87.821,timeout=900s; concurrency=6; coverup_local_py311; coverup_ran_in_local_py311_venv (bug_env=py3.8; tests_verified_in_bug_venv)
+PySnooper,2,coverup_legacy,44,11,True,0,40,0.023542,260.400,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,1,coverup_legacy,7,1,True,0,15,0.007391,135.016,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,2,coverup_legacy,0,0,False,0,3,0.005454,300.031,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+tqdm,3,coverup_legacy,0,0,False,0,21,0.027173,300.017,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+tqdm,4,coverup_legacy,0,0,False,0,3,0.004082,300.050,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+tqdm,7,coverup_legacy,16,0,False,0,6,0.008987,241.126,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv)
+tqdm,9,coverup_legacy,0,0,False,0,0,0.000000,181.579,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); coverup_status=error: TypeError: tqdm.__init__() got an unexpected keyword argument 'initial'
+youtube-dl,1,coverup_legacy,0,0,False,0,0,0.000000,300.105,container_timeout=300s; coverup_status=timeout
+youtube-dl,3,coverup_legacy,0,0,False,0,0,0.000000,129.250,coverup_status=error: PermissionError: [Errno 13] Permission denied: '/out/coverup.log'
+youtube-dl,4,coverup_legacy,0,0,False,0,0,0.000000,300.131,container_timeout=300s; coverup_status=timeout
+youtube-dl,5,coverup_legacy,0,0,False,0,0,0.000000,128.917,coverup_status=error: PermissionError: [Errno 13] Permission denied: '/out/coverup.log'
+youtube-dl,11,coverup_legacy,0,0,False,0,0,0.000000,300.108,container_timeout=300s; coverup_status=timeout
+youtube-dl,43,coverup_legacy,0,0,False,0,7,0.005690,300.031,container_timeout=300s; coverup_status=running
+thefuck,1,coverup_legacy,0,0,False,0,10,0.005429,133.661,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv)
+thefuck,2,coverup_legacy,0,0,False,0,28,0.020828,300.009,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+thefuck,25,coverup_legacy,7,0,False,0,0,0.000000,158.360,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv)
+thefuck,31,coverup_legacy,0,0,False,0,4,0.001284,300.091,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s
+httpie,1,coverup_legacy,0,0,False,0,13,0.010716,300.050,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+httpie,2,coverup_legacy,0,0,False,0,8,0.007366,300.015,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+httpie,3,coverup_legacy,0,0,False,0,8,0.003460,300.037,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+black,4,coverup_legacy,0,0,False,0,0,0.000000,300.189,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=timeout
+black,5,coverup_legacy,0,0,False,0,0,0.000000,75.947,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); coverup_status=error: PermissionError: [Errno 13] Permission denied: '/out/coverup.log'
+black,7,coverup_legacy,0,0,False,0,0,0.000000,300.106,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=timeout
+black,9,coverup_legacy,0,0,False,0,0,0.000000,75.046,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); coverup_status=error: PermissionError: [Errno 13] Permission denied: '/out/coverup.log'
+black,10,coverup_legacy,0,0,False,0,7,0.004621,300.134,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running
+black,13,coverup_legacy,0,0,False,0,8,0.005641,300.032,coverup_ran_in_py311_container (bug_env=py3.8; tests_verified_in_bug_venv); container_timeout=300s; coverup_status=running

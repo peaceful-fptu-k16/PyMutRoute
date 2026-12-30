@@ -1,0 +1,2 @@
+method,projects,files,test_functions,total_smells,smells_per_test,assertion_roulette,eager_test,magic_number,duplicate_assert,conditional_test_logic,sensitive_equality,mystery_guest
+coverup,60,1628,3190,4753,1.4900,1820,592,1819,26,356,140,0

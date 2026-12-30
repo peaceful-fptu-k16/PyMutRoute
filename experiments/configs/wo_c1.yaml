@@ -1,0 +1,52 @@
+# PyMutRoute Experiment Config — Ablation w/o C1 (Whole-file context fallback)
+# Disables cross-file AST & call-graph slicing while keeping C2 and C3 active.
+
+models:
+  slm:
+    base_url: "http://localhost:11434/v1"
+    model: "qwen2.5-coder:7b-instruct"
+    api_key: "ollama"
+    temperature: 0.2
+    max_tokens: 2048
+    seed: 42
+    timeout_s: 120.0
+    max_retries: 2
+  llm:
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4o"
+    api_key: ""
+    temperature: 0.2
+    max_tokens: 2048
+    seed: 42
+    timeout_s: 60.0
+    max_retries: 2
+
+slicing:
+  enabled: false
+  max_context_tokens: 4096
+  max_hops: 2
+
+eq_filter:
+  stage1_enabled: true
+  stage2_enabled: true
+  confidence_threshold: 0.7
+
+routing:
+  mode: "cascaded"
+  max_fail_rounds: 2
+  max_mutant_rounds: 1
+  complexity_threshold: 5
+
+budget:
+  max_cost_usd: 2.5
+  max_rounds: 6
+  max_mutants_per_symbol: 5
+
+runner:
+  timeout_s: 30.0
+  python_executable: null
+  use_docker: false
+
+logging:
+  results_dir: "results"
+  tag: "wo_c1"

@@ -1,0 +1,2 @@
+n_evaluated,tp,fp,tn,fn,precision,recall,f1,accuracy,cohens_kappa,kappa_interpretation
+135,0,0,113,22,0.0000,0.0000,0.0000,0.8370,,
